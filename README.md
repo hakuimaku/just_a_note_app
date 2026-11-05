@@ -1,47 +1,72 @@
-# just_a_note_app
+# Just a Note
 
-## Kiến trúc MVVM
+Ứng dụng ghi chú dành cho Android, phát triển bằng **Flutter** theo mô hình **MVVM (Model–View–ViewModel)**. Dự án ưu tiên trải nghiệm **offline-first**, giao diện tối giản, khả năng tùy biến và hiệu ứng chuyển động mượt mà.
 
-### `core/`: thứ dùng chung toàn app
+## Cấu trúc hiện tại
 
-Chứa những thứ **không thuộc riêng tính năng nào** và không chứa logic nghiệp vụ:
-- `theme/`: màu, font, light/dark theme
-- `constants/`: chuỗi, kích thước, key cố định
-- `utils/`: hàm tiện ích (định dạng ngày, debounce cho ô tìm kiếm...)
-
-Quy tắc: `core` không import từ `domain`, `data` hay `ui`. Các tầng khác thì import `core` thoải mái.
-
-### `domain/`: "app này làm gì"
-
-Phần lõi, **thuần Dart**, không phụ thuộc Flutter, drift hay bất kỳ thư viện nào.
-- `models/note.dart`: class `Note` (id, title, content, color, isPinned...). Đây là model mà cả app dùng, không phải class do drift sinh ra.
-- `repositories/note_repository.dart`: **interface** (abstract class) khai báo các thao tác: `watchNotes`, `save`, `moveToTrash`...
-
-`domain` chỉ nói *cần làm gì*, không nói *làm bằng cách nào*. Nhờ vậy ViewModel chỉ phụ thuộc vào interface, và có thể thay Fake/drift/sqflite mà không sửa gì ở trên.
-
-### `data/`: "lưu và lấy dữ liệu bằng cách nào"
-
-Cài đặt cụ thể cho các interface của `domain`:
-- `local/app_database.dart`: định nghĩa bảng, kết nối drift, migration. Sinh ra các class như `NoteRow`/`NotesCompanion` (file `.g.dart`).
-- `repositories/note_repository_impl.dart`: implement `NoteRepository`, gọi drift để truy vấn, rồi **chuyển đổi** `NoteRow` ↔ `Note` (mapping).
-
-Đây là nơi duy nhất biết đến SQLite. Nếu sau này thêm sync cloud, bạn thêm `data/remote/` ở đây.
-
-### `ui/`: "người dùng thấy và tương tác gì"
-
-Chia theo **màn hình/tính năng**, mỗi thư mục gồm View + ViewModel:
-- `*_screen.dart` (**View**): widget, chỉ vẽ giao diện và gửi sự kiện cho ViewModel. Không chứa logic, không gọi DB.
-- `*_viewmodel.dart` (**ViewModel**): giữ state (danh sách ghi chú, từ khóa tìm kiếm, trạng thái loading), gọi `NoteRepository`, rồi `notifyListeners()` để View vẽ lại.
-
-### Hướng phụ thuộc
-
-```
-ui  →  domain  ←  data
- ↘      ↓      ↙
-       core
+```text
+lib/
+├── main.dart                      # Điểm bắt đầu chạy app
+├── core/
+│   └── theme.dart                 # Màu và font dùng chung
+├── models/
+│   └── note.dart                  # Kiểu dữ liệu Note
+└── ui/
+    ├── app.dart                   # Màn hình chính, tạo ViewModel
+    ├── views/                     # Giao diện người dùng
+    │   ├── add_button.dart        # Nút thêm ghi chú
+    │   └── list_note_widget.dart  # Danh sách ghi chú
+    └── viewModels/                # Quản lý state và thao tác
+        └── note_view_model.dart
 ```
 
-- `ui` và `data` đều phụ thuộc vào `domain`, nhưng **không biết nhau**.
-- `domain` không phụ thuộc ai (ngoại trừ có thể dùng tiện ích nhỏ từ `core`).
+## Plan
 
-Ví dụ luồng khi người dùng bấm ghim ghi chú: `NotesListScreen` gọi `viewModel.togglePin(id)` → ViewModel gọi `repository.togglePin(id)` (interface ở `domain`) → `NoteRepositoryImpl` (ở `data`) chạy lệnh `UPDATE` qua drift → drift phát stream mới → ViewModel nhận danh sách mới → View vẽ lại.
+Cấu trúc mong muốn:
+
+```text
+lib/
+├── main.dart
+├── core/
+│   ├── theme.dart
+│   └── animations.dart                 # Dự kiến: hiệu ứng dùng chung
+├── models/
+│   ├── note.dart
+│   ├── task.dart                       # Dự kiến: dữ liệu công việc
+│   └── achievement.dart                # Dự kiến: dữ liệu thành tựu
+├── ui/
+│   ├── app.dart
+│   ├── views/
+│   │   ├── add_button.dart
+│   │   ├── list_note_widget.dart
+│   │   ├── note_editor_screen.dart     # Dự kiến: tạo/sửa ghi chú
+│   │   ├── task_screen.dart            # Dự kiến: màn hình task
+│   │   └── settings_screen.dart        # Dự kiến: cài đặt
+│   └── viewModels/
+│       ├── note_view_model.dart
+│       ├── task_view_model.dart        # Dự kiến
+│       └── settings_view_model.dart    # Dự kiến
+└── repositories/                       # Dự kiến, chỉ thêm khi lưu dữ liệu
+    └── note_repository.dart            # Đọc/ghi ghi chú vào database
+```
+
+Quy ước tên thư mục/file Dart sử dụng `snake_case`.
+
+> Repository là gì? Khi mới học, cứ hiểu đó là phần chuyên lấy dữ liệu ra và lưu dữ liệu vào. Ví dụ, ViewModel gọi Repository để lưu Note; Repository mới làm việc với database. Vì app chưa có database, hiện tại chưa cần thư mục này.
+
+Nếu một ngày các thư mục views/ hoặc viewModels/ có quá nhiều file, lúc đó có thể chia nhỏ tiếp theo tính năng. Chưa cần làm chuyện đó lúc này.
+
+## Định hướng tính năng
+
+| Nhóm | Mục tiêu | Trạng thái |
+| --- | --- | --- |
+| Ghi chú | Tạo, xem, sửa, xóa; quản lý nội dung cơ bản | Đang xây dựng |
+| Lưu trữ | Database cục bộ, dùng offline, lưu dữ liệu giữa các lần mở app | Dự kiến |
+| Xuất dữ liệu | Xuất ghi chú ra Markdown (`.md`) | Dự kiến |
+| Tùy biến ghi chú | Trang trí và thiết lập cách hiển thị từng ghi chú | Dự kiến |
+| Task notes | Đánh dấu hoàn thành tác vụ trong ghi chú | Dự kiến |
+| XP & thành tựu | Tích lũy kinh nghiệm, hệ thống 10 cấp từ noob đến pro | Dự kiến |
+| Theme | Phong cách minimal/monochrome, accent color, Light/Dark/OLED | Dự kiến |
+| Animation | Chuyển cảnh mượt, morph transitions và hiệu ứng bo góc khi layer tiếp xúc | Dự kiến |
+
+**Nguyên tắc sản phẩm:** ưu tiên thao tác ghi chú nhanh, ứng dụng nhẹ, giao diện dễ đọc và hoạt động offline. Deploy lên chplay kiếm tiền 🤑
