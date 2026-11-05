@@ -5,7 +5,7 @@ import 'core/theme.dart';
 void main() {
   runApp(
     MaterialApp(
-      title: 'Just a Note',
+      title: 'Just a Note App',
       theme: ThemeData(
         primaryColor: Theme.primaryColor,
         scaffoldBackgroundColor: Theme.backgroundColor,
