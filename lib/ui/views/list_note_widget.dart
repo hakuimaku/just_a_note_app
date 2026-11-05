@@ -25,7 +25,8 @@ class ListNoteWidget extends StatelessWidget {
 
           separatorBuilder: (context, index) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
-            final note = notes[index];
+            // Chừng nào dùng mới mở, biến không dùng làm github workflow fail
+            // final note = notes[index];
             return Card(
               elevation: 2,
               child: ListTile(

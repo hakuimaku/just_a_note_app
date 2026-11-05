@@ -36,7 +36,7 @@ class _NoteAppState extends State<NoteApp> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Just a Note"),
+        title: const Text("Just a Note App"),
         backgroundColor: Theme.primaryColor,
         foregroundColor: Theme.backgroundColor,
       ),
