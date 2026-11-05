@@ -1,0 +1,25 @@
+
+name: Flutter Check
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  flutter-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Lấy source code
+        uses: actions/checkout@v6
+
+      - name: Cài đặt Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Cài dependencies
+        run: flutter pub get
+
+      - name: Kiểm tra code
+        run: flutter analyze
