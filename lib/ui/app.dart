@@ -40,7 +40,7 @@ class _NoteAppState extends State<NoteApp> {
         backgroundColor: Theme.primaryColor,
         foregroundColor: Theme.backgroundColor,
       ),
-      body: ListNoteWidget(viewModel: _viewModel),
+      body: ListNoteWidget(viewModel:_viewModel),
       floatingActionButton: AddButton(viewModel: _viewModel),
     );
   }
