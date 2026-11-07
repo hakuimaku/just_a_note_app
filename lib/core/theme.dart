@@ -12,6 +12,7 @@ class Theme {
 
   static const Color primaryColor = Color.fromARGB(255, 34, 126, 168);
   static const Color foregroundColor = Color(0xFF000000);
+  static const Color dangerColor = Color(0xFFE53935);
   static const Color hintColor = Color(
     0xFF9E9E9E,
   ); //MỚI:màu chữ dành cho text gợi ý cho phần editor

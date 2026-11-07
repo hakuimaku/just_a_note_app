@@ -20,7 +20,7 @@ class AddButton extends StatelessWidget {
           ),
         );
       },
-      child:const Icon(Icons.add, color: Theme.backgroundColor),
+      child: const Icon(Icons.add, color: Theme.backgroundColor),
     );
   }
 }

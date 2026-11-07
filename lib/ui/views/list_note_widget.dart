@@ -2,7 +2,7 @@ import 'package:flutter/material.dart' hide Theme;
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:intl/intl.dart';
-
+import 'dialogs/confirm_delete_note.dart';
 import '../../core/theme.dart';
 
 class ListNoteWidget extends StatelessWidget {
@@ -28,7 +28,29 @@ class ListNoteWidget extends StatelessWidget {
           itemBuilder: (context, index) {
             final note = notes[index];
             // key giúp Flutter nhận đúng item khi thêm/xóa (quan trọng khi có animation)
-            return _NoteCard(key: ValueKey(note.id), note: note);
+            return _NoteCard(
+              key: ValueKey(note.id),
+              note: note,
+
+              // Xử lí xóa note
+              onDelete: () async {
+                final showDelete = await ConfirmDelete.show(
+                  context,
+                  title: note.title,
+                );
+                if (showDelete == true) {
+                  viewModel.deleteNote(note.id);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Đã xóa thành công'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                }
+              },
+            );
           },
         );
       },
@@ -41,7 +63,10 @@ class ListNoteWidget extends StatelessWidget {
 // Khi nào file dài quá thì tách ra note_card.dart.
 class _NoteCard extends StatelessWidget {
   final Note note;
-  const _NoteCard({super.key, required this.note});
+
+  // Khai báo kiểu dữ liệu gọi lại cho xóa note
+  final VoidCallback onDelete;
+  const _NoteCard({super.key, required this.note, required this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -90,12 +115,30 @@ class _NoteCard extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 8),
-            Text(
-              _formatTime(note.updatedAt ?? note.createdAt),
-              style: const TextStyle(
-                fontSize: Theme.fontSizeCaption,
-                color: Theme.hintColor,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  _formatTime(note.updatedAt ?? note.createdAt),
+                  style: const TextStyle(
+                    fontSize: Theme.fontSizeCaption,
+                    color: Theme.hintColor,
+                  ),
+                ),
+
+                // Button xóa ghi chú
+                IconButton(
+                  icon: const Icon(
+                    Icons.delete,
+                    color: Theme.dangerColor,
+                    size: 20,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  tooltip: 'Xóa ghi chú',
+                  onPressed: onDelete,
+                ),
+              ],
             ),
           ],
         ),
@@ -107,7 +150,6 @@ class _NoteCard extends StatelessWidget {
 // ----- MÀN HÌNH KHI CHƯA CÓ GHI CHÚ -----
 class _EmptyView extends StatelessWidget {
   const _EmptyView();
-
   @override
   Widget build(BuildContext context) {
     return const Center(

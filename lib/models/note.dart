@@ -10,6 +10,6 @@ class Note {
     required this.title,
     required this.content,
     required this.createdAt,
-    this.updatedAt
+    this.updatedAt,
   });
 }
