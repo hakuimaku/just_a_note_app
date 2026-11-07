@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Theme;
 import '../../../core/theme.dart';
+
 class ConfirmDelete {
    static Future<bool?> show(BuildContext context,{required String title})
    {
@@ -14,9 +15,9 @@ class ConfirmDelete {
            ),
            title: const Row(
              children: [
-               Icon(Icons.warning, color:Colors.red),
-               SizedBox(width: 8,),
-               Text(
+                Icon(Icons.warning, color:Theme.dangerColor),
+                SizedBox(width: 8,),
+                Text(
                  "Xác nhận xóa",
                  style: TextStyle(
                    fontSize: Theme.fontSize,
@@ -38,7 +39,7 @@ class ConfirmDelete {
            actions: [
              // Nút hủy
              TextButton(
-               onPressed: () =>Navigator.pop(dialogContext,false),
+               onPressed: () => Navigator.pop(dialogContext,false),
                child: const Text(
                  'Hủy',
                  style: TextStyle(
@@ -50,13 +51,13 @@ class ConfirmDelete {
              // Nút xóa có đổ bóng
              ElevatedButton(
                style: ElevatedButton.styleFrom(
-                 backgroundColor: Colors.red,
-                 foregroundColor: Colors.white,
+                 backgroundColor: Theme.dangerColor,
+                 foregroundColor: Theme.backgroundColor,
                  shape: RoundedRectangleBorder(
                    borderRadius: BorderRadius.circular(8),
                  ),
                ),
-               onPressed: () =>Navigator.pop(dialogContext,true),
+               onPressed: () => Navigator.pop(dialogContext,true),
                child: const Text(
                  'Xóa',
                  style: TextStyle(

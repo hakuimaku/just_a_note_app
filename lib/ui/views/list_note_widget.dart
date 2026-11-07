@@ -2,7 +2,7 @@ import 'package:flutter/material.dart' hide Theme;
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:intl/intl.dart';
-import 'Dialog/confirm_delete_note.dart';
+import 'dialogs/confirm_delete_note.dart';
 import '../../core/theme.dart';
 
 class ListNoteWidget extends StatelessWidget {
@@ -34,21 +34,22 @@ class ListNoteWidget extends StatelessWidget {
 
               // Xử lí xóa note
               onDelete: () async {
-                final showDelete=await ConfirmDelete.show(context,title: note.title);
-                if (showDelete==true){
+                final showDelete = await ConfirmDelete.show(
+                  context,
+                  title: note.title,
+                );
+                if (showDelete == true) {
                   viewModel.deleteNote(note.id);
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text(
-                          'Đã xóa thành công'
-                        ),
+                        content: Text('Đã xóa thành công'),
                         duration: Duration(seconds: 2),
-                      )
+                      ),
                     );
                   }
                 }
-              }
+              },
             );
           },
         );
@@ -64,8 +65,9 @@ class _NoteCard extends StatelessWidget {
   final Note note;
 
   // Khai báo kiểu dữ liệu gọi lại cho xóa note
-  final VoidCallback? onDelete;
-  const _NoteCard({super.key, required this.note,required this.onDelete});
+  final VoidCallback onDelete;
+  const _NoteCard({super.key, required this.note, required this.onDelete});
+
   @override
   Widget build(BuildContext context) {
     final title = note.title.trim();
@@ -123,22 +125,21 @@ class _NoteCard extends StatelessWidget {
                     color: Theme.hintColor,
                   ),
                 ),
-                SizedBox(width: 200,),
 
                 // Button xóa ghi chú
                 IconButton(
                   icon: const Icon(
                     Icons.delete,
-                    color: Colors.red,
+                    color: Theme.dangerColor,
                     size: 20,
                   ),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   tooltip: 'Xóa ghi chú',
                   onPressed: onDelete,
-                )
+                ),
               ],
-            )
+            ),
           ],
         ),
       ),

@@ -115,7 +115,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     autocorrect: false, //Không tự sửa tiếng Việt sang tiếng Anh
                     enableSuggestions:
                         false, //Tránh thanh gợi ý làm đứt mạch ghép dấu
-                    keyboardType: TextInputType.multiline, // Bàn phím nhập nhiều dòng (có phím Enter xuống dòng)
+                    keyboardType: TextInputType
+                        .multiline, // Bàn phím nhập nhiều dòng (có phím Enter xuống dòng)
                     expands: true,
                     maxLines: null, // Bắt buộc là null khi dùng expands: true
                     textAlignVertical:
