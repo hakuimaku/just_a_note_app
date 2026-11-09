@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart' hide Theme;
+import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
-
+import 'package:intl/intl.dart';
+import 'dialogs/confirm_delete_note.dart';
 import '../../core/theme.dart';
 
 class ListNoteWidget extends StatelessWidget {
@@ -16,26 +18,188 @@ class ListNoteWidget extends StatelessWidget {
         final notes = viewModel.notes;
 
         if (notes.isEmpty) {
-          return const Center(child: Text("Chưa có ghi chú nào"));
+          return const _EmptyView();
         }
 
         return ListView.separated(
-          padding: Theme.defaultPadding,
+          padding: Theme.listPadding,
           itemCount: notes.length,
-
           separatorBuilder: (context, index) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
-            // Chừng nào dùng mới mở, biến không dùng làm github workflow fail
-            // final note = notes[index];
-            return Card(
-              elevation: 2,
-              child: ListTile(
-                // Design list item các note ở đây
-              ),
+            final note = notes[index];
+            // key giúp Flutter nhận đúng item khi thêm/xóa (quan trọng khi có animation)
+            return _NoteCard(
+              key: ValueKey(note.id),
+              note: note,
+
+              // Xử lí xóa note
+              onDelete: () async {
+                final showDelete = await ConfirmDelete.show(
+                  context,
+                  title: note.title,
+                );
+                if (showDelete == true) {
+                  viewModel.deleteNote(note.id);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Đã xóa thành công'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                }
+              },
             );
           },
         );
       },
     );
   }
+}
+
+// ----- MỘT THẺ GHI CHÚ -----
+// Để private (dấu _) vì chỉ dùng trong file này.
+// Khi nào file dài quá thì tách ra note_card.dart.
+class _NoteCard extends StatelessWidget {
+  final Note note;
+
+  // Khai báo kiểu dữ liệu gọi lại cho xóa note
+  final VoidCallback onDelete;
+  const _NoteCard({super.key, required this.note, required this.onDelete});
+
+  @override
+  Widget build(BuildContext context) {
+    final title = note.title.trim();
+    final content = note.content.trim();
+    final hasTitle = title.isNotEmpty;
+    final hasContent = content.isNotEmpty;
+
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero, // Khoảng cách đã có separatorBuilder lo
+      color: Theme.backgroundColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Theme.cardRadius),
+        side: const BorderSide(color: Theme.borderColor),
+      ),
+      child: Padding(
+        padding: Theme.defaultPadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, // Canh trái
+          children: [
+            if (hasTitle)
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: Theme.fontSizeNoteTitle,
+                  fontWeight: FontWeight.bold,
+                  color: Theme.foregroundColor,
+                ),
+              ),
+            if (hasTitle && hasContent) const SizedBox(height: 4),
+            if (hasContent)
+              Text(
+                content,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: Theme.fontSizeSmall,
+                  height: 1.4,
+                  // Không có tiêu đề thì nội dung đóng vai trò tiêu đề -> màu đậm
+                  color: hasTitle
+                      ? Theme.secondaryTextColor
+                      : Theme.foregroundColor,
+                ),
+              ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  _formatTime(note.updatedAt ?? note.createdAt),
+                  style: const TextStyle(
+                    fontSize: Theme.fontSizeCaption,
+                    color: Theme.hintColor,
+                  ),
+                ),
+
+                // Button xóa ghi chú
+                IconButton(
+                  icon: const Icon(
+                    Icons.delete,
+                    color: Theme.dangerColor,
+                    size: 20,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  tooltip: 'Xóa ghi chú',
+                  onPressed: onDelete,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ----- MÀN HÌNH KHI CHƯA CÓ GHI CHÚ -----
+class _EmptyView extends StatelessWidget {
+  const _EmptyView();
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisSize:
+            MainAxisSize.min, // Column chỉ cao vừa nội dung -> nằm giữa
+        children: [
+          Icon(Icons.note_alt_outlined, size: 64, color: Theme.hintColor),
+          SizedBox(height: 12),
+          Text(
+            'Chưa có ghi chú nào',
+            style: TextStyle(
+              fontSize: Theme.fontSize,
+              color: Theme.secondaryTextColor,
+            ),
+          ),
+          SizedBox(height: 4),
+          Text(
+            'Bấm + để tạo ghi chú đầu tiên',
+            style: TextStyle(
+              fontSize: Theme.fontSizeSmall,
+              color: Theme.hintColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Khởi tạo sẵn 1 lần bên ngoài hàm để tối ưu hiệu năng khi cuộn ListView
+final DateFormat _timeFormat = DateFormat('HH:mm');
+final DateFormat _sameYearFormat = DateFormat('dd/MM, HH:mm');
+final DateFormat _fullDateFormat = DateFormat('dd/MM/yyyy, HH:mm');
+// ----- ĐỊNH DẠNG THỜI GIAN -----
+String _formatTime(DateTime time) {
+  final now = DateTime.now();
+  final yesterday = now.subtract(const Duration(days: 1));
+  // 1. Trong hôm nay -> "Hôm nay, 21:30"
+  if (DateUtils.isSameDay(time, now)) {
+    return 'Hôm nay, ${_timeFormat.format(time)}';
+  }
+  // 2. Hôm qua -> "Hôm qua, 18:05"
+  if (DateUtils.isSameDay(time, yesterday)) {
+    return 'Hôm qua, ${_timeFormat.format(time)}';
+  }
+  // 3. Cùng năm nay -> "05/11, 09:15" (bỏ năm cho gọn giống Google Keep)
+  if (time.year == now.year) {
+    return _sameYearFormat.format(time);
+  }
+  // 4. Khác năm -> "05/11/2025"
+  return _fullDateFormat.format(time);
 }
