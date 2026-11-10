@@ -16,6 +16,10 @@ Future<void> main() async {
     MaterialApp(
       title: 'Just a Note App',
       theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Theme.primaryColor,
+          primary: Theme.primaryColor,
+        ),
         primaryColor: Theme.primaryColor,
         scaffoldBackgroundColor: Theme.backgroundColor,
         textTheme: TextTheme(
@@ -26,7 +30,7 @@ Future<void> main() async {
           ),
         ),
       ),
-      home: NoteApp(),
+      home: App(),
       debugShowCheckedModeBanner: false,
     ),
   );

@@ -1,47 +1,126 @@
 import 'package:flutter/material.dart' hide Theme;
+import 'package:just_a_note_app/models/app_screen.dart';
+import 'package:just_a_note_app/ui/app_drawer.dart';
+import 'package:just_a_note_app/ui/viewModels/navigation_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
-import 'package:just_a_note_app/ui/views/add_button.dart';
-import 'package:just_a_note_app/ui/views/list_note_widget.dart';
+import 'package:just_a_note_app/ui/views/note/add_button.dart';
+import 'package:just_a_note_app/ui/views/note/note_screen.dart';
 
 import '../core/theme.dart';
 
-// Này là screen đầu tiên khi mới mở app
-
-class NoteApp extends StatefulWidget {
-  const NoteApp({super.key});
+class App extends StatefulWidget {
+  const App({super.key});
 
   @override
-  State<NoteApp> createState() => _NoteAppState();
+  State<App> createState() => _AppState();
 }
 
-class _NoteAppState extends State<NoteApp> {
-  late final NoteViewModel _viewModel;
 
-  // Khởi tạo view model khi widget được tạo
+
+
+class _AppState extends State<App> {
+  late final NavigationViewModel _navigationViewModel;
+
+  // Mỗi screen sẽ có một ViewModel riêng, ví dụ NoteScreen sẽ có NoteViewModel, TodoScreen sẽ có TodoViewModel, ...
+  late final NoteViewModel _noteViewModel;
+
   @override
   void initState() {
     super.initState();
-    _viewModel = NoteViewModel();
+
+    _navigationViewModel = NavigationViewModel();
+
+    // Khởi tạo NoteViewModel, các screen khác cũng sẽ có ViewModel riêng (nhớ bỏ vào đây)
+    _noteViewModel = NoteViewModel();
   }
 
-  // Giải phóng view model khi widget bị hủy
-  // Tránh memory leak khi view model vẫn còn lắng nghe các thay đổi
   @override
   void dispose() {
-    _viewModel.dispose();
+    _navigationViewModel.dispose();
+
+    // Dispose screen, nhớ bỏ vào đây
+    _noteViewModel.dispose();
+
     super.dispose();
   }
 
+  // Hàm để lấy tiêu đề cho app dựa trên AppScreen
+  String _getScreenTitle(AppScreen screen) {
+    switch (screen) {
+      case AppScreen.note:
+        return 'Ghi chú';
+      case AppScreen.todo:
+        return 'To-do';
+      case AppScreen.archive:
+        return 'Lưu trữ';
+      case AppScreen.trash:
+        return 'Thùng rác';
+      case AppScreen.settings:
+        return 'Cài đặt';
+      case AppScreen.about:
+        return 'Thông tin ứng dụng';
+    }
+  }
+
+  // Xây dựng màn hình dựa trên AppScreen
+  // Làm screen nào thì return screen đó, chưa làm thì return placeholder
+  Widget _buildScreen(AppScreen screen) {
+    switch (screen) {
+      case AppScreen.note:
+        return NoteScreen(viewModel: _noteViewModel);
+
+      // TODO: Làm các screen này
+      // Chỉ cần return screen này vào là ok, ko cần sửa app_drawer.dart
+      case AppScreen.todo:
+        return const Center(child: Text('Todo Screen'));
+
+      case AppScreen.archive:
+        return const Center(child: Text('Archive Screen'));
+
+      case AppScreen.trash:
+        return const Center(child: Text('Trash Screen'));
+
+      case AppScreen.settings:
+        return const Center(child: Text('Settings Screen'));
+
+      case AppScreen.about:
+        return const Center(child: Text('About Screen'));
+    }
+  }
+
+  // FloatingActionButton dựa theo màn hình hiện tại
+  Widget? _buildFloatingActionButton(AppScreen screen) {
+    switch (screen) {
+      case AppScreen.note:
+        return AddButton(viewModel: _noteViewModel);
+      default:
+        return null;
+    }
+  }
+
+  // Xây dựng giao diện chính của ứng dụng
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Just a Note App"),
-        backgroundColor: Theme.primaryColor,
-        foregroundColor: Theme.backgroundColor,
-      ),
-      body: ListNoteWidget(viewModel: _viewModel),
-      floatingActionButton: AddButton(viewModel: _viewModel),
+    // AnimatedBuilder lắng nghe NavigationViewModel để chuyển màn hình
+    return AnimatedBuilder(
+      animation: _navigationViewModel,
+      builder: (context, child) {
+        final currentScreen = _navigationViewModel.currentScreen;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(_getScreenTitle(currentScreen)),
+            backgroundColor: Theme.primaryColor,
+            foregroundColor: Theme.backgroundColor,
+          ),
+          drawer: AppDrawer(
+            currentScreen: currentScreen,
+            onNavigate: _navigationViewModel.navigateTo,
+          ),
+          body: _buildScreen(currentScreen),
+          floatingActionButton: _buildFloatingActionButton(currentScreen),
+        );
+      },
     );
   }
 }
