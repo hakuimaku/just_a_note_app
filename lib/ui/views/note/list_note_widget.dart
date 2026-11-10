@@ -3,8 +3,8 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:intl/intl.dart';
-import 'dialogs/confirm_delete_note.dart';
-import '../../core/theme.dart';
+import 'confirm_delete_note_dialog.dart';
+import '../../../core/theme.dart';
 
 class ListNoteWidget extends StatelessWidget {
   final NoteViewModel viewModel;

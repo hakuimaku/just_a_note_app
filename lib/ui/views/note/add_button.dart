@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
-import 'package:just_a_note_app/ui/views/note_editor_screen.dart';
+import 'package:just_a_note_app/ui/views/note/note_editor_screen.dart';
 
-import '../../core/theme.dart';
+import '../../../core/theme.dart';
 
 class AddButton extends StatelessWidget {
   final NoteViewModel viewModel;
