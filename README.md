@@ -2,59 +2,18 @@
 
 Ứng dụng ghi chú dành cho Android, phát triển bằng **Flutter** theo mô hình **MVVM (Model–View–ViewModel)**. Dự án ưu tiên trải nghiệm **offline-first**, giao diện tối giản, khả năng tùy biến và hiệu ứng chuyển động mượt mà.
 
-## Cấu trúc hiện tại
+## Cấu trúc
 
-```text
-lib/
-├── main.dart                      # Điểm bắt đầu chạy app
-├── core/
-│   └── theme.dart                 # Màu và font dùng chung
-├── models/
-│   └── note.dart                  # Kiểu dữ liệu Note
-└── ui/
-    ├── app.dart                   # Màn hình chính, tạo ViewModel
-    ├── views/                     # Giao diện người dùng
-    │   ├── add_button.dart        # Nút thêm ghi chú
-    │   └── list_note_widget.dart  # Danh sách ghi chú
-    └── viewModels/                # Quản lý state và thao tác
-        └── note_view_model.dart
-```
-
-## Plan
-
-Cấu trúc mong muốn:
-
-```text
-lib/
-├── main.dart
-├── core/
-│   ├── theme.dart
-│   └── animations.dart                 # Dự kiến: hiệu ứng dùng chung
-├── models/
-│   ├── note.dart
-│   ├── task.dart                       # Dự kiến: dữ liệu công việc
-│   └── achievement.dart                # Dự kiến: dữ liệu thành tựu
-├── ui/
-│   ├── app.dart
-│   ├── views/
-│   │   ├── add_button.dart
-│   │   ├── list_note_widget.dart
-│   │   ├── note_editor_screen.dart     # Dự kiến: tạo/sửa ghi chú
-│   │   ├── task_screen.dart            # Dự kiến: màn hình task
-│   │   └── settings_screen.dart        # Dự kiến: cài đặt
-│   └── viewModels/
-│       ├── note_view_model.dart
-│       ├── task_view_model.dart        # Dự kiến
-│       └── settings_view_model.dart    # Dự kiến
-└── repositories/                       # Dự kiến, chỉ thêm khi lưu dữ liệu
-    └── note_repository.dart            # Đọc/ghi ghi chú vào database
-```
+Dự án áp dụng mô hình **MVVM kết hợp Centralized App Shell Pattern (Single Scaffold)**:
+- **MVVM**: Tách bạch Model (`Note`, `Tag`), View (các widget hiển thị trong `ui/views/`) và ViewModel (`NoteViewModel`, `NavigationViewModel`).
+- **Centralized App Shell (Single Scaffold)**: `App` (`lib/ui/app.dart`) là nơi duy nhất giữ `Scaffold`, quản lý khung giao diện chung gồm `AppBar`, `AppDrawer`, `body` (thay đổi theo màn hình được chọn) và `floatingActionButton` (hiển thị có điều kiện).
+- **Sub-screens**: Các màn hình con (như `NoteScreen`) chỉ đóng vai trò là content widget thuần túy (`body`), không giữ `Scaffold` riêng, tránh lặp lại cấu hình và loại bỏ hoàn toàn hiện tượng nested Scaffold.
 
 Quy ước tên thư mục/file Dart sử dụng `snake_case`.
 
 > Repository là gì? Khi mới học, cứ hiểu đó là phần chuyên lấy dữ liệu ra và lưu dữ liệu vào. Ví dụ, ViewModel gọi Repository để lưu Note; Repository mới làm việc với database. Vì app chưa có database, hiện tại chưa cần thư mục này.
 
-Nếu một ngày các thư mục views/ hoặc viewModels/ có quá nhiều file, lúc đó có thể chia nhỏ tiếp theo tính năng. Chưa cần làm chuyện đó lúc này.
+---
 
 ## Định hướng tính năng
 
