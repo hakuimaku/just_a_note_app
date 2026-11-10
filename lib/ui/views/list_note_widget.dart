@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:intl/intl.dart';
@@ -27,29 +28,74 @@ class ListNoteWidget extends StatelessWidget {
           separatorBuilder: (context, index) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final note = notes[index];
-            // key giúp Flutter nhận đúng item khi thêm/xóa (quan trọng khi có animation)
-            return _NoteCard(
-              key: ValueKey(note.id),
-              note: note,
 
-              // Xử lí xóa note
-              onDelete: () async {
-                final showDelete = await ConfirmDelete.show(
-                  context,
-                  title: note.title,
-                );
-                if (showDelete == true) {
-                  viewModel.deleteNote(note.id);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Đã xóa thành công'),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  }
-                }
-              },
+
+            // key giúp Flutter nhận đúng item khi thêm/xóa (quan trọng khi có animation)
+            return Slidable(
+              key:ValueKey(note.id),
+
+              // endActionPane là vuốt từ phải qua trái còn startActionPane là ngược lại
+              endActionPane:ActionPane(
+                motion: const DrawerMotion(),
+
+
+              // Khoảng trống sau khi kéo đủ chứa 3 button
+                extentRatio: 0.75,
+
+
+              // Các button khi kéo sang bên
+                children: [
+                  CustomSlidableAction(
+                    onPressed: (context) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Chia sẻ ${note.title} thành công')),
+                      );
+                    },
+                    backgroundColor: Colors.blue,
+                    foregroundColor: Colors.white,
+                    child: const Icon(Icons.ios_share_rounded, size: 32),
+                  ),
+                  CustomSlidableAction(
+                    onPressed: (context) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Đã lưu ${note.title} vào tệp'),
+                        ),
+                      );
+                    },
+                    backgroundColor: Colors.indigo.shade400,
+                    foregroundColor: Colors.white,
+
+                    child: const Icon(Icons.folder_open_outlined, size: 32),
+                  ),
+                  CustomSlidableAction(
+                    onPressed: (context) async {
+                      final shouldDelete = await ConfirmDelete.show(
+                        context,
+                        title: note.title,
+                      );
+                      if (shouldDelete == true) {
+                        viewModel.deleteNote(note.id);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Đã xóa ghi chú thành công!'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                    borderRadius: const BorderRadius.horizontal(
+                      right: Radius.circular(12)
+                    ),
+                    // Giữ icon thùng rác viền mỏng
+                    child: const Icon(Icons.delete_outline_rounded, size: 32),
+                  ),
+                ],
+              ),
+              child: _NoteCard(key: ValueKey(note.id), note: note, onDelete: () {},),
             );
           },
         );
@@ -86,7 +132,7 @@ class _NoteCard extends StatelessWidget {
       child: Padding(
         padding: Theme.defaultPadding,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start, // Canh trái
+          crossAxisAlignment: CrossAxisAlignment.stretch, // Canh trái
           children: [
             if (hasTitle)
               Text(
@@ -115,30 +161,12 @@ class _NoteCard extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  _formatTime(note.updatedAt ?? note.createdAt),
-                  style: const TextStyle(
-                    fontSize: Theme.fontSizeCaption,
-                    color: Theme.hintColor,
-                  ),
-                ),
-
-                // Button xóa ghi chú
-                IconButton(
-                  icon: const Icon(
-                    Icons.delete,
-                    color: Theme.dangerColor,
-                    size: 20,
-                  ),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  tooltip: 'Xóa ghi chú',
-                  onPressed: onDelete,
-                ),
-              ],
+            Text(
+              _formatTime(note.updatedAt ?? note.createdAt),
+              style: const TextStyle(
+                fontSize: Theme.fontSizeCaption,
+                color: Theme.hintColor,
+              ),
             ),
           ],
         ),
