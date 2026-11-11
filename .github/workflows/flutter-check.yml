@@ -16,7 +16,7 @@ jobs:
       - name: Cài đặt Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version-file: .fvmrc
 
       - name: Cài dependencies
         run: flutter pub get
