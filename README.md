@@ -29,3 +29,28 @@ Quy ước tên thư mục/file Dart sử dụng `snake_case`.
 | Animation | Chuyển cảnh mượt, morph transitions và hiệu ứng bo góc khi layer tiếp xúc | Dự kiến |
 
 **Nguyên tắc sản phẩm:** ưu tiên thao tác ghi chú nhanh, ứng dụng nhẹ, giao diện dễ đọc và hoạt động offline. Deploy lên chplay kiếm tiền 🤑
+
+---
+
+## Quy định chung
+
+### Phiên bản Flutter & Dart (Bắt buộc)
+Để tránh xung đột package và lỗi lệch SDK (`pubspec.lock`), dự án quy định phiên bản chuẩn:
+- **Flutter:** `3.47.4` (hoặc cấu hình trong `.fvmrc`)
+- **Dart SDK:** `^3.13.3`
+
+Khuyến khích sử dụng [FVM (Flutter Version Management)](https://fvm.app/) để đồng bộ môi trường:
+```bash
+# Cài đặt phiên bản Flutter theo cấu hình dự án
+fvm install
+fvm use
+
+# Chạy lệnh thông qua FVM
+fvm flutter pub get
+fvm flutter run
+```
+
+### Quy tắc quản lý `pubspec.yaml` & `pubspec.lock`
+- **Không tự ý hạ `environment.sdk`:** Tuyệt đối không chỉnh sửa `sdk` trong `pubspec.yaml` để tương thích với máy cá nhân có phiên bản Flutter cũ. Nếu gặp lỗi SDK, lập trình viên cần nâng cấp Flutter trên máy cá nhân theo chuẩn dự án (`flutter upgrade` hoặc qua `fvm`).
+- **Commit độc lập cho dependencies:** Khi thêm, xóa hoặc nâng cấp thư viện (như `flutter_slidable`), phải tạo commit riêng và kiểm tra kỹ `git diff pubspec.yaml pubspec.lock` trước khi commit. Không dùng `git add .` bừa bãi khi commit tính năng UI/Logic.
+
