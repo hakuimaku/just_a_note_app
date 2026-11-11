@@ -23,7 +23,8 @@ migrate_working_dir/
 # is commented out by default.
 #.vscode/
 
-# Flutter/Dart/Pub related
+# FVM related
+
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
@@ -46,3 +47,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# FVM Version Cache
+.fvm/
