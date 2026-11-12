@@ -1,12 +1,35 @@
 import 'package:flutter/material.dart';
 
 class Tag {
-  final int id;
+  final int? id;
   final String name;
   final Color color;
 
-  Tag({
-    required this.id,
-    required this.name,
-    this.color = Colors.blue});
+  Tag({this.id, required this.name, this.color = Colors.blue});
+  //Chuyển Tag thành map để lưu SQLite
+  Map<String, dynamic> toMap() {
+    return {
+      if (id != null) 'id': id,
+      'name': name,
+      // Lưu màu dưới dạng số nguyên 32-bit vào SQLite
+      'color': color.toARGB32(),
+    };
+  }
+
+  //Chuyển Map đọc từ SQLite ngược lại thành đối tượng Tag
+  factory Tag.fromMap(Map<String, dynamic> map) {
+    return Tag(
+      id: map['id'] as int?,
+      name: map['name'] as String,
+      color: Color(map['color'] as int),
+    );
+  }
+  //Tạo bản sao mới khi cần chỉnh sửa Tag
+  Tag copyWith({int? id, String? name, Color? color}) {
+    return Tag(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      color: color ?? this.color,
+    );
+  }
 }

@@ -3,24 +3,39 @@ import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme.dart';
+import '../../../models/note.dart';
 
 class NoteEditorScreen extends StatefulWidget {
   final NoteViewModel viewModel;
-  const NoteEditorScreen({super.key, required this.viewModel});
+  final Note? note; //null là thêm mới, có giá trị là xem/sửa
+  const NoteEditorScreen({super.key, required this.viewModel, this.note});
   @override
   State<NoteEditorScreen> createState() => _NoteEditorScreenState();
 }
 
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
-  //Định dạng ngày giờ tạo mới
+  // Định dạng ngày giờ hiển thị trong màn hình soạn thảo
   static final DateFormat _editorDateFormat = DateFormat('dd/MM/yyyy, HH:mm');
-  // Lưu mốc giờ lúc mở màn hình (sau này làm Update thì lấy note.updatedAt ?? note.createdAt)
-  final DateTime _createdAt = DateTime.now();
   // Controller giữ chữ người dùng gõ vào mỗi ô
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
   // Dùng để nhảy từ ô tiêu đề xuống ô nội dung khi bấm Enter
   final FocusNode _contentFocusNode = FocusNode();
+  // Kiểm tra đang ở chế độ Sửa hay Thêm mới
+  bool get _isEditing => widget.note != null;
+  late final DateTime _displayTime;
+  @override
+  void initState() {
+    super.initState();
+    // Nếu đang sửa thì lấy giờ sửa/tạo của note đó, nếu thêm mới thì lấy giờ hiện tại
+    _displayTime =
+        widget.note?.updatedAt ?? widget.note?.createdAt ?? DateTime.now();
+    if (_isEditing) {
+      _titleController.text = widget.note!.title;
+      _contentController.text = widget.note!.content;
+    }
+  }
+
   // Controller và FocusNode phải dispose để tránh memory leak
   @override
   void dispose() {
@@ -31,8 +46,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   void _saveNote() {
-    // ViewModel tự bỏ qua nếu cả 2 ô đều trống
-    widget.viewModel.addNote(_titleController.text, _contentController.text);
+    if (_isEditing) {
+      // Cập nhật ghi chú cũ (giữ nguyên danh sách tags hiện có của note)
+      widget.viewModel.updateNote(
+        widget.note!.id,
+        _titleController.text,
+        _contentController.text,
+        tags: widget.note!.tags,
+      );
+    } else {
+      // ViewModel tự bỏ qua nếu cả 2 ô đều trống
+      widget.viewModel.addNote(_titleController.text, _contentController.text);
+    }
   }
 
   @override
@@ -68,7 +93,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 // ----- Ô TIÊU ĐỀ -----
                 TextField(
                   controller: _titleController,
-                  autofocus: true, // Mở màn hình là bàn phím bật lên luôn
+                  autofocus: !_isEditing, // Chỉ tự bật bàn phím khi tạo mới, còn khi xem/sửa thì tắt để đọc trước
                   autocorrect: false, //Không tự sửa tiếng Việt sang tiếng Anh
                   enableSuggestions:
                       false, //Tránh thanh gợi ý làm đứt mạch ghép dấu
@@ -96,7 +121,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   builder: (context, child) {
                     final charCount = _contentController.text.characters.length;
                     return Text(
-                      '${_editorDateFormat.format(_createdAt)}  |  $charCount ký tự',
+                      '${_editorDateFormat.format(_displayTime)}  |  $charCount ký tự',
                       style: const TextStyle(
                         fontSize: Theme
                             .fontSizeCaption, // 12.0 đã có sẵn trong Theme!
@@ -115,8 +140,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     autocorrect: false, //Không tự sửa tiếng Việt sang tiếng Anh
                     enableSuggestions:
                         false, //Tránh thanh gợi ý làm đứt mạch ghép dấu
-                    keyboardType: TextInputType
-                        .multiline, // Bàn phím nhập nhiều dòng (có phím Enter xuống dòng)
+                    keyboardType: TextInputType.multiline, // Bàn phím nhập nhiều dòng (có phím Enter xuống dòng)
                     expands: true,
                     maxLines: null, // Bắt buộc là null khi dùng expands: true
                     textAlignVertical:
