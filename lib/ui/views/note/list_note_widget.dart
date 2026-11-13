@@ -3,8 +3,10 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:intl/intl.dart';
+
 import 'confirm_delete_note_dialog.dart';
 import '../../../core/theme.dart';
+import 'note_editor_screen.dart';
 
 class ListNoteWidget extends StatelessWidget {
   final NoteViewModel viewModel;
@@ -29,26 +31,25 @@ class ListNoteWidget extends StatelessWidget {
           itemBuilder: (context, index) {
             final note = notes[index];
 
-
             // key giúp Flutter nhận đúng item khi thêm/xóa (quan trọng khi có animation)
             return Slidable(
-              key:ValueKey(note.id),
+              key: ValueKey(note.id),
 
               // endActionPane là vuốt từ phải qua trái còn startActionPane là ngược lại
-              endActionPane:ActionPane(
+              endActionPane: ActionPane(
                 motion: const DrawerMotion(),
 
-
-              // Khoảng trống sau khi kéo đủ chứa 3 button
+                // Khoảng trống sau khi kéo đủ chứa 3 button
                 extentRatio: 0.75,
 
-
-              // Các button khi kéo sang bên
+                // Các button khi kéo sang bên
                 children: [
                   CustomSlidableAction(
                     onPressed: (context) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Chia sẻ ${note.title} thành công')),
+                        SnackBar(
+                          content: Text('Chia sẻ ${note.title} thành công'),
+                        ),
                       );
                     },
                     backgroundColor: Colors.blue,
@@ -58,9 +59,7 @@ class ListNoteWidget extends StatelessWidget {
                   CustomSlidableAction(
                     onPressed: (context) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Đã lưu ${note.title} vào tệp'),
-                        ),
+                        SnackBar(content: Text('Đã lưu ${note.title} vào tệp')),
                       );
                     },
                     backgroundColor: Colors.indigo.shade400,
@@ -88,14 +87,24 @@ class ListNoteWidget extends StatelessWidget {
                     backgroundColor: Colors.red,
                     foregroundColor: Colors.white,
                     borderRadius: const BorderRadius.horizontal(
-                      right: Radius.circular(12)
+                      right: Radius.circular(12),
                     ),
                     // Giữ icon thùng rác viền mỏng
                     child: const Icon(Icons.delete_outline_rounded, size: 32),
                   ),
                 ],
               ),
-              child: _NoteCard(key: ValueKey(note.id), note: note, onDelete: () {},),
+              child: _NoteCard(
+                note: note,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          NoteEditorScreen(viewModel: viewModel, note: note),
+                    ),
+                  );
+                },
+              ),
             );
           },
         );
@@ -109,10 +118,10 @@ class ListNoteWidget extends StatelessWidget {
 // Khi nào file dài quá thì tách ra note_card.dart.
 class _NoteCard extends StatelessWidget {
   final Note note;
+  // Sự kiện khi bấm vào thẻ ghi chú để mở màn hình xem/sửa
+  final VoidCallback onTap;
 
-  // Khai báo kiểu dữ liệu gọi lại cho xóa note
-  final VoidCallback onDelete;
-  const _NoteCard({super.key, required this.note, required this.onDelete});
+  const _NoteCard({required this.note, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -124,51 +133,55 @@ class _NoteCard extends StatelessWidget {
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero, // Khoảng cách đã có separatorBuilder lo
+      clipBehavior: Clip.antiAlias,
       color: Theme.backgroundColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Theme.cardRadius),
         side: const BorderSide(color: Theme.borderColor),
       ),
-      child: Padding(
-        padding: Theme.defaultPadding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch, // Canh trái
-          children: [
-            if (hasTitle)
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: Theme.defaultPadding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch, // Canh trái
+            children: [
+              if (hasTitle)
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: Theme.fontSizeNoteTitle,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.foregroundColor,
+                  ),
+                ),
+              if (hasTitle && hasContent) const SizedBox(height: 4),
+              if (hasContent)
+                Text(
+                  content,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: Theme.fontSizeSmall,
+                    height: 1.4,
+                    // Không có tiêu đề thì nội dung đóng vai trò tiêu đề -> màu đậm
+                    color: hasTitle
+                        ? Theme.secondaryTextColor
+                        : Theme.foregroundColor,
+                  ),
+                ),
+              const SizedBox(height: 8),
               Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                _formatTime(note.updatedAt ?? note.createdAt),
                 style: const TextStyle(
-                  fontSize: Theme.fontSizeNoteTitle,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.foregroundColor,
+                  fontSize: Theme.fontSizeCaption,
+                  color: Theme.hintColor,
                 ),
               ),
-            if (hasTitle && hasContent) const SizedBox(height: 4),
-            if (hasContent)
-              Text(
-                content,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: Theme.fontSizeSmall,
-                  height: 1.4,
-                  // Không có tiêu đề thì nội dung đóng vai trò tiêu đề -> màu đậm
-                  color: hasTitle
-                      ? Theme.secondaryTextColor
-                      : Theme.foregroundColor,
-                ),
-              ),
-            const SizedBox(height: 8),
-            Text(
-              _formatTime(note.updatedAt ?? note.createdAt),
-              style: const TextStyle(
-                fontSize: Theme.fontSizeCaption,
-                color: Theme.hintColor,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
