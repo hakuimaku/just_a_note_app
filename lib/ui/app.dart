@@ -3,6 +3,7 @@ import 'package:just_a_note_app/models/app_screen.dart';
 import 'package:just_a_note_app/ui/app_drawer.dart';
 import 'package:just_a_note_app/ui/viewModels/navigation_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/add_button.dart';
 import 'package:just_a_note_app/ui/views/note/note_screen.dart';
 
@@ -15,14 +16,12 @@ class App extends StatefulWidget {
   State<App> createState() => _AppState();
 }
 
-
-
-
 class _AppState extends State<App> {
   late final NavigationViewModel _navigationViewModel;
 
   // Mỗi screen sẽ có một ViewModel riêng, ví dụ NoteScreen sẽ có NoteViewModel, TodoScreen sẽ có TodoViewModel, ...
   late final NoteViewModel _noteViewModel;
+  late final TagViewModel _tagViewModel;
 
   @override
   void initState() {
@@ -32,6 +31,9 @@ class _AppState extends State<App> {
 
     // Khởi tạo NoteViewModel, các screen khác cũng sẽ có ViewModel riêng (nhớ bỏ vào đây)
     _noteViewModel = NoteViewModel();
+
+    // Khởi tạo TagViewModel, truyền vào NoteViewModel để TagViewModel có thể truy cập danh sách note
+    _tagViewModel = TagViewModel(noteViewModel: _noteViewModel);
   }
 
   @override
@@ -40,6 +42,7 @@ class _AppState extends State<App> {
 
     // Dispose screen, nhớ bỏ vào đây
     _noteViewModel.dispose();
+    _tagViewModel.dispose();
 
     super.dispose();
   }
@@ -67,7 +70,10 @@ class _AppState extends State<App> {
   Widget _buildScreen(AppScreen screen) {
     switch (screen) {
       case AppScreen.note:
-        return NoteScreen(viewModel: _noteViewModel);
+        return NoteScreen(
+          viewModel: _noteViewModel,
+          tagViewModel: _tagViewModel,
+        );
 
       // TODO: Làm các screen này
       // Chỉ cần return screen này vào là ok, ko cần sửa app_drawer.dart
@@ -92,7 +98,10 @@ class _AppState extends State<App> {
   Widget? _buildFloatingActionButton(AppScreen screen) {
     switch (screen) {
       case AppScreen.note:
-        return AddButton(viewModel: _noteViewModel);
+        return AddButton(
+          viewModel: _noteViewModel,
+          tagViewModel: _tagViewModel,
+        );
       default:
         return null;
     }

@@ -1,14 +1,24 @@
 import 'package:flutter/material.dart' hide Theme;
+import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:intl/intl.dart';
+import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
+import 'package:just_a_note_app/ui/views/note/note_tag_sheet.dart';
 
 import '../../../core/theme.dart';
 import '../../../models/note.dart';
 
 class NoteEditorScreen extends StatefulWidget {
   final NoteViewModel viewModel;
+  final TagViewModel tagViewModel;
+
   final Note? note; //null là thêm mới, có giá trị là xem/sửa
-  const NoteEditorScreen({super.key, required this.viewModel, this.note});
+  const NoteEditorScreen({
+    super.key,
+    required this.viewModel,
+    this.note,
+    required this.tagViewModel,
+  });
   @override
   State<NoteEditorScreen> createState() => _NoteEditorScreenState();
 }
@@ -16,14 +26,22 @@ class NoteEditorScreen extends StatefulWidget {
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
   // Định dạng ngày giờ hiển thị trong màn hình soạn thảo
   static final DateFormat _editorDateFormat = DateFormat('dd/MM/yyyy, HH:mm');
+
   // Controller giữ chữ người dùng gõ vào mỗi ô
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
+
   // Dùng để nhảy từ ô tiêu đề xuống ô nội dung khi bấm Enter
   final FocusNode _contentFocusNode = FocusNode();
+
   // Kiểm tra đang ở chế độ Sửa hay Thêm mới
   bool get _isEditing => widget.note != null;
+
   late final DateTime _displayTime;
+
+  // Danh sách tag được chọn, dùng để truyền vào NoteTagSheet khi mở màn hình chọn tag
+  late List<Tag> _selectedTags;
+
   @override
   void initState() {
     super.initState();
@@ -33,6 +51,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (_isEditing) {
       _titleController.text = widget.note!.title;
       _contentController.text = widget.note!.content;
+      _selectedTags = List.of(widget.note?.tags ?? []);
+    } else {
+      _selectedTags = [];
     }
   }
 
@@ -52,12 +73,56 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         widget.note!.id,
         _titleController.text,
         _contentController.text,
-        tags: widget.note!.tags,
+        tags: _selectedTags,
       );
     } else {
       // ViewModel tự bỏ qua nếu cả 2 ô đều trống
-      widget.viewModel.addNote(_titleController.text, _contentController.text);
+      widget.viewModel.addNote(_titleController.text, _contentController.text,
+          tags: _selectedTags);
     }
+  }
+
+  Future<void> _showMoreOptionsSheet() async {
+    showModalBottomSheet(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ListTile(
+              title: const Text("Nhãn"),
+              leading: Icon(Icons.label),
+              onTap: () async {
+                // Đóng modal
+                Navigator.pop(sheetContext);
+                // Mở screen tag sheet, tích chọn, gửi về list tag đã chọn
+                final result = await Navigator.push<List<Tag>>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => NoteTagSheet(
+                      tagViewModel: widget.tagViewModel,
+                      initialSelectedTags: _selectedTags,
+                    ),
+                  ),
+                );
+                if (!mounted || result == null) return;
+                setState(() {
+                  _selectedTags = result;
+                });
+              },
+            ),
+          ],
+        ),
+      ),
+      backgroundColor: Theme.backgroundColor,
+      showDragHandle: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Theme.cardRadius),
+        ),
+      ),
+    );
   }
 
   @override
@@ -156,6 +221,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       border: InputBorder.none,
                     ),
                   ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: Theme.defaultPadding,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  icon: Icon(Icons.more_vert_outlined),
+                  onPressed: () => _showMoreOptionsSheet(),
                 ),
               ],
             ),

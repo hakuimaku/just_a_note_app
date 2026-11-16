@@ -3,6 +3,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:intl/intl.dart';
+import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 
 import 'confirm_delete_note_dialog.dart';
 import '../../../core/theme.dart';
@@ -10,8 +11,9 @@ import 'note_editor_screen.dart';
 
 class ListNoteWidget extends StatelessWidget {
   final NoteViewModel viewModel;
+  final TagViewModel tagViewModel;
 
-  const ListNoteWidget({super.key, required this.viewModel});
+  const ListNoteWidget({super.key, required this.viewModel, required this.tagViewModel});
 
   @override
   Widget build(BuildContext context) {
@@ -99,8 +101,11 @@ class ListNoteWidget extends StatelessWidget {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (context) =>
-                          NoteEditorScreen(viewModel: viewModel, note: note),
+                      builder: (context) => NoteEditorScreen(
+                        viewModel: viewModel,
+                        note: note,
+                        tagViewModel: tagViewModel,
+                      ),
                     ),
                   );
                 },
