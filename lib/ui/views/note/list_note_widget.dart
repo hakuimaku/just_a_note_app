@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/models/note.dart';
+import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:intl/intl.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
@@ -13,18 +14,32 @@ import 'note_editor_screen.dart';
 class ListNoteWidget extends StatelessWidget {
   final NoteViewModel viewModel;
   final TagViewModel tagViewModel;
+  final Tag? selectedTag;
 
-  const ListNoteWidget({super.key, required this.viewModel, required this.tagViewModel});
+  const ListNoteWidget({
+    super.key,
+    required this.viewModel,
+    required this.tagViewModel,
+    required this.selectedTag,
+  });
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: viewModel,
       builder: (context, child) {
-        final notes = viewModel.notes;
+        // Lọc ra các ghi chú có tag được chọn (nếu có)
+        final allNotes = viewModel.notes;
+        final notes = selectedTag == null
+            ? allNotes
+            : allNotes
+                .where((n) => n.tags?.any((t) => t.id == selectedTag!.id) ?? false)
+                .toList();
 
         if (notes.isEmpty) {
-          return const _EmptyView();
+          return selectedTag == null
+              ? const _EmptyView()
+              : Center(child: Text('Không có ghi chú nào cho nhãn "${selectedTag!.name}"'));
         }
 
         return ListView.separated(

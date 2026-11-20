@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Theme;
+import 'package:just_a_note_app/models/tag.dart';
 
 import '../../../core/theme.dart';
 
@@ -6,18 +7,20 @@ class AddTagDialog {
   static Future<({String name, Color color})?> show(
     BuildContext context, {
     List<String> existingNames = const [],
+    Tag? initialTag
   }) {
     return showDialog<({String name, Color color})>(
       context: context,
       barrierDismissible: true,
-      builder: (_) => _AddTagDialogContent(existingNames: existingNames),
+      builder: (_) => _AddTagDialogContent(existingNames: existingNames, initialTag: initialTag),
     );
   }
 }
 
 class _AddTagDialogContent extends StatefulWidget {
-  const _AddTagDialogContent({required this.existingNames});
+  const _AddTagDialogContent({required this.existingNames, required this.initialTag});
   final List<String> existingNames;
+  final Tag? initialTag;
   @override
   State<_AddTagDialogContent> createState() => _AddTagDialogContentState();
 }
@@ -31,6 +34,15 @@ class _AddTagDialogContentState extends State<_AddTagDialogContent> {
   void dispose() {
     _nameController.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialTag != null) {
+      _nameController.text = widget.initialTag!.name;
+      _selectedColor = widget.initialTag!.color;
+    }
   }
 
   void _submit() {
@@ -59,13 +71,13 @@ class _AddTagDialogContentState extends State<_AddTagDialogContent> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadiusGeometry.circular(Theme.cardRadius),
       ),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.label, color: Theme.primaryColor),
-          SizedBox(width: 8),
+          const Icon(Icons.label, color: Theme.primaryColor),
+          const SizedBox(width: 8),
           Text(
-            "Thêm nhãn mới",
-            style: TextStyle(
+            widget.initialTag == null ? "Thêm nhãn mới" : "Chỉnh sửa nhãn",
+            style: const TextStyle(
               fontSize: Theme.fontSize,
               fontWeight: FontWeight.bold,
               color: Theme.foregroundColor,
@@ -80,7 +92,7 @@ class _AddTagDialogContentState extends State<_AddTagDialogContent> {
           // Ô nhập tag name
           TextField(
             controller: _nameController,
-            autofocus: true,
+            autofocus: false,
             autocorrect: false,
             enableSuggestions: false,
             textInputAction: TextInputAction.done,
@@ -158,9 +170,9 @@ class _AddTagDialogContentState extends State<_AddTagDialogContent> {
               borderRadius: BorderRadiusGeometry.circular(8)
             )
           ),
-          child: const Text(
-            "Thêm",
-            style: TextStyle(
+          child: Text(
+            widget.initialTag == null ? "Thêm" : "Lưu",
+            style: const TextStyle(
               fontSize: Theme.fontSizeSmall
             ),
           ),

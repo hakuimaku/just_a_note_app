@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:just_a_note_app/models/app_screen.dart';
+import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/app_drawer.dart';
 import 'package:just_a_note_app/ui/viewModels/navigation_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
@@ -48,10 +49,10 @@ class _AppState extends State<App> {
   }
 
   // Hàm để lấy tiêu đề cho app dựa trên AppScreen
-  String _getScreenTitle(AppScreen screen) {
+  String _getScreenTitle(AppScreen screen, {Tag? selectedTag}) {
     switch (screen) {
       case AppScreen.note:
-        return 'Ghi chú';
+        return selectedTag != null ? selectedTag.name : 'Ghi chú';
       case AppScreen.todo:
         return 'To-do';
       case AppScreen.archive:
@@ -67,12 +68,13 @@ class _AppState extends State<App> {
 
   // Xây dựng màn hình dựa trên AppScreen
   // Làm screen nào thì return screen đó, chưa làm thì return placeholder
-  Widget _buildScreen(AppScreen screen) {
+  Widget _buildScreen(AppScreen screen, {Tag? selectedTag}) {
     switch (screen) {
       case AppScreen.note:
         return NoteScreen(
           viewModel: _noteViewModel,
           tagViewModel: _tagViewModel,
+          selectedTag: selectedTag,
         );
 
       // TODO: Làm các screen này
@@ -112,21 +114,31 @@ class _AppState extends State<App> {
   Widget build(BuildContext context) {
     // AnimatedBuilder lắng nghe NavigationViewModel để chuyển màn hình
     return AnimatedBuilder(
-      animation: _navigationViewModel,
+      animation: Listenable.merge([_navigationViewModel, _tagViewModel]),
       builder: (context, child) {
         final currentScreen = _navigationViewModel.currentScreen;
+        final rawSelectedTag = _navigationViewModel.selectedTag;
+        final selectedTag = rawSelectedTag == null
+            ? null
+            : _tagViewModel.tags
+                  .where((t) => t.id == rawSelectedTag.id)
+                  .firstOrNull ??
+              rawSelectedTag;
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(_getScreenTitle(currentScreen)),
+            title: Text(_getScreenTitle(currentScreen, selectedTag: selectedTag)),
             backgroundColor: Theme.primaryColor,
             foregroundColor: Theme.backgroundColor,
           ),
           drawer: AppDrawer(
             currentScreen: currentScreen,
             onNavigate: _navigationViewModel.navigateTo,
+            tagViewModel: _tagViewModel,
+            selectedTag: selectedTag,
+            onSelectTag: _navigationViewModel.selectTag,
           ),
-          body: _buildScreen(currentScreen),
+          body: _buildScreen(currentScreen, selectedTag: selectedTag),
           floatingActionButton: _buildFloatingActionButton(currentScreen),
         );
       },
