@@ -27,14 +27,12 @@ class NoteEditorScreen extends StatefulWidget {
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
   // Định dạng ngày giờ hiển thị trong màn hình soạn thảo
   static final DateFormat _editorDateFormat = DateFormat('dd/MM/yyyy, HH:mm');
-
   // Controller giữ chữ người dùng gõ vào mỗi ô
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
 
   // Dùng để nhảy từ ô tiêu đề xuống ô nội dung khi bấm Enter
   final FocusNode _contentFocusNode = FocusNode();
-
   // Kiểm tra đang ở chế độ Sửa hay Thêm mới
   bool get _isEditing => widget.note != null;
 
@@ -42,7 +40,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   // Danh sách tag được chọn, dùng để truyền vào NoteTagSheet khi mở màn hình chọn tag
   late List<Tag> _selectedTags;
-
   @override
   void initState() {
     super.initState();
