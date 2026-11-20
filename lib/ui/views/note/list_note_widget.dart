@@ -4,6 +4,7 @@ import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:intl/intl.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
+import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
 
 import 'confirm_delete_note_dialog.dart';
 import '../../../core/theme.dart';
@@ -134,6 +135,7 @@ class _NoteCard extends StatelessWidget {
     final content = note.content.trim();
     final hasTitle = title.isNotEmpty;
     final hasContent = content.isNotEmpty;
+    final tags = note.tags ?? const [];
 
     return Card(
       elevation: 0,
@@ -185,6 +187,14 @@ class _NoteCard extends StatelessWidget {
                   color: Theme.hintColor,
                 ),
               ),
+              if (tags.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: tags.map((tag) => NoteTagChip(tag: tag)).toList(),
+                ),
+              ],
             ],
           ),
         ),
