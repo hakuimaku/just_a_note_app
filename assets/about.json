@@ -1,0 +1,25 @@
+{
+  "appName": "JANIG - Just A Note, I Guess?",
+  "version": "1.0.0",
+  "description": "Ứng dụng ghi chú \"đơn giản\" hỗ trợ quản lý Note/Task/Calendar và chơi cả game.",
+  "course": "Phát triển ứng dụng di động",
+  "projectName": "Đồ án cuối kỳ",
+  "instructor": "Trần Xuân Thanh Phúc",
+  "members": [
+    {
+      "name": "Võ Châu Bảo Tiến",
+      "studentId": "2001240499",
+      "role": "Nhóm trưởng"
+    },
+    {
+      "name": "Nguyễn Hữu Lộc",
+      "studentId": "2001240251",
+      "role": "Thành viên"
+    },
+    {
+      "name": "Châu Khải Vinh",
+      "studentId": "2001240558",
+      "role": "Thành viên"
+    }
+  ]
+}
