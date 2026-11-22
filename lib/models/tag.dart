@@ -7,7 +7,7 @@ class Tag {
 
   Tag({this.id, required this.name, this.color = Colors.blue});
   //Chuyển Tag thành map để lưu SQLite
-  Map<String, dynamic> toMap() {
+  Map<String, Object?> toMap() {
     return {
       if (id != null) 'id': id,
       'name': name,
@@ -17,7 +17,7 @@ class Tag {
   }
 
   //Chuyển Map đọc từ SQLite ngược lại thành đối tượng Tag
-  factory Tag.fromMap(Map<String, dynamic> map) {
+  factory Tag.fromMap(Map<String, Object?> map) {
     return Tag(
       id: map['id'] as int?,
       name: map['name'] as String,
