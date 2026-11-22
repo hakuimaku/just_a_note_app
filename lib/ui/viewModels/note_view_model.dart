@@ -52,7 +52,7 @@ class NoteViewModel extends ChangeNotifier {
     final oldNote = _notes[index];
     if (oldNote.title == title &&
         oldNote.content == content &&
-        oldNote.tags == tags) {
+        _isSameTags(oldNote.tags, tags)) {
       return;
     }
     if (title.trim().isEmpty && content.trim().isEmpty) return;
@@ -100,5 +100,16 @@ class NoteViewModel extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  // Kiểm tra 2 danh sách nhãn có giống nhau không (so sánh theo số lượng và id)
+  bool _isSameTags(List<Tag>? oldTags, List<Tag>? newTags) {
+    final listA = oldTags ?? const [];
+    final listB = newTags ?? const [];
+    if (listA.length != listB.length) return false;
+    for (int i = 0; i < listA.length; i++) {
+      if (listA[i].id != listB[i].id) return false;
+    }
+    return true;
   }
 }

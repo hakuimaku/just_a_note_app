@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/models/note.dart';
+import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:intl/intl.dart';
+import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
+import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
 
 import 'confirm_delete_note_dialog.dart';
 import '../../../core/theme.dart';
@@ -10,18 +13,33 @@ import 'note_editor_screen.dart';
 
 class ListNoteWidget extends StatelessWidget {
   final NoteViewModel viewModel;
+  final TagViewModel tagViewModel;
+  final Tag? selectedTag;
 
-  const ListNoteWidget({super.key, required this.viewModel});
+  const ListNoteWidget({
+    super.key,
+    required this.viewModel,
+    required this.tagViewModel,
+    required this.selectedTag,
+  });
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: viewModel,
       builder: (context, child) {
-        final notes = viewModel.notes;
+        // Lọc ra các ghi chú có tag được chọn (nếu có)
+        final allNotes = viewModel.notes;
+        final notes = selectedTag == null
+            ? allNotes
+            : allNotes
+                .where((n) => n.tags?.any((t) => t.id == selectedTag!.id) ?? false)
+                .toList();
 
         if (notes.isEmpty) {
-          return const _EmptyView();
+          return selectedTag == null
+              ? const _EmptyView()
+              : Center(child: Text('Không có ghi chú nào cho nhãn "${selectedTag!.name}"'));
         }
 
         return ListView.separated(
@@ -99,8 +117,11 @@ class ListNoteWidget extends StatelessWidget {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (context) =>
-                          NoteEditorScreen(viewModel: viewModel, note: note),
+                      builder: (context) => NoteEditorScreen(
+                        viewModel: viewModel,
+                        note: note,
+                        tagViewModel: tagViewModel,
+                      ),
                     ),
                   );
                 },
@@ -129,6 +150,7 @@ class _NoteCard extends StatelessWidget {
     final content = note.content.trim();
     final hasTitle = title.isNotEmpty;
     final hasContent = content.isNotEmpty;
+    final tags = note.tags ?? const [];
 
     return Card(
       elevation: 0,
@@ -180,6 +202,14 @@ class _NoteCard extends StatelessWidget {
                   color: Theme.hintColor,
                 ),
               ),
+              if (tags.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: tags.map((tag) => NoteTagChip(tag: tag)).toList(),
+                ),
+              ],
             ],
           ),
         ),

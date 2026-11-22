@@ -17,7 +17,7 @@ class Note {
     this.tags,
   });
   //Chuyển đối tượng Note thành Map để lưu vào SQLite
-  Map<String, dynamic> toMap() {
+  Map<String, Object?> toMap() {
     return {
       'id': id,
       'title': title,
@@ -29,7 +29,7 @@ class Note {
   }
 
   // Chuyển Map đọc từ SQLite ngược lại thành đối tượng Note
-  factory Note.fromMap(Map<String, dynamic> map, {List<Tag>? tags}) {
+  factory Note.fromMap(Map<String, Object?> map, {List<Tag>? tags}) {
     return Note(
       id: map['id'] as String,
       title: map['title'] as String,
