@@ -5,6 +5,7 @@ import 'package:just_a_note_app/ui/app_drawer.dart';
 import 'package:just_a_note_app/ui/viewModels/navigation_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
+import 'package:just_a_note_app/ui/views/about/about_screen.dart';
 import 'package:just_a_note_app/ui/views/note/add_button.dart';
 import 'package:just_a_note_app/ui/views/note/note_screen.dart';
 
@@ -92,7 +93,7 @@ class _AppState extends State<App> {
         return const Center(child: Text('Settings Screen'));
 
       case AppScreen.about:
-        return const Center(child: Text('About Screen'));
+        return AboutScreen();
     }
   }
 
