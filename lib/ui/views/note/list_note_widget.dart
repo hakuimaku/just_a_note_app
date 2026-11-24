@@ -3,7 +3,9 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
+
 import '../../../core/date_time_ext.dart';
+
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
 
@@ -102,22 +104,25 @@ class ListNoteWidget extends StatelessWidget {
                       );
                       if (shouldDelete == true) {
                         viewModel.moveToTrash(note.id);
-                        messenger
-                          ..clearSnackBars()
-                          ..showSnackBar(
-                            SnackBar(
-                              content: const Text(
-                                'Đã chuyển ghi chú vào thùng rác',
-                              ),
-                              duration: const Duration(seconds: 3),
-                              action: SnackBarAction(
-                                label: 'Hoàn tác',
-                                onPressed: () {
-                                  viewModel.restoreNote(note.id);
-                                },
-                              ),
+                        messenger.clearSnackBars();
+                        final controller = messenger.showSnackBar(
+                          SnackBar(
+                            content: const Text(
+                              'Đã chuyển ghi chú vào thùng rác',
                             ),
-                          );
+                            duration: const Duration(seconds: 3),
+                            action: SnackBarAction(
+                              label: 'Hoàn tác',
+                              onPressed: () {
+                                viewModel.restoreNote(note.id);
+                              },
+                            ),
+                          ),
+                        );
+                        // Đảm bảo luôn tự động đóng sau 3 giây kể cả khi có nút Hoàn tác trên máy ảo
+                        Future.delayed(const Duration(seconds: 3), () {
+                          controller.close();
+                        });
                       }
                     },
                     backgroundColor: Colors.red,
