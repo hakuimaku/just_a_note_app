@@ -3,7 +3,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
-import 'package:intl/intl.dart';
+import '../../../core/date_time_ext.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
 
@@ -214,7 +214,7 @@ class _NoteCard extends StatelessWidget {
                 ),
               const SizedBox(height: 8),
               Text(
-                _formatTime(note.updatedAt ?? note.createdAt),
+                (note.updatedAt ?? note.createdAt).toRelativeString(),
                 style: const TextStyle(
                   fontSize: Theme.fontSizeCaption,
                   color: Theme.hintColor,
@@ -267,28 +267,4 @@ class _EmptyView extends StatelessWidget {
       ),
     );
   }
-}
-
-// Khởi tạo sẵn 1 lần bên ngoài hàm để tối ưu hiệu năng khi cuộn ListView
-final DateFormat _timeFormat = DateFormat('HH:mm');
-final DateFormat _sameYearFormat = DateFormat('dd/MM, HH:mm');
-final DateFormat _fullDateFormat = DateFormat('dd/MM/yyyy, HH:mm');
-// ----- ĐỊNH DẠNG THỜI GIAN -----
-String _formatTime(DateTime time) {
-  final now = DateTime.now();
-  final yesterday = now.subtract(const Duration(days: 1));
-  // 1. Trong hôm nay -> "Hôm nay, 21:30"
-  if (DateUtils.isSameDay(time, now)) {
-    return 'Hôm nay, ${_timeFormat.format(time)}';
-  }
-  // 2. Hôm qua -> "Hôm qua, 18:05"
-  if (DateUtils.isSameDay(time, yesterday)) {
-    return 'Hôm qua, ${_timeFormat.format(time)}';
-  }
-  // 3. Cùng năm nay -> "05/11, 09:15" (bỏ năm cho gọn giống Google Keep)
-  if (time.year == now.year) {
-    return _sameYearFormat.format(time);
-  }
-  // 4. Khác năm -> "05/11/2025"
-  return _fullDateFormat.format(time);
 }

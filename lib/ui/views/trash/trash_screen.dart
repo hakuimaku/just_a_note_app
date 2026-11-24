@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:intl/intl.dart';
+import '../../../core/date_time_ext.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
@@ -183,14 +183,6 @@ class _TrashNoteCard extends StatelessWidget {
   final VoidCallback onTap;
 
   const _TrashNoteCard({required this.note, required this.onTap});
-
-  // Tính số ngày còn lại trước khi hết hạn 30 ngày
-  int _getRemainingDays(DateTime deletedAt) {
-    final daysPassed = DateTime.now().difference(deletedAt).inDays;
-    final remaining = 30 - daysPassed;
-    return remaining > 0 ? remaining : 1;
-  }
-
   @override
   Widget build(BuildContext context) {
     final title = note.title.trim();
@@ -199,7 +191,7 @@ class _TrashNoteCard extends StatelessWidget {
     final hasContent = content.isNotEmpty;
     final tags = note.tags ?? const [];
     final deletedAt = note.deletedAt ?? DateTime.now();
-    final remainingDays = _getRemainingDays(deletedAt);
+    final remainingDays = deletedAt.remainingTrashDays;
 
     return Card(
       elevation: 0,
@@ -245,7 +237,7 @@ class _TrashNoteCard extends StatelessWidget {
               const SizedBox(height: 8),
               // Hiển thị thời điểm xóa và số ngày còn lại
               Text(
-                'Đã xóa: ${_formatDeletedTime(deletedAt)}  •  Còn $remainingDays ngày',
+                'Đã xóa: ${deletedAt.toRelativeString()}  •  Còn $remainingDays ngày',
                 style: const TextStyle(
                   fontSize: Theme.fontSizeCaption,
                   color: Theme.hintColor,
@@ -298,23 +290,4 @@ class _EmptyTrashView extends StatelessWidget {
       ),
     );
   }
-}
-
-final DateFormat _timeFormat = DateFormat('HH:mm');
-final DateFormat _sameYearFormat = DateFormat('dd/MM, HH:mm');
-final DateFormat _fullDateFormat = DateFormat('dd/MM/yyyy, HH:mm');
-
-String _formatDeletedTime(DateTime time) {
-  final now = DateTime.now();
-  final yesterday = now.subtract(const Duration(days: 1));
-  if (DateUtils.isSameDay(time, now)) {
-    return 'Hôm nay, ${_timeFormat.format(time)}';
-  }
-  if (DateUtils.isSameDay(time, yesterday)) {
-    return 'Hôm qua, ${_timeFormat.format(time)}';
-  }
-  if (time.year == now.year) {
-    return _sameYearFormat.format(time);
-  }
-  return _fullDateFormat.format(time);
 }
