@@ -33,13 +33,19 @@ class ListNoteWidget extends StatelessWidget {
         final notes = selectedTag == null
             ? allNotes
             : allNotes
-                .where((n) => n.tags?.any((t) => t.id == selectedTag!.id) ?? false)
-                .toList();
+                  .where(
+                    (n) => n.tags?.any((t) => t.id == selectedTag!.id) ?? false,
+                  )
+                  .toList();
 
         if (notes.isEmpty) {
           return selectedTag == null
               ? const _EmptyView()
-              : Center(child: Text('Không có ghi chú nào cho nhãn "${selectedTag!.name}"'));
+              : Center(
+                  child: Text(
+                    'Không có ghi chú nào cho nhãn "${selectedTag!.name}"',
+                  ),
+                );
         }
 
         return ListView.separated(
@@ -87,19 +93,31 @@ class ListNoteWidget extends StatelessWidget {
                   ),
                   CustomSlidableAction(
                     onPressed: (context) async {
+                      // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu (khi nút còn đang mở)
+                      final messenger = ScaffoldMessenger.of(context);
+                      // 2. Mở hộp thoại xác nhận
                       final shouldDelete = await ConfirmDelete.show(
                         context,
                         title: note.title,
                       );
                       if (shouldDelete == true) {
-                        viewModel.deleteNote(note.id);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Đã xóa ghi chú thành công!'),
+                        viewModel.moveToTrash(note.id);
+                        messenger
+                          ..clearSnackBars()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: const Text(
+                                'Đã chuyển ghi chú vào thùng rác',
+                              ),
+                              duration: const Duration(seconds: 3),
+                              action: SnackBarAction(
+                                label: 'Hoàn tác',
+                                onPressed: () {
+                                  viewModel.restoreNote(note.id);
+                                },
+                              ),
                             ),
                           );
-                        }
                       }
                     },
                     backgroundColor: Colors.red,

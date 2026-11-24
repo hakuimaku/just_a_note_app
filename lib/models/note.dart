@@ -6,6 +6,7 @@ class Note {
   final String content;
   final DateTime createdAt;
   final DateTime? updatedAt;
+  final DateTime? deletedAt;
   final List<Tag>? tags;
 
   Note({
@@ -14,6 +15,7 @@ class Note {
     required this.content,
     required this.createdAt,
     this.updatedAt,
+    this.deletedAt,
     this.tags,
   });
   //Chuyển đối tượng Note thành Map để lưu vào SQLite
@@ -25,6 +27,7 @@ class Note {
       // Đổi DateTime sang chuỗi ISO-8601 (VD: "2026-11-09T20:18:07.000")
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
+      'deletedAt': deletedAt?.toIso8601String(),
     };
   }
 
@@ -38,16 +41,22 @@ class Note {
       updatedAt: map['updatedAt'] != null
           ? DateTime.parse(map['updatedAt'] as String)
           : null,
+      deletedAt: map['deletedAt'] != null
+          ? DateTime.parse(map['deletedAt'] as String)
+          : null,
       tags: tags,
     );
   }
   //Tạo bản sao mới khi cần chỉnh sửa Note
+  // clearDeletedAt = true dùng khi khôi phục ghi chú từ thùng rác (đặt deletedAt về null)
   Note copyWith({
     String? id,
     String? title,
     String? content,
     DateTime? createdAt,
     DateTime? updatedAt,
+    DateTime? deletedAt,
+    bool clearDeletedAt = false,
     List<Tag>? tags,
   }) {
     return Note(
@@ -56,6 +65,7 @@ class Note {
       content: content ?? this.content,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
       tags: tags ?? this.tags,
     );
   }
