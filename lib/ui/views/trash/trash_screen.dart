@@ -1,20 +1,33 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:flutter_slidable/flutter_slidable.dart';
-import '../../../core/date_time_ext.dart';
-import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
-import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
+import 'package:just_a_note_app/ui/views/note/note_card.dart';
 
+import '../../../core/date_time_ext.dart';
 import '../../../core/theme.dart';
 
-class TrashScreen extends StatelessWidget {
+class TrashScreen extends StatefulWidget {
   final NoteViewModel viewModel;
 
   const TrashScreen({super.key, required this.viewModel});
 
   @override
+  State<TrashScreen> createState() => _TrashScreenState();
+}
+
+class _TrashScreenState extends State<TrashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Dọn dẹp các ghi chú đã quá hạn 30 ngày mỗi khi người dùng mở màn hình Thùng rác
+    widget.viewModel.purgeExpiredTrashNotes();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final viewModel = widget.viewModel;
+
     return ListenableBuilder(
       listenable: viewModel,
       builder: (context, child) {
@@ -53,10 +66,12 @@ class TrashScreen extends StatelessWidget {
                       final messenger = ScaffoldMessenger.of(context);
                       final shouldEmpty = await ConfirmDelete.show(
                         context,
-                        message: 'Bạn có chắc chắn muốn xóa vĩnh viễn tất cả ghi chú trong thùng rác không?',
+                        message:
+                            'Bạn có chắc chắn muốn xóa vĩnh viễn tất cả ghi chú trong thùng rác không?',
                       );
                       if (shouldEmpty == true) {
-                        viewModel.emptyTrash();
+                        await viewModel.emptyTrash();
+                        if (!messenger.mounted) return;
                         messenger
                           ..clearSnackBars()
                           ..showSnackBar(
@@ -88,6 +103,11 @@ class TrashScreen extends StatelessWidget {
                     const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final note = trashNotes[index];
+                  final deletedAt = note.deletedAt ?? DateTime.now();
+                  final remainingDays = deletedAt.remainingTrashDays;
+                  final remainingText = remainingDays > 0
+                      ? 'Còn $remainingDays ngày'
+                      : 'Hết hạn hôm nay';
 
                   return Slidable(
                     key: ValueKey(note.id),
@@ -98,10 +118,11 @@ class TrashScreen extends StatelessWidget {
                       children: [
                         // 1. Nút Khôi phục
                         CustomSlidableAction(
-                          onPressed: (context) {
-                            // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu (khi nút còn đang mở)
+                          onPressed: (context) async {
+                            // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu
                             final messenger = ScaffoldMessenger.of(context);
-                            viewModel.restoreNote(note.id);
+                            await viewModel.restoreNote(note.id);
+                            if (!messenger.mounted) return;
                             messenger
                               ..clearSnackBars()
                               ..showSnackBar(
@@ -118,7 +139,7 @@ class TrashScreen extends StatelessWidget {
                         // 2. Nút Xóa vĩnh viễn
                         CustomSlidableAction(
                           onPressed: (context) async {
-                            // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu (khi nút còn đang mở)
+                            // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu
                             final messenger = ScaffoldMessenger.of(context);
                             // 2. Mở hộp thoại xác nhận
                             final shouldDelete = await ConfirmDelete.show(
@@ -128,7 +149,8 @@ class TrashScreen extends StatelessWidget {
                                   : 'Bạn có chắc chắn muốn xóa vĩnh viễn ghi chú này không?',
                             );
                             if (shouldDelete == true) {
-                              viewModel.deleteNotePermanently(note.id);
+                              await viewModel.deleteNotePermanently(note.id);
+                              if (!messenger.mounted) return;
                               messenger
                                 ..clearSnackBars()
                                 ..showSnackBar(
@@ -151,8 +173,10 @@ class TrashScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: _TrashNoteCard(
+                    child: NoteCard(
                       note: note,
+                      timeText:
+                          'Đã xóa: ${deletedAt.toRelativeString()}  •  $remainingText',
                       onTap: () {
                         ScaffoldMessenger.of(context)
                           ..clearSnackBars()
@@ -173,88 +197,6 @@ class TrashScreen extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-// ----- THẺ GHI CHÚ TRONG THÙNG RÁC -----
-class _TrashNoteCard extends StatelessWidget {
-  final Note note;
-  final VoidCallback onTap;
-
-  const _TrashNoteCard({required this.note, required this.onTap});
-  @override
-  Widget build(BuildContext context) {
-    final title = note.title.trim();
-    final content = note.content.trim();
-    final hasTitle = title.isNotEmpty;
-    final hasContent = content.isNotEmpty;
-    final tags = note.tags ?? const [];
-    final deletedAt = note.deletedAt ?? DateTime.now();
-    final remainingDays = deletedAt.remainingTrashDays;
-
-    return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      color: Theme.backgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Theme.cardRadius),
-        side: const BorderSide(color: Theme.borderColor),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: Theme.defaultPadding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (hasTitle)
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: Theme.fontSizeNoteTitle,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.foregroundColor,
-                  ),
-                ),
-              if (hasTitle && hasContent) const SizedBox(height: 4),
-              if (hasContent)
-                Text(
-                  content,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: Theme.fontSizeSmall,
-                    height: 1.4,
-                    color: hasTitle
-                        ? Theme.secondaryTextColor
-                        : Theme.foregroundColor,
-                  ),
-                ),
-              const SizedBox(height: 8),
-              // Hiển thị thời điểm xóa và số ngày còn lại
-              Text(
-                'Đã xóa: ${deletedAt.toRelativeString()}  •  Còn $remainingDays ngày',
-                style: const TextStyle(
-                  fontSize: Theme.fontSizeCaption,
-                  color: Theme.hintColor,
-                ),
-              ),
-              if (tags.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: tags.map((tag) => NoteTagChip(tag: tag)).toList(),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

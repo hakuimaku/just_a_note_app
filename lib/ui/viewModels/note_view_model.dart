@@ -3,6 +3,8 @@ import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/repositories/note_repository.dart';
 
+import '../../core/date_time_ext.dart';
+
 class NoteViewModel extends ChangeNotifier {
   final List<Note> _notes = [];
   final NoteRepository _repository = NoteRepository();
@@ -10,10 +12,16 @@ class NoteViewModel extends ChangeNotifier {
   // Chỉ lấy các ghi chú chưa xóa cho màn hình Ghi chú chính
   List<Note> get notes =>
       List.unmodifiable(_notes.where((note) => note.deletedAt == null));
-  // Chỉ lấy các ghi chú đang ở trong Thùng rác (xếp ghi chú mới xóa nhất lên đầu)
+  // Chỉ lấy các ghi chú đang ở trong Thùng rác và CHƯA quá hạn 30 ngày (xếp mới xóa nhất lên đầu)
   List<Note> get trashNotes {
-    final list = _notes.where((note) => note.deletedAt != null).toList()
-      ..sort((a, b) => b.deletedAt!.compareTo(a.deletedAt!));
+    final list =
+        _notes
+            .where(
+              (note) =>
+                  note.deletedAt != null && !note.deletedAt!.isTrashExpired,
+            )
+            .toList()
+          ..sort((a, b) => b.deletedAt!.compareTo(a.deletedAt!));
     return List.unmodifiable(list);
   }
 
@@ -82,9 +90,9 @@ class NoteViewModel extends ChangeNotifier {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
     final trashedNote = _notes[index].copyWith(deletedAt: DateTime.now());
+    await _repository.updateNote(trashedNote);
     _notes[index] = trashedNote;
     notifyListeners();
-    await _repository.updateNote(trashedNote);
   }
 
   // Khôi phục ghi chú từ Thùng rác về lại danh sách chính
@@ -92,23 +100,35 @@ class NoteViewModel extends ChangeNotifier {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
     final restoredNote = _notes[index].copyWith(clearDeletedAt: true);
+    await _repository.updateNote(restoredNote);
     _notes[index] = restoredNote;
     notifyListeners();
-    await _repository.updateNote(restoredNote);
   }
 
   // Xóa vĩnh viễn 1 ghi chú khỏi Thùng rác và SQLite
   Future<void> deleteNotePermanently(String id) async {
+    await _repository.deleteNote(id);
     _notes.removeWhere((note) => note.id == id);
     notifyListeners();
-    await _repository.deleteNote(id);
   }
 
   // Dọn sạch toàn bộ ghi chú trong Thùng rác
   Future<void> emptyTrash() async {
+    await _repository.emptyTrash();
     _notes.removeWhere((note) => note.deletedAt != null);
     notifyListeners();
-    await _repository.emptyTrash();
+  }
+
+  // Dọn dẹp các ghi chú đã quá hạn 30 ngày trên cả RAM và SQLite (gọi khi mở app hoặc khi vào Thùng rác)
+  Future<void> purgeExpiredTrashNotes() async {
+    await _repository.deleteExpiredTrashNotes();
+    final beforeCount = _notes.length;
+    _notes.removeWhere(
+      (note) => note.deletedAt != null && note.deletedAt!.isTrashExpired,
+    );
+    if (_notes.length != beforeCount) {
+      notifyListeners();
+    }
   }
 
   // ----- ĐỒNG BỘ TAG TRÊN RAM CỦA NOTE (Do TagViewModel gọi sang) -----

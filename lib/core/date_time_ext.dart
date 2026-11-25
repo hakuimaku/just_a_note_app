@@ -34,10 +34,14 @@ extension DateTimeFormatting on DateTime {
     return _fullDateFormat.format(this);
   }
 
-  // 3. Tính số ngày còn lại trước khi tự động xóa khỏi thùng rác (tối đa 30 ngày)
+  // Kiểm tra ghi chú đã nằm trong thùng rác đủ hoặc quá 30 ngày chưa
+  bool get isTrashExpired {
+    return DateTime.now().difference(this).inDays >= 30;
+  }
+
+  // 3. Tính số ngày còn lại trước khi tự động xóa khỏi thùng rác (giới hạn từ 0 đến 30 ngày)
   int get remainingTrashDays {
     final daysPassed = DateTime.now().difference(this).inDays;
-    final remaining = 30 - daysPassed;
-    return remaining > 0 ? remaining : 1;
+    return (30 - daysPassed).clamp(0, 30);
   }
 }
