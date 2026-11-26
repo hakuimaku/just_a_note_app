@@ -7,7 +7,7 @@ import 'package:path/path.dart';
 class NoteRepository {
   static const String _dbName = 'just_a_note.db';
   static const int _dbVersion =
-      1; // Tăng số này khi đổi cấu trúc bảng ở các PR sau
+      2; // Tăng số này khi đổi cấu trúc bảng ở các PR sau
   static const String _noteTable = 'notes';
   static const String _tagTable = 'tags';
   static const String _noteTagTable = 'note_tags';
@@ -46,7 +46,8 @@ class NoteRepository {
         title TEXT NOT NULL,
         content TEXT NOT NULL,
         createdAt TEXT NOT NULL,
-        updatedAt TEXT
+        updatedAt TEXT,
+        deletedAt TEXT
       )
     ''');
     //Tạo bảng tags
@@ -73,16 +74,18 @@ class NoteRepository {
 
   // Máy đã có bản cũ: nâng cấp từng bước theo version
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Ví dụ sau này lên bản 2:
-    // if (oldVersion < 2) { ... }
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE $_noteTable ADD COLUMN deletedAt TEXT');
+    }
   }
+
   // Hàm chèn 3 ghi chú mẫu (Hôm nay, Hôm qua, 5 ngày trước)
   Future<void> _seedSampleNotes(Database db) async {
     final now = DateTime.now();
-    final timestamp=now.microsecondsSinceEpoch;
+    final timestamp = now.microsecondsSinceEpoch;
     final sampleNotes = [
       Note(
-        id:timestamp.toString(),
+        id: timestamp.toString(),
         title: 'Chào mừng đến với Just a Note 👋',
         content:
             'Ứng dụng ghi chú tối giản, hoạt động offline. '
@@ -90,7 +93,7 @@ class NoteRepository {
         createdAt: now,
       ),
       Note(
-        id: (timestamp+1).toString(),
+        id: (timestamp + 1).toString(),
         title: 'Mục tiêu học Flutter tuần này',
         content:
             '- Hoàn thiện giao diện thêm và danh sách ghi chú\n'
@@ -100,7 +103,7 @@ class NoteRepository {
         createdAt: now.subtract(const Duration(days: 1)),
       ),
       Note(
-        id: (timestamp+2).toString(),
+        id: (timestamp + 2).toString(),
         title: 'Đồ cần mua cuối tuần',
         content:
             'Cà phê hạt, sữa tươi không đường, bánh mì nguyên cám và trái cây.',
@@ -188,6 +191,25 @@ class NoteRepository {
     // Các dòng liên kết trong bảng note_tags sẽ tự động xóa theo nhờ ON DELETE CASCADE
     final db = await database;
     await db.delete(_noteTable, where: 'id=?', whereArgs: [id]);
+  }
+
+  // Tự động xóa vĩnh viễn các ghi chú nằm trong thùng rác quá 30 ngày
+  Future<void> deleteExpiredTrashNotes() async {
+    final db = await database;
+    final cutoff = DateTime.now()
+        .subtract(const Duration(days: 30))
+        .toIso8601String();
+    await db.delete(
+      _noteTable,
+      where: 'deletedAt IS NOT NULL AND deletedAt <= ?',
+      whereArgs: [cutoff],
+    );
+  }
+
+  // Xóa vĩnh viễn toàn bộ ghi chú đang nằm trong thùng rác
+  Future<void> emptyTrash() async {
+    final db = await database;
+    await db.delete(_noteTable, where: 'deletedAt IS NOT NULL');
   }
 
   //Lấy toàn bộ danh sách nhãn

@@ -8,6 +8,7 @@ import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/about/about_screen.dart';
 import 'package:just_a_note_app/ui/views/note/add_button.dart';
 import 'package:just_a_note_app/ui/views/note/note_screen.dart';
+import 'package:just_a_note_app/ui/views/trash/trash_screen.dart';
 
 import '../core/theme.dart';
 
@@ -87,7 +88,7 @@ class _AppState extends State<App> {
         return const Center(child: Text('Archive Screen'));
 
       case AppScreen.trash:
-        return const Center(child: Text('Trash Screen'));
+        return TrashScreen(viewModel: _noteViewModel);
 
       case AppScreen.settings:
         return const Center(child: Text('Settings Screen'));
@@ -122,13 +123,15 @@ class _AppState extends State<App> {
         final selectedTag = rawSelectedTag == null
             ? null
             : _tagViewModel.tags
-                  .where((t) => t.id == rawSelectedTag.id)
-                  .firstOrNull ??
-              rawSelectedTag;
+                      .where((t) => t.id == rawSelectedTag.id)
+                      .firstOrNull ??
+                  rawSelectedTag;
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(_getScreenTitle(currentScreen, selectedTag: selectedTag)),
+            title: Text(
+              _getScreenTitle(currentScreen, selectedTag: selectedTag),
+            ),
             backgroundColor: Theme.primaryColor,
             foregroundColor: Theme.backgroundColor,
           ),
