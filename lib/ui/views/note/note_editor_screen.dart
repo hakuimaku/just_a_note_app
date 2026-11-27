@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
-
 import '../../../core/date_time_ext.dart';
-
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_sheet.dart';
