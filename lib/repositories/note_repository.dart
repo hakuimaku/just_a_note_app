@@ -7,7 +7,7 @@ import 'package:path/path.dart';
 class NoteRepository {
   static const String _dbName = 'just_a_note.db';
   static const int _dbVersion =
-      2; // Tăng số này khi đổi cấu trúc bảng ở các PR sau
+      3; // Tăng số này khi đổi cấu trúc bảng ở các PR sau
   static const String _noteTable = 'notes';
   static const String _tagTable = 'tags';
   static const String _noteTagTable = 'note_tags';
@@ -47,7 +47,8 @@ class NoteRepository {
         content TEXT NOT NULL,
         createdAt TEXT NOT NULL,
         updatedAt TEXT,
-        deletedAt TEXT
+        deletedAt TEXT,
+        archivedAt TEXT
       )
     ''');
     //Tạo bảng tags
@@ -76,6 +77,9 @@ class NoteRepository {
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await db.execute('ALTER TABLE $_noteTable ADD COLUMN deletedAt TEXT');
+    }
+    if (oldVersion < 3) {
+      await db.execute('ALTER TABLE $_noteTable ADD COLUMN archivedAt TEXT');
     }
   }
 

@@ -66,8 +66,7 @@ class _TrashScreenState extends State<TrashScreen> {
                       final messenger = ScaffoldMessenger.of(context);
                       final shouldEmpty = await ConfirmDelete.show(
                         context,
-                        message:
-                            'Bạn có chắc chắn muốn xóa vĩnh viễn tất cả ghi chú trong thùng rác không?',
+                        message: 'Bạn có chắc chắn muốn xóa vĩnh viễn tất cả ghi chú trong thùng rác không?',
                       );
                       if (shouldEmpty == true) {
                         await viewModel.emptyTrash();
@@ -121,14 +120,15 @@ class _TrashScreenState extends State<TrashScreen> {
                           onPressed: (context) async {
                             // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu
                             final messenger = ScaffoldMessenger.of(context);
+                            final destination = note.archivedAt != null ? ' về Lưu trữ' : '';
                             await viewModel.restoreNote(note.id);
                             if (!messenger.mounted) return;
                             messenger
                               ..clearSnackBars()
                               ..showSnackBar(
-                                const SnackBar(
-                                  content: Text('Đã khôi phục ghi chú!'),
-                                  duration: Duration(seconds: 2),
+                                SnackBar(
+                                  content: Text('Đã khôi phục ghi chú$destination!'),
+                                  duration: const Duration(seconds: 2),
                                 ),
                               );
                           },

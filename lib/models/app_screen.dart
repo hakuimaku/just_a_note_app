@@ -1,8 +1,1 @@
-enum AppScreen {
-  note,
-  todo,
-  archive,
-  trash,
-  settings,
-  about,
-}
+enum AppScreen { note, todo, archive, trash, settings, about }

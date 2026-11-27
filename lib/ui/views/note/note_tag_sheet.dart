@@ -58,7 +58,9 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
               suffixIcon: ListenableBuilder(
                 listenable: _searchController,
                 builder: (context, _) {
-                  if (_searchController.text.isEmpty) return const SizedBox.shrink();
+                  if (_searchController.text.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
                   return IconButton(
                     icon: const Icon(Icons.close, size: 20),
                     onPressed: () => _searchController.clear(),
@@ -93,7 +95,10 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
           child: Icon(Icons.add, color: Theme.backgroundColor),
         ),
         body: ListenableBuilder(
-          listenable: Listenable.merge([widget.tagViewModel, _searchController]),
+          listenable: Listenable.merge([
+            widget.tagViewModel,
+            _searchController,
+          ]),
           builder: (context, child) {
             final tags = widget.tagViewModel.tags;
             if (tags.isEmpty) {
@@ -129,7 +134,9 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
                         ..clearSnackBars()
                         ..showSnackBar(
                           const SnackBar(
-                            content: Text('Chỉ được chọn tối đa $_maxTags nhãn'),
+                            content: Text(
+                              'Chỉ được chọn tối đa $_maxTags nhãn',
+                            ),
                             duration: Duration(seconds: 2),
                           ),
                         );

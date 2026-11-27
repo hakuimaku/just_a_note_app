@@ -10,8 +10,9 @@ class NoteViewModel extends ChangeNotifier {
   final NoteRepository _repository = NoteRepository();
   // Getter cho View đọc danh sách ghi chú
   // Chỉ lấy các ghi chú chưa xóa cho màn hình Ghi chú chính
-  List<Note> get notes =>
-      List.unmodifiable(_notes.where((note) => note.deletedAt == null));
+  List<Note> get notes => List.unmodifiable(
+    _notes.where((note) => note.deletedAt == null && note.archivedAt == null),
+  );
   // Chỉ lấy các ghi chú đang ở trong Thùng rác và CHƯA quá hạn 30 ngày (xếp mới xóa nhất lên đầu)
   List<Note> get trashNotes {
     final list =
@@ -22,6 +23,15 @@ class NoteViewModel extends ChangeNotifier {
             )
             .toList()
           ..sort((a, b) => b.deletedAt!.compareTo(a.deletedAt!));
+    return List.unmodifiable(list);
+  }
+
+  List<Note> get archiveNotes {
+    final list =
+        _notes
+            .where((note) => note.deletedAt == null && note.archivedAt != null)
+            .toList()
+          ..sort((a, b) => b.archivedAt!.compareTo(a.archivedAt!));
     return List.unmodifiable(list);
   }
 
@@ -129,6 +139,25 @@ class NoteViewModel extends ChangeNotifier {
     if (_notes.length != beforeCount) {
       notifyListeners();
     }
+  }
+
+  // ----- Archive Ghi chú -----
+  Future<void> archiveNote(String id) async {
+    final index = _notes.indexWhere((note) => note.id == id);
+    if (index == -1) return;
+    final archivedNote = _notes[index].copyWith(archivedAt: DateTime.now());
+    await _repository.updateNote(archivedNote);
+    _notes[index] = archivedNote;
+    notifyListeners();
+  }
+
+  Future<void> unarchiveNote(String id) async {
+    final index = _notes.indexWhere((note) => note.id == id);
+    if (index == -1) return;
+    final unarchivedNote = _notes[index].copyWith(clearArchivedAt: true);
+    await _repository.updateNote(unarchivedNote);
+    _notes[index] = unarchivedNote;
+    notifyListeners();
   }
 
   // ----- ĐỒNG BỘ TAG TRÊN RAM CỦA NOTE (Do TagViewModel gọi sang) -----
