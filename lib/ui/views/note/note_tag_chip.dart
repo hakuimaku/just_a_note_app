@@ -19,10 +19,7 @@ class NoteTagChip extends StatelessWidget {
           Container(
             width: 14,
             height: 14,
-            decoration: BoxDecoration(
-              color: tag.color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: tag.color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
           Flexible(

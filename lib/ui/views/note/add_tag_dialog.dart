@@ -7,18 +7,24 @@ class AddTagDialog {
   static Future<({String name, Color color})?> show(
     BuildContext context, {
     List<String> existingNames = const [],
-    Tag? initialTag
+    Tag? initialTag,
   }) {
     return showDialog<({String name, Color color})>(
       context: context,
       barrierDismissible: true,
-      builder: (_) => _AddTagDialogContent(existingNames: existingNames, initialTag: initialTag),
+      builder: (_) => _AddTagDialogContent(
+        existingNames: existingNames,
+        initialTag: initialTag,
+      ),
     );
   }
 }
 
 class _AddTagDialogContent extends StatefulWidget {
-  const _AddTagDialogContent({required this.existingNames, required this.initialTag});
+  const _AddTagDialogContent({
+    required this.existingNames,
+    required this.initialTag,
+  });
   final List<String> existingNames;
   final Tag? initialTag;
   @override
@@ -135,7 +141,10 @@ class _AddTagDialogContentState extends State<_AddTagDialogContent> {
                           color: color,
                           shape: BoxShape.circle,
                           border: isSelected
-                              ? Border.all(color: Theme.foregroundColor, width: 2.5)
+                              ? Border.all(
+                                  color: Theme.foregroundColor,
+                                  width: 2.5,
+                                )
                               : null,
                         ),
                         child: isSelected
@@ -147,7 +156,7 @@ class _AddTagDialogContentState extends State<_AddTagDialogContent> {
                 ),
               ],
             ],
-          )
+          ),
         ],
       ),
       actions: [
@@ -157,9 +166,9 @@ class _AddTagDialogContentState extends State<_AddTagDialogContent> {
             "Huỷ",
             style: TextStyle(
               fontSize: Theme.fontSizeSmall,
-              color: Theme.hintColor
+              color: Theme.hintColor,
             ),
-          )
+          ),
         ),
         ElevatedButton(
           onPressed: _submit,
@@ -167,14 +176,12 @@ class _AddTagDialogContentState extends State<_AddTagDialogContent> {
             backgroundColor: Theme.primaryColor,
             foregroundColor: Theme.backgroundColor,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadiusGeometry.circular(8)
-            )
+              borderRadius: BorderRadiusGeometry.circular(8),
+            ),
           ),
           child: Text(
             widget.initialTag == null ? "Thêm" : "Lưu",
-            style: const TextStyle(
-              fontSize: Theme.fontSizeSmall
-            ),
+            style: const TextStyle(fontSize: Theme.fontSizeSmall),
           ),
         ),
       ],

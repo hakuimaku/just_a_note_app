@@ -9,7 +9,11 @@ class AddButton extends StatelessWidget {
   final NoteViewModel viewModel;
   final TagViewModel tagViewModel;
 
-  const AddButton({super.key, required this.viewModel, required this.tagViewModel});
+  const AddButton({
+    super.key,
+    required this.viewModel,
+    required this.tagViewModel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +22,10 @@ class AddButton extends StatelessWidget {
       onPressed: () {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (context) => NoteEditorScreen(viewModel: viewModel, tagViewModel: tagViewModel, ),
+            builder: (context) => NoteEditorScreen(
+              viewModel: viewModel,
+              tagViewModel: tagViewModel,
+            ),
           ),
         );
       },

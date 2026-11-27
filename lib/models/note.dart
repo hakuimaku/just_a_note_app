@@ -8,6 +8,7 @@ class Note {
   final DateTime? updatedAt;
   final DateTime? deletedAt;
   final List<Tag>? tags;
+  final DateTime? archivedAt;
 
   Note({
     required this.id,
@@ -17,6 +18,7 @@ class Note {
     this.updatedAt,
     this.deletedAt,
     this.tags,
+    this.archivedAt,
   });
   //Chuyển đối tượng Note thành Map để lưu vào SQLite
   Map<String, Object?> toMap() {
@@ -28,6 +30,7 @@ class Note {
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
       'deletedAt': deletedAt?.toIso8601String(),
+      'archivedAt': archivedAt?.toIso8601String(),
     };
   }
 
@@ -44,6 +47,9 @@ class Note {
       deletedAt: map['deletedAt'] != null
           ? DateTime.parse(map['deletedAt'] as String)
           : null,
+      archivedAt: map['archivedAt'] != null
+          ? DateTime.parse(map['archivedAt'] as String)
+          : null,
       tags: tags,
     );
   }
@@ -57,6 +63,8 @@ class Note {
     DateTime? updatedAt,
     DateTime? deletedAt,
     bool clearDeletedAt = false,
+    DateTime? archivedAt,
+    bool clearArchivedAt = false,
     List<Tag>? tags,
   }) {
     return Note(
@@ -66,6 +74,7 @@ class Note {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
+      archivedAt: clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
       tags: tags ?? this.tags,
     );
   }

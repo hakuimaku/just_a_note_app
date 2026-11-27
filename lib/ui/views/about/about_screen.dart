@@ -16,9 +16,7 @@ class AboutScreen extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError || !snapshot.hasData) {
-          return const Center(
-            child: Text('Không thể tải thông tin ứng dụng.'),
-          );
+          return const Center(child: Text('Không thể tải thông tin ứng dụng.'));
         }
 
         final info = snapshot.data!;
@@ -60,15 +58,9 @@ class AboutScreen extends StatelessWidget {
                   ),
                 ],
                 const Divider(height: 32, color: Theme.borderColor),
-                Text(
-                  'Đồ án: ${info.projectName}',
-                  textAlign: TextAlign.center,
-                ),
+                Text('Đồ án: ${info.projectName}', textAlign: TextAlign.center),
                 const SizedBox(height: 4),
-                Text(
-                  'Môn học: ${info.course}',
-                  textAlign: TextAlign.center,
-                ),
+                Text('Môn học: ${info.course}', textAlign: TextAlign.center),
                 const SizedBox(height: 4),
                 Text(
                   'Giảng viên: ${info.instructor}',

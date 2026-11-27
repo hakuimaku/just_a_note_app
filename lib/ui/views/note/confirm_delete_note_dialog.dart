@@ -5,7 +5,7 @@ import '../../../core/theme.dart';
 class ConfirmDelete {
   static Future<bool?> show(
     BuildContext context, {
-    String title='',
+    String title = '',
     String? message,
   }) {
     return showDialog<bool>(

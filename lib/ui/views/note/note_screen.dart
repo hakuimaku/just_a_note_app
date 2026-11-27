@@ -9,10 +9,19 @@ class NoteScreen extends StatelessWidget {
   final TagViewModel tagViewModel;
   final Tag? selectedTag;
 
-  const NoteScreen({super.key, required this.viewModel, required this.tagViewModel, this.selectedTag});
+  const NoteScreen({
+    super.key,
+    required this.viewModel,
+    required this.tagViewModel,
+    this.selectedTag,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return ListNoteWidget(viewModel: viewModel, tagViewModel: tagViewModel, selectedTag: selectedTag);
+    return ListNoteWidget(
+      viewModel: viewModel,
+      tagViewModel: tagViewModel,
+      selectedTag: selectedTag,
+    );
   }
 }

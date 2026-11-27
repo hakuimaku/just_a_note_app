@@ -82,15 +82,30 @@ class ListNoteWidget extends StatelessWidget {
                     child: const Icon(Icons.ios_share_rounded, size: 32),
                   ),
                   CustomSlidableAction(
-                    onPressed: (context) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Đã lưu ${note.title} vào tệp')),
-                      );
+                    onPressed: (context) async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      await viewModel.archiveNote(note.id);
+                      if (!messenger.mounted) return;
+                      messenger
+                        ..clearSnackBars()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: const Text(
+                              'Đã chuyển ghi chú vào lưu trữ',
+                            ),
+                            duration: const Duration(seconds: 3),
+                            action: SnackBarAction(
+                              label: 'Hoàn tác',
+                              onPressed: () {
+                                viewModel.unarchiveNote(note.id);
+                              },
+                            ),
+                          ),
+                        );
                     },
                     backgroundColor: Colors.indigo.shade400,
                     foregroundColor: Colors.white,
-
-                    child: const Icon(Icons.folder_open_outlined, size: 32),
+                    child: const Icon(Icons.archive_outlined, size: 32),
                   ),
                   CustomSlidableAction(
                     onPressed: (context) async {

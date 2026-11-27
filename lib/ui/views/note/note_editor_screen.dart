@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
+
 import '../../../core/date_time_ext.dart';
+
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_sheet.dart';
@@ -73,8 +75,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       );
     } else {
       // ViewModel tự bỏ qua nếu cả 2 ô đều trống
-      widget.viewModel.addNote(_titleController.text, _contentController.text,
-          tags: _selectedTags);
+      widget.viewModel.addNote(
+        _titleController.text,
+        _contentController.text,
+        tags: _selectedTags,
+      );
     }
   }
 
@@ -108,6 +113,44 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 });
               },
             ),
+            if (_isEditing)
+              ListTile(
+                title: Text(
+                  widget.note!.archivedAt != null ? 'Bỏ lưu trữ' : 'Lưu trữ',
+                ),
+                leading: Icon(
+                  widget.note!.archivedAt != null
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined,
+                ),
+                onTap: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final isArchived = widget.note!.archivedAt != null;
+                  Navigator.pop(sheetContext);
+
+                  if (isArchived) {
+                    await widget.viewModel.unarchiveNote(widget.note!.id);
+                  } else {
+                    await widget.viewModel.archiveNote(widget.note!.id);
+                  }
+
+                  if (!mounted) return;
+                  Navigator.pop(context);
+                  if (!messenger.mounted) return;
+                  messenger
+                    ..clearSnackBars()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          isArchived
+                              ? 'Đã bỏ lưu trữ ghi chú'
+                              : 'Đã chuyển ghi chú vào lưu trữ',
+                        ),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                },
+              ),
           ],
         ),
       ),
@@ -176,9 +219,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: _selectedTags.map((tag) => NoteTagChip(tag: tag)).toList(),
+                    children: _selectedTags
+                        .map((tag) => NoteTagChip(tag: tag))
+                        .toList(),
                   ),
-                ],   
+                ],
                 const Divider(
                   height: 16,
                   thickness: 1,

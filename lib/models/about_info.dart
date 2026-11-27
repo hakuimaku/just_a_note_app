@@ -62,7 +62,7 @@ class AboutInfo {
   ]) async {
     final jsonString = await rootBundle.loadString(path);
     final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
-    
+
     return AboutInfo.fromJson(decoded);
   }
 }
