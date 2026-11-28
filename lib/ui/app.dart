@@ -10,6 +10,8 @@ import 'package:just_a_note_app/ui/views/archive/archive_screen.dart';
 import 'package:just_a_note_app/ui/views/note/add_button.dart';
 import 'package:just_a_note_app/ui/views/note/note_screen.dart';
 import 'package:just_a_note_app/ui/views/trash/trash_screen.dart';
+import 'package:just_a_note_app/ui/views/settings/settings_screen.dart';
+import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 
 import '../core/theme.dart';
 
@@ -26,6 +28,7 @@ class _AppState extends State<App> {
   // Mỗi screen sẽ có một ViewModel riêng, ví dụ NoteScreen sẽ có NoteViewModel, TodoScreen sẽ có TodoViewModel, ...
   late final NoteViewModel _noteViewModel;
   late final TagViewModel _tagViewModel;
+  late final SettingsViewModel _settingsViewModel;
 
   @override
   void initState() {
@@ -38,6 +41,11 @@ class _AppState extends State<App> {
 
     // Khởi tạo TagViewModel, truyền vào NoteViewModel để TagViewModel có thể truy cập danh sách note
     _tagViewModel = TagViewModel(noteViewModel: _noteViewModel);
+    // Khởi tạo SettingsViewModel
+    _settingsViewModel = SettingsViewModel(
+      noteViewModel: _noteViewModel,
+      tagViewModel: _tagViewModel,
+    );
   }
 
   @override
@@ -47,6 +55,7 @@ class _AppState extends State<App> {
     // Dispose screen, nhớ bỏ vào đây
     _noteViewModel.dispose();
     _tagViewModel.dispose();
+    _settingsViewModel.dispose();
 
     super.dispose();
   }
@@ -88,14 +97,18 @@ class _AppState extends State<App> {
       case AppScreen.archive:
         return ArchiveScreen(
           viewModel: _noteViewModel,
-          tagViewModel: _tagViewModel
+          tagViewModel: _tagViewModel,
         );
 
       case AppScreen.trash:
         return TrashScreen(viewModel: _noteViewModel);
 
       case AppScreen.settings:
-        return const Center(child: Text('Settings Screen'));
+        return SettingsScreen(
+          settingsViewModel: _settingsViewModel,
+          noteViewModel: _noteViewModel,
+          tagViewModel: _tagViewModel,
+        );
 
       case AppScreen.about:
         return AboutScreen();
@@ -127,9 +140,8 @@ class _AppState extends State<App> {
         final selectedTag = rawSelectedTag == null
             ? null
             : _tagViewModel.tags
-                      .where((t) => t.id == rawSelectedTag.id)
-                      .firstOrNull ??
-                  rawSelectedTag;
+                  .where((t) => t.id == rawSelectedTag.id)
+                  .firstOrNull;
 
         return Scaffold(
           appBar: AppBar(

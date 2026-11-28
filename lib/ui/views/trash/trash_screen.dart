@@ -120,14 +120,18 @@ class _TrashScreenState extends State<TrashScreen> {
                           onPressed: (context) async {
                             // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu
                             final messenger = ScaffoldMessenger.of(context);
-                            final destination = note.archivedAt != null ? ' về Lưu trữ' : '';
+                            final destination = note.archivedAt != null
+                                ? ' về Lưu trữ'
+                                : '';
                             await viewModel.restoreNote(note.id);
                             if (!messenger.mounted) return;
                             messenger
                               ..clearSnackBars()
                               ..showSnackBar(
                                 SnackBar(
-                                  content: Text('Đã khôi phục ghi chú$destination!'),
+                                  content: Text(
+                                    'Đã khôi phục ghi chú$destination!',
+                                  ),
                                   duration: const Duration(seconds: 2),
                                 ),
                               );
@@ -175,6 +179,7 @@ class _TrashScreenState extends State<TrashScreen> {
                     ),
                     child: NoteCard(
                       note: note,
+                      maxLines: viewModel.settings.maxPreviewLines,
                       timeText:
                           'Đã xóa: ${deletedAt.toRelativeString()}  •  $remainingText',
                       onTap: () {

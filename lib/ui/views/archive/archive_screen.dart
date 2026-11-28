@@ -70,10 +70,10 @@ class ArchiveScreen extends StatelessWidget {
                   CustomSlidableAction(
                     onPressed: (context) async {
                       final messenger = ScaffoldMessenger.of(context);
-                      final shouldDelete = await ConfirmDelete.show(
-                        context,
-                        title: note.title,
-                      );
+                      final shouldDelete =
+                          viewModel.settings.confirmBeforeDelete
+                          ? await ConfirmDelete.show(context, title: note.title)
+                          : true;
                       if (shouldDelete == true) {
                         await viewModel.moveToTrash(note.id);
                         if (!messenger.mounted) return;
@@ -106,6 +106,7 @@ class ArchiveScreen extends StatelessWidget {
               ),
               child: NoteCard(
                 note: note,
+                maxLines: viewModel.settings.maxPreviewLines,
                 timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
                 onTap: () {
                   Navigator.of(context).push(

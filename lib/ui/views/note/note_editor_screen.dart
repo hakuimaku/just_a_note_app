@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
+
 import '../../../core/date_time_ext.dart';
+
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_sheet.dart';
@@ -195,7 +197,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 // ----- Ô TIÊU ĐỀ -----
                 TextField(
                   controller: _titleController,
-                  autofocus: !_isEditing, // Chỉ tự bật bàn phím khi tạo mới, còn khi xem/sửa thì tắt để đọc trước
+                  autofocus:
+                      !_isEditing || widget.viewModel.settings.autoFocusOnEdit, // Tự bật bàn phím khi tạo mới hoặc khi bật cài đặt
                   autocorrect: false, //Không tự sửa tiếng Việt sang tiếng Anh
                   enableSuggestions:
                       false, //Tránh thanh gợi ý làm đứt mạch ghép dấu
@@ -232,8 +235,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   listenable: _contentController,
                   builder: (context, child) {
                     final charCount = _contentController.text.characters.length;
+                    final showCount =
+                        widget.viewModel.settings.showCharacterCount;
                     return Text(
-                      '${_displayTime.toFullDateTimeString()}  |  $charCount ký tự',
+                      showCount
+                          ? '${_displayTime.toFullDateTimeString()}  |  $charCount ký tự'
+                          : _displayTime.toFullDateTimeString(),
                       style: const TextStyle(
                         fontSize: Theme
                             .fontSizeCaption, // 12.0 đã có sẵn trong Theme!

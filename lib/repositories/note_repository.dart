@@ -1,5 +1,6 @@
 import '../models/note.dart';
 import '../models/tag.dart';
+import '../models/app_settings.dart';
 
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
@@ -7,10 +8,11 @@ import 'package:path/path.dart';
 class NoteRepository {
   static const String _dbName = 'just_a_note.db';
   static const int _dbVersion =
-      3; // Tăng số này khi đổi cấu trúc bảng ở các PR sau
+      4; // Tăng số này khi đổi cấu trúc bảng ở các PR sau
   static const String _noteTable = 'notes';
   static const String _tagTable = 'tags';
   static const String _noteTagTable = 'note_tags';
+  static const String _settingsTable = 'settings';
   static Future<Database>? _openingDatabase;
   // Lần đầu thì mở, các lần sau (kể cả gọi cùng lúc) đều dùng lại đúng kết nối đó
   Future<Database> get database async {
@@ -71,6 +73,22 @@ class NoteRepository {
     ''');
     // Chèn dữ liệu mẫu ngay lần đầu tạo bảng
     await _seedSampleNotes(db);
+    //Tạo bảng settings
+    await _createSettingsTable(db);
+  }
+
+  Future<void> _createSettingsTable(Database db) async {
+    await db.execute('''
+    CREATE TABLE IF NOT EXISTS $_settingsTable(
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      sortOrder TEXT NOT NULL DEFAULT 'updatedDesc',
+      maxPreviewLines INTEGER NOT NULL DEFAULT 3,
+      confirmBeforeDelete INTEGER NOT NULL DEFAULT 1,
+      autoFocusOnEdit INTEGER NOT NULL DEFAULT 0,
+      showCharacterCount INTEGER NOT NULL DEFAULT 1,
+      moveCheckedToBottom INTEGER NOT NULL DEFAULT 1
+    )
+  ''');
   }
 
   // Máy đã có bản cũ: nâng cấp từng bước theo version
@@ -81,10 +99,13 @@ class NoteRepository {
     if (oldVersion < 3) {
       await db.execute('ALTER TABLE $_noteTable ADD COLUMN archivedAt TEXT');
     }
+    if (oldVersion < 4) {
+      await _createSettingsTable(db);
+    }
   }
 
   // Hàm chèn 3 ghi chú mẫu (Hôm nay, Hôm qua, 5 ngày trước)
-  Future<void> _seedSampleNotes(Database db) async {
+  Future<void> _seedSampleNotes(DatabaseExecutor db) async {
     final now = DateTime.now();
     final timestamp = now.microsecondsSinceEpoch;
     final sampleNotes = [
@@ -239,6 +260,82 @@ class NoteRepository {
   Future<void> deleteTag(int id) async {
     final db = await database;
     await db.delete(_tagTable, where: 'id=?', whereArgs: [id]);
+  }
+
+  // Đọc cấu hình cài đặt từ SQLite (nếu chưa có thì trả về mặc định)
+  Future<AppSettings> getSettings() async {
+    final db = await database;
+    final maps = await db.query(_settingsTable, where: 'id=1');
+    if (maps.isEmpty) {
+      return const AppSettings();
+    }
+    return AppSettings.fromMap(maps.first);
+  }
+
+  //Lưu cấu hình cài đặt xuống sqlite
+  Future<void> saveSettings(AppSettings settings) async {
+    final db = await database;
+    await db.insert(
+      _settingsTable,
+      settings.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  // Xóa sạch toàn bộ ghi chú và nhãn (Đặt lại dữ liệu ứng dụng)
+  Future<void> clearAllData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete(_noteTable);
+      await txn.delete(_tagTable);
+      await _seedSampleNotes(txn);
+    });
+  }
+
+  // Khôi phục lại toàn bộ dữ liệu từ bản sao lưu trên RAM (khi bấm Hoàn tác)
+  Future<void> restoreBackupData({
+    required List<Note> notes,
+    required List<Tag> tags,
+    required AppSettings settings,
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete(_noteTable);
+      await txn.delete(_tagTable);
+
+      for (final tag in tags) {
+        await txn.insert(
+          _tagTable,
+          tag.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+
+      for (final note in notes) {
+        await txn.insert(
+          _noteTable,
+          note.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+        final noteTags = note.tags;
+        if (noteTags != null) {
+          for (final tag in noteTags) {
+            if (tag.id != null) {
+              await txn.insert(_noteTagTable, {
+                'noteId': note.id,
+                'tagId': tag.id,
+              }, conflictAlgorithm: ConflictAlgorithm.ignore);
+            }
+          }
+        }
+      }
+
+      await txn.insert(
+        _settingsTable,
+        settings.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
   }
 
   // Đóng kết nối database khi không dùng nữa

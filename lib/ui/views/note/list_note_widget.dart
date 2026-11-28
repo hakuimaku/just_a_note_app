@@ -111,11 +111,11 @@ class ListNoteWidget extends StatelessWidget {
                     onPressed: (context) async {
                       // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu (khi nút còn đang mở)
                       final messenger = ScaffoldMessenger.of(context);
-                      // 2. Mở hộp thoại xác nhận
-                      final shouldDelete = await ConfirmDelete.show(
-                        context,
-                        title: note.title,
-                      );
+                      // 2. Mở hộp thoại xác nhận (nếu người dùng đang bật cài đặt hỏi trước khi xóa)
+                      final shouldDelete =
+                          viewModel.settings.confirmBeforeDelete
+                          ? await ConfirmDelete.show(context, title: note.title)
+                          : true;
                       if (shouldDelete == true) {
                         await viewModel.moveToTrash(note.id);
                         if (!messenger.mounted) return;
@@ -149,6 +149,7 @@ class ListNoteWidget extends StatelessWidget {
               ),
               child: NoteCard(
                 note: note,
+                maxLines: viewModel.settings.maxPreviewLines,
                 timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
                 onTap: () {
                   Navigator.of(context).push(
