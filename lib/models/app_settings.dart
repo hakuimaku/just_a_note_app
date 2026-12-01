@@ -35,28 +35,27 @@ class AppSettings {
     this.moveCheckedToBottom = true,
   });
 
-  // Chuyển cấu hình thành Map để lưu vào bảng settings trong SQLite (lưu đúng 1 dòng id = 1)
-  Map<String, Object?> toMap() {
+  // Chuyển cấu hình thành Map<String, String> (Key - Value) để lưu vào bảng settings
+  Map<String, String> toMap() {
     return {
-      'id': 1,
       'sortOrder': sortOrder.name,
-      'maxPreviewLines': maxPreviewLines,
-      'confirmBeforeDelete': confirmBeforeDelete ? 1 : 0,
-      'autoFocusOnEdit': autoFocusOnEdit ? 1 : 0,
-      'showCharacterCount': showCharacterCount ? 1 : 0,
-      'moveCheckedToBottom': moveCheckedToBottom ? 1 : 0,
+      'maxPreviewLines': maxPreviewLines.toString(),
+      'confirmBeforeDelete': confirmBeforeDelete.toString(),
+      'autoFocusOnEdit': autoFocusOnEdit.toString(),
+      'showCharacterCount': showCharacterCount.toString(),
+      'moveCheckedToBottom': moveCheckedToBottom.toString(),
     };
   }
 
-  // Đọc Map từ SQLite chuyển ngược lại thành đối tượng AppSettings
-  factory AppSettings.fromMap(Map<String, Object?> map) {
+  // Đọc Map<String, String> (Key - Value) từ SQLite chuyển ngược lại thành AppSettings
+  factory AppSettings.fromMap(Map<String, String> map) {
     return AppSettings(
-      sortOrder: NoteSortOrder.fromName(map['sortOrder'] as String?),
-      maxPreviewLines: (map['maxPreviewLines'] as int?) ?? 3,
-      confirmBeforeDelete: ((map['confirmBeforeDelete'] as int?) ?? 1) == 1,
-      autoFocusOnEdit: ((map['autoFocusOnEdit'] as int?) ?? 0) == 1,
-      showCharacterCount: ((map['showCharacterCount'] as int?) ?? 1) == 1,
-      moveCheckedToBottom: ((map['moveCheckedToBottom'] as int?) ?? 1) == 1,
+      sortOrder: NoteSortOrder.fromName(map['sortOrder']),
+      maxPreviewLines: int.tryParse(map['maxPreviewLines'] ?? '') ?? 3,
+      confirmBeforeDelete: (map['confirmBeforeDelete'] ?? 'true') == 'true',
+      autoFocusOnEdit: (map['autoFocusOnEdit'] ?? 'false') == 'true',
+      showCharacterCount: (map['showCharacterCount'] ?? 'true') == 'true',
+      moveCheckedToBottom: (map['moveCheckedToBottom'] ?? 'true') == 'true',
     );
   }
 

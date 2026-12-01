@@ -1,0 +1,144 @@
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
+
+import '../models/note.dart';
+
+class DatabaseHelper {
+  DatabaseHelper._();
+  static final DatabaseHelper instance = DatabaseHelper._();
+
+  static const String _dbName = 'just_a_note.db';
+  static const int _dbVersion = 4;
+
+  // Tên các bảng dùng chung cho các Repository
+  static const String noteTable = 'notes';
+  static const String tagTable = 'tags';
+  static const String noteTagTable = 'note_tags';
+  static const String settingsTable = 'settings';
+
+  Future<Database>? _openingDatabase;
+
+  // Lần đầu thì mở, các lần sau (kể cả gọi cùng lúc) đều dùng lại đúng kết nối đó
+  Future<Database> get database async {
+    return _openingDatabase ??= _initDatabase().catchError((
+      Object error,
+      StackTrace stackTrace,
+    ) {
+      _openingDatabase = null;
+      Error.throwWithStackTrace(error, stackTrace);
+    });
+  }
+
+  Future<Database> _initDatabase() async {
+    final dbPath = await getDatabasesPath();
+    final path = join(dbPath, _dbName);
+    return openDatabase(
+      path,
+      version: _dbVersion,
+      onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
+      onOpen: (db) => db.execute('PRAGMA foreign_keys=ON'),
+    );
+  }
+
+  Future<void> _onCreate(Database db, int version) async {
+    await db.execute('''
+      CREATE TABLE $noteTable(
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        createdAt TEXT NOT NULL,
+        updatedAt TEXT,
+        deletedAt TEXT,
+        archivedAt TEXT
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE $tagTable(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        color INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE $noteTagTable(
+        noteId TEXT NOT NULL,
+        tagId INTEGER NOT NULL,
+        PRIMARY KEY (noteId, tagId),
+        FOREIGN KEY (noteId) REFERENCES $noteTable(id) ON DELETE CASCADE,
+        FOREIGN KEY (tagId) REFERENCES $tagTable(id) ON DELETE CASCADE
+      )
+    ''');
+
+    await seedSampleNotes(db);
+    await _createSettingsTable(db);
+  }
+
+  Future<void> _createSettingsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $settingsTable(
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE $noteTable ADD COLUMN deletedAt TEXT');
+    }
+    if (oldVersion < 3) {
+      await db.execute('ALTER TABLE $noteTable ADD COLUMN archivedAt TEXT');
+    }
+    if (oldVersion < 4) {
+      await _createSettingsTable(db);
+    }
+  }
+
+  // Hàm chèn 3 ghi chú mẫu (dùng khi mới cài app và khi Đặt lại dữ liệu)
+  Future<void> seedSampleNotes(DatabaseExecutor db) async {
+    final now = DateTime.now();
+    final timestamp = now.microsecondsSinceEpoch;
+    final sampleNotes = [
+      Note(
+        id: timestamp.toString(),
+        title: 'Chào mừng đến với Just a Note 👋',
+        content:
+            'Ứng dụng ghi chú tối giản, hoạt động offline. '
+            'Bấm nút + ở góc dưới để tạo ghi chú mới của bạn!',
+        createdAt: now,
+      ),
+      Note(
+        id: (timestamp + 1).toString(),
+        title: 'Mục tiêu học Flutter tuần này',
+        content:
+            '- Hoàn thiện giao diện thêm và danh sách ghi chú\n'
+            '- Thiết kế lưu trữ cục bộ bằng SQLite (sqflite)\n'
+            '- Áp dụng mô hình MVVM + Repository chuẩn chỉnh\n'
+            '- Kiểm tra code bằng flutter analyze trước khi tạo PR',
+        createdAt: now.subtract(const Duration(days: 1)),
+      ),
+      Note(
+        id: (timestamp + 2).toString(),
+        title: 'Đồ cần mua cuối tuần',
+        content:
+            'Cà phê hạt, sữa tươi không đường, bánh mì nguyên cám và trái cây.',
+        createdAt: now.subtract(const Duration(days: 5)),
+      ),
+    ];
+    for (final note in sampleNotes) {
+      await db.insert(noteTable, note.toMap());
+    }
+  }
+
+  Future<void> close() async {
+    final opening = _openingDatabase;
+    _openingDatabase = null;
+    if (opening != null) {
+      final db = await opening;
+      await db.close();
+    }
+  }
+}
