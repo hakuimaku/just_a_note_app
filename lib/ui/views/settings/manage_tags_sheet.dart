@@ -95,23 +95,11 @@ class ManageTagsSheet extends StatelessWidget {
                                   size: 20,
                                   color: Theme.secondaryTextColor,
                                 ),
-                                onPressed: () async {
-                                  final otherNames = tags
-                                      .where((t) => t.id != tag.id)
-                                      .map((t) => t.name)
-                                      .toList();
-                                  final result = await AddTagDialog.show(
-                                    context,
-                                    existingNames: otherNames,
-                                    initialTag: tag,
-                                  );
-                                  if (result == null || tag.id == null) return;
-                                  await tagViewModel.updateTag(
-                                    tag.id!,
-                                    result.name,
-                                    color: result.color,
-                                  );
-                                },
+                                onPressed: () => AddTagDialog.showEditDialog(
+                                  context,
+                                  tagViewModel: tagViewModel,
+                                  tag: tag,
+                                ),
                               ),
                               // Nút Xóa nhãn (Gỡ nhãn khỏi các ghi chú nhưng không xóa ghi chú)
                               IconButton(

@@ -44,40 +44,49 @@ class SettingsScreen extends StatelessWidget {
               // ----- 1. THỐNG KÊ DỮ LIỆU CỤC BỘ -----
               const SettingsSectionHeader(title: 'Tổng quan lưu trữ cục bộ'),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: SettingsStatCard(
-                      icon: Icons.note_outlined,
-                      label: 'Ghi chú',
-                      count: noteCount,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: SettingsStatCard(
-                      icon: Icons.archive_outlined,
-                      label: 'Lưu trữ',
-                      count: archiveCount,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: SettingsStatCard(
-                      icon: Icons.delete_outline,
-                      label: 'Thùng rác',
-                      count: trashCount,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: SettingsStatCard(
-                      icon: Icons.label_outline,
-                      label: 'Nhãn',
-                      count: tagCount,
-                    ),
-                  ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  // Chia 2 cột đều nhau, tự xuống dòng linh hoạt nếu sau này thêm thẻ To-do
+                  final cardWidth = (constraints.maxWidth - 8) / 2;
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      SizedBox(
+                        width: cardWidth,
+                        child: SettingsStatCard(
+                          icon: Icons.note_outlined,
+                          label: 'Ghi chú',
+                          count: noteCount,
+                        ),
+                      ),
+                      SizedBox(
+                        width: cardWidth,
+                        child: SettingsStatCard(
+                          icon: Icons.archive_outlined,
+                          label: 'Lưu trữ',
+                          count: archiveCount,
+                        ),
+                      ),
+                      SizedBox(
+                        width: cardWidth,
+                        child: SettingsStatCard(
+                          icon: Icons.delete_outline,
+                          label: 'Thùng rác',
+                          count: trashCount,
+                        ),
+                      ),
+                      SizedBox(
+                        width: cardWidth,
+                        child: SettingsStatCard(
+                          icon: Icons.label_outline,
+                          label: 'Nhãn',
+                          count: tagCount,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 20),
 
@@ -141,8 +150,8 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // ----- 3. THAO TÁC GHI CHÚ & TO-DO -----
-              const SettingsSectionHeader(title: 'Thao tác Ghi chú & To-do'),
+              // ----- 3. THAO TÁC GHI CHÚ -----
+              const SettingsSectionHeader(title: 'Thao tác Ghi chú'),
               const SizedBox(height: 8),
               SettingsGroupCard(
                 children: [
@@ -208,27 +217,7 @@ class SettingsScreen extends StatelessWidget {
                     value: settings.showCharacterCount,
                     onChanged: settingsViewModel.setShowCharacterCount,
                   ),
-                  const Divider(height: 1, color: Theme.borderColor),
-                  SwitchListTile(
-                    activeTrackColor: Theme.primaryColor,
-                    secondary: const Icon(
-                      Icons.checklist_rounded,
-                      color: Theme.primaryColor,
-                    ),
-                    title: const Text(
-                      'Chuyển việc đã hoàn thành xuống cuối',
-                      style: TextStyle(fontSize: Theme.fontSize),
-                    ),
-                    subtitle: const Text(
-                      'Tự động đưa các mục To-do đã đánh dấu xuống dưới cùng',
-                      style: TextStyle(
-                        fontSize: Theme.fontSizeCaption,
-                        color: Theme.secondaryTextColor,
-                      ),
-                    ),
-                    value: settings.moveCheckedToBottom,
-                    onChanged: settingsViewModel.setMoveCheckedToBottom,
-                  ),
+                  // TODO: Hiển thị cài đặt moveCheckedToBottom khi hoàn thiện màn hình To-do
                 ],
               ),
               const SizedBox(height: 20),
@@ -288,24 +277,38 @@ class SettingsScreen extends StatelessWidget {
                         message: 'Bạn có chắc chắn muốn xóa toàn bộ dữ liệu (Ghi chú, Lưu trữ, Thùng rác, Nhãn) và khôi phục cài đặt mặc định không?',
                       );
                       if (shouldReset == true) {
-                        await settingsViewModel.resetAllAppData();
+                        Future<void> reloadAll() async {
+                          await noteViewModel.loadNotes();
+                          await tagViewModel.loadTags();
+                        }
+
+                        await settingsViewModel.resetAllAppData(
+                          onReloadData: reloadAll,
+                        );
                         if (!messenger.mounted) return;
-                        messenger
-                          ..clearSnackBars()
-                          ..showSnackBar(
-                            SnackBar(
-                              content: const Text(
-                                'Đã đặt lại toàn bộ dữ liệu ứng dụng!',
-                              ),
-                              duration: const Duration(seconds: 4),
-                              action: SnackBarAction(
-                                label: 'Hoàn tác',
-                                onPressed: () {
-                                  settingsViewModel.undoResetAppData();
-                                },
-                              ),
+                        messenger.clearSnackBars();
+                        final controller = messenger.showSnackBar(
+                          SnackBar(
+                            content: const Text(
+                              'Đã đặt lại toàn bộ dữ liệu ứng dụng!',
                             ),
-                          );
+                            duration: const Duration(seconds: 4),
+                            action: SnackBarAction(
+                              label: 'Hoàn tác',
+                              onPressed: () {
+                                settingsViewModel.undoResetAppData(
+                                  onReloadData: reloadAll,
+                                );
+                              },
+                            ),
+                          ),
+                        );
+                        // Giải phóng bản backup trên RAM khi SnackBar đóng (trừ trường hợp đóng do bấm Hoàn tác)
+                        controller.closed.then((reason) {
+                          if (reason != SnackBarClosedReason.action) {
+                            settingsViewModel.clearBackup();
+                          }
+                        });
                       }
                     },
                   ),

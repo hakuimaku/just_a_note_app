@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:just_a_note_app/models/tag.dart';
+import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 
 import '../../../core/theme.dart';
 
@@ -17,6 +18,26 @@ class AddTagDialog {
         initialTag: initialTag,
       ),
     );
+  }
+
+  // Hàm dùng chung để mở hộp thoại sửa nhãn (tránh lặp code giữa Drawer và Settings)
+  static Future<void> showEditDialog(
+    BuildContext context, {
+    required TagViewModel tagViewModel,
+    required Tag tag,
+  }) async {
+    if (tag.id == null) return;
+    final otherNames = tagViewModel.tags
+        .where((t) => t.id != tag.id)
+        .map((t) => t.name)
+        .toList();
+    final result = await show(
+      context,
+      existingNames: otherNames,
+      initialTag: tag,
+    );
+    if (result == null) return;
+    await tagViewModel.updateTag(tag.id!, result.name, color: result.color);
   }
 }
 
