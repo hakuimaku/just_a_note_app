@@ -6,6 +6,7 @@ import 'package:just_a_note_app/ui/views/note/note_card.dart';
 
 import '../../../core/date_time_ext.dart';
 
+import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 
 import 'confirm_delete_note_dialog.dart';
@@ -15,19 +16,21 @@ import 'note_editor_screen.dart';
 class ListNoteWidget extends StatelessWidget {
   final NoteViewModel viewModel;
   final TagViewModel tagViewModel;
+  final SettingsViewModel settingsViewModel;
   final Tag? selectedTag;
 
   const ListNoteWidget({
     super.key,
     required this.viewModel,
     required this.tagViewModel,
+    required this.settingsViewModel,
     required this.selectedTag,
   });
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: viewModel,
+      listenable: Listenable.merge([viewModel, settingsViewModel]),
       builder: (context, child) {
         // Lọc ra các ghi chú có tag được chọn (nếu có)
         final allNotes = viewModel.notes;
@@ -113,7 +116,7 @@ class ListNoteWidget extends StatelessWidget {
                       final messenger = ScaffoldMessenger.of(context);
                       // 2. Mở hộp thoại xác nhận (nếu người dùng đang bật cài đặt hỏi trước khi xóa)
                       final shouldDelete =
-                          viewModel.settings.confirmBeforeDelete
+                          settingsViewModel.settings.confirmBeforeDelete
                           ? await ConfirmDelete.show(context, title: note.title)
                           : true;
                       if (shouldDelete == true) {
@@ -149,7 +152,7 @@ class ListNoteWidget extends StatelessWidget {
               ),
               child: NoteCard(
                 note: note,
-                maxLines: viewModel.settings.maxPreviewLines,
+                maxLines: settingsViewModel.settings.maxPreviewLines,
                 timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
                 onTap: () {
                   Navigator.of(context).push(
@@ -158,6 +161,7 @@ class ListNoteWidget extends StatelessWidget {
                         viewModel: viewModel,
                         note: note,
                         tagViewModel: tagViewModel,
+                        settingsViewModel: settingsViewModel,
                       ),
                     ),
                   );

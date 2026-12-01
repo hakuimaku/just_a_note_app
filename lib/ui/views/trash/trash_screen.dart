@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
 import 'package:just_a_note_app/ui/views/note/note_card.dart';
 
@@ -9,8 +10,13 @@ import '../../../core/theme.dart';
 
 class TrashScreen extends StatefulWidget {
   final NoteViewModel viewModel;
+  final SettingsViewModel settingsViewModel;
 
-  const TrashScreen({super.key, required this.viewModel});
+  const TrashScreen({
+    super.key,
+    required this.viewModel,
+    required this.settingsViewModel,
+  });
 
   @override
   State<TrashScreen> createState() => _TrashScreenState();
@@ -29,7 +35,7 @@ class _TrashScreenState extends State<TrashScreen> {
     final viewModel = widget.viewModel;
 
     return ListenableBuilder(
-      listenable: viewModel,
+      listenable: Listenable.merge([viewModel, widget.settingsViewModel]),
       builder: (context, child) {
         final trashNotes = viewModel.trashNotes;
 
@@ -179,7 +185,7 @@ class _TrashScreenState extends State<TrashScreen> {
                     ),
                     child: NoteCard(
                       note: note,
-                      maxLines: viewModel.settings.maxPreviewLines,
+                      maxLines: widget.settingsViewModel.settings.maxPreviewLines,
                       timeText:
                           'Đã xóa: ${deletedAt.toRelativeString()}  •  $remainingText',
                       onTap: () {
