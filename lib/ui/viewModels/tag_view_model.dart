@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:just_a_note_app/repositories/note_repository.dart';
+import 'package:just_a_note_app/repositories/tag_repository.dart';
 
 import '../../models/tag.dart';
 
@@ -7,19 +7,20 @@ import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 
 class TagViewModel extends ChangeNotifier {
   final List<Tag> _tags = [];
-  final NoteRepository _repository = NoteRepository();
+  final TagRepository _repository;
   // Getter cho View đọc danh sách nhãn
   // unmodifiable tránh sai sót khi code
   List<Tag> get tags => List.unmodifiable(_tags);
   final NoteViewModel? noteViewModel;
   // Khi khởi tạo ViewModel ở app.dart -> tự động tải dữ liệu từ SQLite lên
-  TagViewModel({this.noteViewModel}) {
+  TagViewModel({this.noteViewModel, TagRepository? repository})
+    : _repository = repository ?? TagRepository() {
     loadTags();
   }
   // ----- QUẢN LÝ NHÃN (TAG) ----
   //Đọc toàn bộ nhãn từ SQLite
   Future<void> loadTags() async {
-    final loadedTags = await _repository.getAllTag();
+    final loadedTags = await _repository.getAllTags();
     _tags
       ..clear()
       ..addAll(loadedTags);

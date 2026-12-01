@@ -1,37 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:just_a_note_app/models/app_settings.dart';
-import 'package:just_a_note_app/repositories/note_repository.dart';
-import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
-import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
-import 'package:just_a_note_app/models/note.dart';
-import 'package:just_a_note_app/models/tag.dart';
+import 'package:just_a_note_app/repositories/settings_repository.dart';
 
 class SettingsViewModel extends ChangeNotifier {
-  final NoteRepository _repository = NoteRepository();
-  final NoteViewModel? noteViewModel;
-  final TagViewModel? tagViewModel;
+  final SettingsRepository _repository;
   AppSettings _settings = const AppSettings();
   AppSettings get settings => _settings;
-  List<Note>? _backupNotes;
-  List<Tag>? _backupTags;
-  AppSettings? _backupSettings;
 
-  SettingsViewModel({this.noteViewModel, this.tagViewModel}) {
+  // Cờ đánh dấu người dùng đã thao tác đổi setting trước khi loadSettings() hoàn tất
+  bool _hasUserModified = false;
+
+  AppDataSnapshot? _backupSnapshot;
+
+  SettingsViewModel({SettingsRepository? repository})
+    : _repository = repository ?? SettingsRepository() {
     loadSettings();
   }
+
   // Đọc cấu hình cài đặt từ SQLite khi mở ứng dụng
   Future<void> loadSettings() async {
-    _settings = await _repository.getSettings();
-    noteViewModel?.onSettingsUpdated(_settings);
+    final loaded = await _repository.getSettings();
+    // Nếu trong lúc chờ đọc DB mà người dùng đã kịp gạt nút đổi setting thì không ghi đè ngược
+    if (_hasUserModified) return;
+    _settings = loaded;
     notifyListeners();
   }
 
-  // Hàm chung để lưu cấu hình mới xuống SQLite rồi cập nhật giao diện
+  // Hàm chung: cập nhật RAM trước để UI mượt, có try/catch rollback nếu lưu SQLite lỗi
   Future<void> _updateSettings(AppSettings newSettings) async {
+    _hasUserModified = true;
+    final previousSettings = _settings;
     _settings = newSettings;
-    noteViewModel?.onSettingsUpdated(_settings);
     notifyListeners();
-    await _repository.saveSettings(newSettings);
+    try {
+      await _repository.saveSettings(newSettings);
+    } catch (_) {
+      _settings = previousSettings;
+      notifyListeners();
+    }
   }
 
   // 1. Đổi thứ tự sắp xếp ghi chú (Note & Archive)
@@ -70,42 +76,38 @@ class SettingsViewModel extends ChangeNotifier {
     await _updateSettings(_settings.copyWith(moveCheckedToBottom: value));
   }
 
-  // 7. Đặt lại toàn bộ dữ liệu ứng dụng (có giữ bản sao tạm để Hoàn tác)
-  Future<void> resetAllAppData() async {
-    _backupNotes = await _repository.getAllNotes();
-    _backupTags = await _repository.getAllTag();
-    _backupSettings = _settings;
-
-    await _repository.clearAllData();
-    const defaultSettings = AppSettings();
-    await _repository.saveSettings(defaultSettings);
-    _settings = defaultSettings;
-    noteViewModel?.onSettingsUpdated(_settings);
-    await noteViewModel?.loadNotes();
-    await tagViewModel?.loadTags();
+  // 7. Đặt lại toàn bộ dữ liệu ứng dụng (chụp backup, xóa dữ liệu và seed mẫu trong cùng 1 transaction)
+  Future<void> resetAllAppData({Future<void> Function()? onReloadData}) async {
+    _hasUserModified = true;
+    _backupSnapshot = await _repository.resetAndCreateBackup(_settings);
+    _settings = const AppSettings();
     notifyListeners();
+    if (onReloadData != null) {
+      await onReloadData();
+    }
   }
 
   // 8. Hoàn tác khi người dùng lỡ bấm Đặt lại toàn bộ dữ liệu
-  Future<void> undoResetAppData() async {
-    if (_backupNotes == null ||
-        _backupTags == null ||
-        _backupSettings == null) {
-      return;
-    }
-    await _repository.restoreBackupData(
-      notes: _backupNotes!,
-      tags: _backupTags!,
-      settings: _backupSettings!,
-    );
-    _settings = _backupSettings!;
-    _backupNotes = null;
-    _backupTags = null;
-    _backupSettings = null;
+  Future<void> undoResetAppData({Future<void> Function()? onReloadData}) async {
+    final snapshot = _backupSnapshot;
+    if (snapshot == null) return;
 
-    noteViewModel?.onSettingsUpdated(_settings);
-    await noteViewModel?.loadNotes();
-    await tagViewModel?.loadTags();
-    notifyListeners();
+    _hasUserModified = true;
+    try {
+      await _repository.restoreBackup(snapshot);
+      _settings = snapshot.settings;
+      notifyListeners();
+
+      if (onReloadData != null) {
+        await onReloadData();
+      }
+    } finally {
+      clearBackup();
+    }
+  }
+
+  // Giải phóng bản sao lưu tạm trên RAM sau khi SnackBar Hoàn tác đóng lại
+  void clearBackup() {
+    _backupSnapshot = null;
   }
 }
