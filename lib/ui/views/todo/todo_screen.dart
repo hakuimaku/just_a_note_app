@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:just_a_note_app/core/theme.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/todo.dart';
 import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
 import 'package:just_a_note_app/ui/views/todo/todo_edit_dialog.dart';
@@ -36,15 +36,15 @@ class TodoScreen extends StatelessWidget {
                       dateLabel,
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: Theme.fontSizeNoteTitle,
+                        fontSize: AppTypography.titleMedium,
                       ),
                     ),
                   ),
                   IconButton.filled(
                     icon: const Icon(Icons.add),
                     style: IconButton.styleFrom(
-                        backgroundColor: Theme.primaryColor,
-                        foregroundColor: Theme.backgroundColor),
+                        backgroundColor: context.colorScheme.primary,
+                        foregroundColor: context.colorScheme.onPrimary),
                     onPressed: () => _addTodo(context),
                     tooltip: 'Thêm công việc',
                   ),
@@ -80,17 +80,17 @@ class TodoScreen extends StatelessWidget {
         formatButtonVisible: false,
         titleCentered: true,
         titleTextStyle: const TextStyle(
-          fontSize: Theme.fontSizeNoteTitle,
+          fontSize: AppTypography.titleMedium,
           fontWeight: FontWeight.bold,
         ),
       ),
       calendarStyle: CalendarStyle(
         selectedDecoration: BoxDecoration(
-          color: Theme.primaryColor,
+          color: context.colorScheme.primary,
           shape: BoxShape.circle,
         ),
         todayDecoration: BoxDecoration(
-          color: Theme.primaryColor.withAlpha(80),
+          color: context.colorScheme.primary.withAlpha(80),
           shape: BoxShape.circle,
         ),
         markerDecoration: const BoxDecoration(
@@ -147,7 +147,7 @@ class TodoScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.red.shade50,
         border: Border.all(color: Colors.red.shade200),
-        borderRadius: BorderRadius.circular(Theme.cardRadius),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,7 +161,7 @@ class TodoScreen extends StatelessWidget {
                 style: TextStyle(
                   color: Colors.red.shade700,
                   fontWeight: FontWeight.bold,
-                  fontSize: Theme.fontSizeSmall,
+                  fontSize: AppTypography.bodySmall,
                 ),
               ),
             ],
@@ -171,7 +171,7 @@ class TodoScreen extends StatelessWidget {
             '• $name',
             style: TextStyle(
               color: Colors.red.shade800,
-              fontSize: Theme.fontSizeSmall,
+              fontSize: AppTypography.bodySmall,
             ),
           )),
         ],
@@ -181,11 +181,11 @@ class TodoScreen extends StatelessWidget {
 
   Widget _buildTodoList(BuildContext context, List<Todo> todos) {
     if (todos.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           'Chưa có công việc nào trong ngày này.\nBấm + để thêm mới.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Theme.hintColor),
+          style: TextStyle(color: context.semanticColors.textMuted),
         ),
       );
     }
@@ -203,14 +203,14 @@ class TodoScreen extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Theme.cardRadius),
-        side: BorderSide(color: Theme.borderColor),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: context.semanticColors.border),
       ),
       elevation: 0,
       child: ListTile(
         leading: Checkbox(
           value: todo.isDone,
-          activeColor: Theme.primaryColor,
+          activeColor: context.colorScheme.primary,
           onChanged: (_) => viewModel.toggleDone(todo),
         ),
         title: Text(
@@ -218,7 +218,9 @@ class TodoScreen extends StatelessWidget {
           style: TextStyle(
             decoration:
             todo.isDone ? TextDecoration.lineThrough : null,
-            color: todo.isDone ? Theme.hintColor : Theme.foregroundColor,
+            color: todo.isDone
+                ? context.semanticColors.textMuted
+                : AppColors.textPrimary,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -227,7 +229,7 @@ class TodoScreen extends StatelessWidget {
           todo.description,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: Theme.secondaryTextColor),
+          style: TextStyle(color: context.semanticColors.textSecondary),
         )
             : null,
         trailing: PopupMenuButton<String>(
@@ -258,7 +260,7 @@ class TodoScreen extends StatelessWidget {
                     TextButton(
                         onPressed: () => Navigator.pop(context, true),
                         child: const Text('Xoá',
-                            style: TextStyle(color: Theme.dangerColor))),
+                            style: TextStyle(color: AppColors.danger))),
                   ],
                 ),
               );
@@ -269,7 +271,7 @@ class TodoScreen extends StatelessWidget {
             const PopupMenuItem(value: 'edit', child: Text('Chỉnh sửa')),
             const PopupMenuItem(
                 value: 'delete',
-                child: Text('Xoá', style: TextStyle(color: Theme.dangerColor))),
+                child: Text('Xoá', style: TextStyle(color: AppColors.danger))),
           ],
         ),
         onTap: () => viewModel.toggleDone(todo),

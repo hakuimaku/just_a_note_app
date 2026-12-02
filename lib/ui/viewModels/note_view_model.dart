@@ -1,18 +1,108 @@
 import 'package:flutter/material.dart';
+import 'package:just_a_note_app/models/app_settings.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/repositories/note_repository.dart';
+import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 
 import '../../core/date_time_ext.dart';
 
 class NoteViewModel extends ChangeNotifier {
   final List<Note> _notes = [];
-  final NoteRepository _repository = NoteRepository();
+  final NoteRepository _repository;
+  final SettingsViewModel? settingsViewModel;
+
+  // Lưu lại kiểu sắp xếp hiện tại để chỉ rebuild danh sách Note khi sortOrder thực sự đổi
+  late NoteSortOrder _sortOrder;
+
+  // Khi khởi tạo ViewModel ở app.dart -> tự động tải dữ liệu và lắng nghe SettingsViewModel
+  NoteViewModel({this.settingsViewModel, NoteRepository? repository})
+    : _repository = repository ?? NoteRepository() {
+    _sortOrder =
+        settingsViewModel?.settings.sortOrder ?? NoteSortOrder.updatedDesc;
+    settingsViewModel?.addListener(_onSettingsChanged);
+    loadNotes();
+  }
+
+  void _onSettingsChanged() {
+    final newOrder = settingsViewModel?.settings.sortOrder;
+    if (newOrder != null && newOrder != _sortOrder) {
+      _sortOrder = newOrder;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    settingsViewModel?.removeListener(_onSettingsChanged);
+    super.dispose();
+  }
+
+  // Hàm sắp xếp dùng chung theo cài đặt của người dùng
+  int _compareNotes(Note a, Note b) {
+    switch (_sortOrder) {
+      case NoteSortOrder.updatedDesc:
+        final timeA = a.updatedAt ?? a.createdAt;
+        final timeB = b.updatedAt ?? b.createdAt;
+        return timeB.compareTo(timeA);
+      case NoteSortOrder.createdDesc:
+        return b.createdAt.compareTo(a.createdAt);
+      case NoteSortOrder.titleAsc:
+        final rawA = a.title.trim().isNotEmpty
+            ? a.title.trim()
+            : a.content.trim();
+        final rawB = b.title.trim().isNotEmpty
+            ? b.title.trim()
+            : b.content.trim();
+        final keyA = _toVietnameseSortKey(rawA);
+        final keyB = _toVietnameseSortKey(rawB);
+        final result = keyA.compareTo(keyB);
+        if (result != 0) return result;
+        // Nếu trùng tên thì xếp ghi chú mới cập nhật hơn lên trước
+        final timeA = a.updatedAt ?? a.createdAt;
+        final timeB = b.updatedAt ?? b.createdAt;
+        return timeB.compareTo(timeA);
+    }
+  }
+
+  // Chuẩn hóa chuỗi tiếng Việt để sắp xếp đúng thứ tự bảng chữ cái:
+  // a < ă < â < b < c < d < đ < e < ê ... < o < ô < ơ ... < u < ư
+  String _toVietnameseSortKey(String input) {
+    var str = input.toLowerCase();
+    const toneGroups = <String, String>{
+      'a': 'àáảãạ',
+      'a{': 'ăằắẳẵặ',
+      'a|': 'âầấẩẫậ',
+      'd{': 'đ',
+      'e': 'èéẻẽẹ',
+      'e{': 'êềếểễệ',
+      'i': 'ìíỉĩị',
+      'o': 'òóỏõọ',
+      'o{': 'ôồốổỗộ',
+      'o|': 'ơờớởỡợ',
+      'u': 'ùúủũụ',
+      'u{': 'ưừứửữự',
+      'y': 'ỳýỷỹỵ',
+    };
+    toneGroups.forEach((replacement, chars) {
+      for (int i = 0; i < chars.length; i++) {
+        str = str.replaceAll(chars[i], replacement);
+      }
+    });
+    return str;
+  }
+
   // Getter cho View đọc danh sách ghi chú
-  // Chỉ lấy các ghi chú chưa xóa cho màn hình Ghi chú chính
-  List<Note> get notes => List.unmodifiable(
-    _notes.where((note) => note.deletedAt == null && note.archivedAt == null),
-  );
+  // Chỉ lấy các ghi chú chưa xóa cho màn hình Ghi chú chính (đã sắp xếp theo cài đặt)
+  List<Note> get notes {
+    final list =
+        _notes
+            .where((note) => note.deletedAt == null && note.archivedAt == null)
+            .toList()
+          ..sort(_compareNotes);
+    return List.unmodifiable(list);
+  }
+
   // Chỉ lấy các ghi chú đang ở trong Thùng rác và CHƯA quá hạn 30 ngày (xếp mới xóa nhất lên đầu)
   List<Note> get trashNotes {
     final list =
@@ -31,14 +121,24 @@ class NoteViewModel extends ChangeNotifier {
         _notes
             .where((note) => note.deletedAt == null && note.archivedAt != null)
             .toList()
-          ..sort((a, b) => b.archivedAt!.compareTo(a.archivedAt!));
+          ..sort(_compareNotes);
     return List.unmodifiable(list);
   }
 
-  // Khi khởi tạo ViewModel ở app.dart -> tự động tải dữ liệu từ SQLite lên
-  NoteViewModel() {
-    loadNotes();
-  }
+  // Các getter đếm nhanh số lượng cho màn hình Cài đặt (không tạo List mới, không chạy sort)
+  int get noteCount => _notes
+      .where((note) => note.deletedAt == null && note.archivedAt == null)
+      .length;
+
+  int get archiveCount => _notes
+      .where((note) => note.deletedAt == null && note.archivedAt != null)
+      .length;
+
+  int get trashCount => _notes
+      .where(
+        (note) => note.deletedAt != null && !note.deletedAt!.isTrashExpired,
+      )
+      .length;
   // ----- QUẢN LÝ GHI CHÚ (NOTE) -----
   //Đọc toàn bộ ghi chú từ SQLite
   Future<void> loadNotes() async {

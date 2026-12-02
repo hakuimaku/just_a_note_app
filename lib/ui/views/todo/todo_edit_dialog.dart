@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:just_a_note_app/core/theme.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/todo.dart';
 
 class TodoEditorDialog extends StatefulWidget {
@@ -135,7 +135,7 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
         FilledButton(
           onPressed: _submit,
           style: FilledButton.styleFrom(
-              backgroundColor: Theme.primaryColor),
+              backgroundColor: context.colorScheme.primary),
           child: Text(isEditing ? 'Lưu' : 'Thêm'),
         ),
       ],

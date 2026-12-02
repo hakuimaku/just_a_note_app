@@ -1,0 +1,119 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../models/app_settings.dart';
+import 'database_helper.dart';
+
+// Bản chụp dữ liệu thô để Hoàn tác nhanh khi người dùng lỡ bấm Đặt lại dữ liệu
+class AppDataSnapshot {
+  final List<Map<String, Object?>> noteRows;
+  final List<Map<String, Object?>> tagRows;
+  final List<Map<String, Object?>> noteTagRows;
+  final AppSettings settings;
+
+  const AppDataSnapshot({
+    required this.noteRows,
+    required this.tagRows,
+    required this.noteTagRows,
+    required this.settings,
+  });
+}
+
+class SettingsRepository {
+  final DatabaseHelper _dbHelper;
+
+  SettingsRepository({DatabaseHelper? dbHelper})
+    : _dbHelper = dbHelper ?? DatabaseHelper.instance;
+
+  Future<AppSettings> getSettings() async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(DatabaseHelper.settingsTable);
+    if (rows.isEmpty) {
+      return const AppSettings();
+    }
+    final map = <String, String>{
+      for (final row in rows) row['key'] as String: row['value'] as String,
+    };
+    return AppSettings.fromMap(map);
+  }
+
+  Future<void> saveSettings(AppSettings settings) async {
+    final db = await _dbHelper.database;
+    final entries = settings.toMap().entries;
+    await db.transaction((txn) async {
+      for (final entry in entries) {
+        await txn.insert(DatabaseHelper.settingsTable, {
+          'key': entry.key,
+          'value': entry.value,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+  }
+
+  // Chụp lại toàn bộ dữ liệu hiện tại rồi xóa sạch & tạo ghi chú mẫu trong CÙNG 1 transaction
+  Future<AppDataSnapshot> resetAndCreateBackup(
+    AppSettings currentSettings,
+  ) async {
+    final db = await _dbHelper.database;
+    return db.transaction((txn) async {
+      final noteRows = (await txn.query(DatabaseHelper.noteTable))
+          .map(Map<String, Object?>.of)
+          .toList();
+      final tagRows = (await txn.query(DatabaseHelper.tagTable))
+          .map(Map<String, Object?>.of)
+          .toList();
+      final noteTagRows = (await txn.query(DatabaseHelper.noteTagTable))
+          .map(Map<String, Object?>.of)
+          .toList();
+
+      await txn.delete(DatabaseHelper.noteTable);
+      await txn.delete(DatabaseHelper.tagTable);
+      await txn.delete(DatabaseHelper.settingsTable);
+      await _dbHelper.seedSampleNotes(txn);
+
+      return AppDataSnapshot(
+        noteRows: noteRows,
+        tagRows: tagRows,
+        noteTagRows: noteTagRows,
+        settings: currentSettings,
+      );
+    });
+  }
+
+  // Khôi phục toàn bộ dữ liệu từ bản chụp trên RAM
+  Future<void> restoreBackup(AppDataSnapshot snapshot) async {
+    final db = await _dbHelper.database;
+    await db.transaction((txn) async {
+      await txn.delete(DatabaseHelper.noteTable);
+      await txn.delete(DatabaseHelper.tagTable);
+      await txn.delete(DatabaseHelper.settingsTable);
+
+      for (final row in snapshot.tagRows) {
+        await txn.insert(
+          DatabaseHelper.tagTable,
+          row,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final row in snapshot.noteRows) {
+        await txn.insert(
+          DatabaseHelper.noteTable,
+          row,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final row in snapshot.noteTagRows) {
+        await txn.insert(
+          DatabaseHelper.noteTagTable,
+          row,
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+      for (final entry in snapshot.settings.toMap().entries) {
+        await txn.insert(DatabaseHelper.settingsTable, {
+          'key': entry.key,
+          'value': entry.value,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+  }
+}

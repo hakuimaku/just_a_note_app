@@ -1,47 +1,46 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/date_time_ext.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
+import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
-import '../../../core/date_time_ext.dart';
+import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_sheet.dart';
 
-import '../../../core/theme.dart';
-import '../../../models/note.dart';
-
 class NoteEditorScreen extends StatefulWidget {
   final NoteViewModel viewModel;
   final TagViewModel tagViewModel;
+  final SettingsViewModel settingsViewModel;
 
-  final Note? note; //null là thêm mới, có giá trị là xem/sửa
+  final Note? note; // null là thêm mới, có giá trị là xem/sửa
   const NoteEditorScreen({
     super.key,
     required this.viewModel,
     this.note,
     required this.tagViewModel,
+    required this.settingsViewModel,
   });
+
   @override
   State<NoteEditorScreen> createState() => _NoteEditorScreenState();
 }
 
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
-  // Controller giữ chữ người dùng gõ vào mỗi ô
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
 
   // Dùng để nhảy từ ô tiêu đề xuống ô nội dung khi bấm Enter
   final FocusNode _contentFocusNode = FocusNode();
-  // Kiểm tra đang ở chế độ Sửa hay Thêm mới
   bool get _isEditing => widget.note != null;
 
   late final DateTime _displayTime;
-
-  // Danh sách tag được chọn, dùng để truyền vào NoteTagSheet khi mở màn hình chọn tag
   late List<Tag> _selectedTags;
+
   @override
   void initState() {
     super.initState();
-    // Nếu đang sửa thì lấy giờ sửa/tạo của note đó, nếu thêm mới thì lấy giờ hiện tại
     _displayTime =
         widget.note?.updatedAt ?? widget.note?.createdAt ?? DateTime.now();
     if (_isEditing) {
@@ -53,7 +52,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
   }
 
-  // Controller và FocusNode phải dispose để tránh memory leak
   @override
   void dispose() {
     _titleController.dispose();
@@ -64,7 +62,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   void _saveNote() {
     if (_isEditing) {
-      // Cập nhật ghi chú cũ (giữ nguyên danh sách tags hiện có của note)
       widget.viewModel.updateNote(
         widget.note!.id,
         _titleController.text,
@@ -82,6 +79,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   Future<void> _showMoreOptionsSheet() async {
+    // Màu nền, bo góc và thanh kéo kế thừa từ `bottomSheetTheme` trong AppTheme.
     showModalBottomSheet(
       context: context,
       builder: (sheetContext) => SafeArea(
@@ -90,12 +88,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ListTile(
-              title: const Text("Nhãn"),
-              leading: Icon(Icons.label),
+              title: const Text('Nhãn'),
+              leading: const Icon(Icons.label),
               onTap: () async {
-                // Đóng modal
                 Navigator.pop(sheetContext);
-                // Mở screen tag sheet, tích chọn, gửi về list tag đã chọn
                 final result = await Navigator.push<List<Tag>>(
                   context,
                   MaterialPageRoute(
@@ -152,13 +148,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ],
         ),
       ),
-      backgroundColor: Theme.backgroundColor,
-      showDragHandle: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(Theme.cardRadius),
-        ),
-      ),
     );
   }
 
@@ -172,119 +161,121 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: Theme.backgroundColor,
-          foregroundColor: Theme.foregroundColor,
-          elevation: 0,
-          scrolledUnderElevation:
-              0, // Không đổi màu AppBar khi cuộn (Material 3)
           actions: [
             IconButton(
               icon: const Icon(Icons.check),
               tooltip: 'Lưu',
-              // Chỉ cần pop, PopScope ở trên sẽ lo việc lưu
               onPressed: () => Navigator.pop(context),
             ),
           ],
         ),
-        body: SafeArea(
-          child: Padding(
-            padding: Theme.editorPadding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ----- Ô TIÊU ĐỀ -----
-                TextField(
-                  controller: _titleController,
-                  autofocus: !_isEditing, // Chỉ tự bật bàn phím khi tạo mới, còn khi xem/sửa thì tắt để đọc trước
-                  autocorrect: false, //Không tự sửa tiếng Việt sang tiếng Anh
-                  enableSuggestions:
-                      false, //Tránh thanh gợi ý làm đứt mạch ghép dấu
-                  textInputAction: TextInputAction.next, // Phím Enter -> "Tiếp"
-                  onSubmitted: (_) => _contentFocusNode.requestFocus(),
-                  style: const TextStyle(
-                    fontSize: Theme.fontSizeAppTitle,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.foregroundColor,
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: context.semanticColors.bodyBackground,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.xl),
+            ),
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: AppInsets.editor,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Ô tiêu đề không khung: tắt `filled` và cả 3 loại border vì
+                  // `inputDecorationTheme` mặc định dùng hộp nền xám bo góc.
+                  TextField(
+                    controller: _titleController,
+                    autofocus: !_isEditing,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textInputAction: TextInputAction.next,
+                    onSubmitted: (_) => _contentFocusNode.requestFocus(),
+                    style: context.textTheme.headlineSmall,
+                    decoration: const InputDecoration(
+                      hintText: 'Tiêu đề',
+                      filled: false,
+                      contentPadding: EdgeInsets.symmetric(
+                        vertical: AppSpacing.md,
+                      ),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                    ),
                   ),
-                  decoration: const InputDecoration(
-                    hintText: 'Tiêu đề',
-                    hintStyle: TextStyle(color: Theme.hintColor),
-                    border: InputBorder.none,
+                  if (_selectedTags.isNotEmpty)
+                    NoteTagChip(tags: _selectedTags),
+                  const Divider(height: 1),
+                  const SizedBox(height: AppSpacing.md),
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      _contentController,
+                      widget.settingsViewModel,
+                    ]),
+                    builder: (context, child) {
+                      final charCount =
+                          _contentController.text.characters.length;
+                      final showCount =
+                          widget.settingsViewModel.settings.showCharacterCount;
+                      return Text(
+                        showCount
+                            ? '${_displayTime.toFullDateTimeString()}  |  $charCount ký tự'
+                            : _displayTime.toFullDateTimeString(),
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: context.semanticColors.textMuted,
+                        ),
+                      );
+                    },
                   ),
-                ),
-                // ----- Ô HIỆN TAG -----
-                if (_selectedTags.isNotEmpty) ...[
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: _selectedTags
-                        .map((tag) => NoteTagChip(tag: tag))
-                        .toList(),
+                  Expanded(
+                    child: TextField(
+                      controller: _contentController,
+                      focusNode: _contentFocusNode,
+                      autofocus:
+                          _isEditing &&
+                          widget.settingsViewModel.settings.autoFocusOnEdit,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      keyboardType: TextInputType.multiline,
+                      expands: true,
+                      maxLines: null,
+                      textAlignVertical: TextAlignVertical.top,
+                      style: context.textTheme.bodyLarge?.copyWith(height: 1.5),
+                      decoration: const InputDecoration(
+                        hintText: 'Nội dung ghi chú',
+                        filled: false,
+                        contentPadding: EdgeInsets.symmetric(
+                          vertical: AppSpacing.md,
+                        ),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                      ),
+                    ),
                   ),
                 ],
-                const Divider(
-                  height: 16,
-                  thickness: 1,
-                  color: Theme.borderColor,
-                ),
-                // Dòng thông tin phụ: Ngày giờ | Số ký tự nội dung
-                ListenableBuilder(
-                  listenable: _contentController,
-                  builder: (context, child) {
-                    final charCount = _contentController.text.characters.length;
-                    return Text(
-                      '${_displayTime.toFullDateTimeString()}  |  $charCount ký tự',
-                      style: const TextStyle(
-                        fontSize: Theme
-                            .fontSizeCaption, // 12.0 đã có sẵn trong Theme!
-                        color: Theme.hintColor,
-                      ),
-                    );
-                  },
-                ),
-                // ----- Ô NỘI DUNG -----
-                // Expanded + expands: true -> ô nội dung chiếm hết phần còn lại,
-                // bấm vào bất kỳ đâu trong vùng trống cũng gõ được
-                Expanded(
-                  child: TextField(
-                    controller: _contentController,
-                    focusNode: _contentFocusNode,
-                    autocorrect: false, //Không tự sửa tiếng Việt sang tiếng Anh
-                    enableSuggestions:
-                        false, //Tránh thanh gợi ý làm đứt mạch ghép dấu
-                    keyboardType: TextInputType.multiline, // Bàn phím nhập nhiều dòng (có phím Enter xuống dòng)
-                    expands: true,
-                    maxLines: null, // Bắt buộc là null khi dùng expands: true
-                    textAlignVertical:
-                        TextAlignVertical.top, // Chữ bắt đầu từ trên
-                    style: const TextStyle(
-                      fontSize: Theme.fontSize,
-                      height: 1.5, // Giãn dòng cho dễ đọc
-                      color: Theme.foregroundColor,
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: 'Nội dung ghi chú',
-                      hintStyle: TextStyle(color: Theme.hintColor),
-                      border: InputBorder.none,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
-        // Nút 3 chấm ở góc phải, bấm vào là mở 1 list các option thêm
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: Theme.defaultPadding,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                IconButton(
-                  icon: Icon(Icons.more_vert_outlined),
-                  onPressed: () => _showMoreOptionsSheet(),
-                ),
-              ],
+        bottomNavigationBar: ColoredBox(
+          color: context.semanticColors.bodyBackground,
+          child: SafeArea(
+            child: Padding(
+              padding: AppInsets.page,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.more_vert_outlined),
+                    onPressed: _showMoreOptionsSheet,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

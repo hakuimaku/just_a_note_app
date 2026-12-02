@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:just_a_note_app/models/todo.dart';
-import 'package:just_a_note_app/repositories/note_repository.dart';
+import 'package:just_a_note_app/repositories/todo_repository.dart';
 
 class TodoViewModel extends ChangeNotifier {
-  final NoteRepository _repository = NoteRepository();
+  final TodoRepository _repository;
 
   // Ngày đang chọn trên lịch
   DateTime _selectedDay = DateTime.now();
@@ -33,7 +33,8 @@ class TodoViewModel extends ChangeNotifier {
   String? _holidayError;
   String? get holidayError => _holidayError;
 
-  TodoViewModel() {
+  TodoViewModel({TodoRepository? repository})
+    : _repository = repository ?? TodoRepository() {
     _init();
   }
 

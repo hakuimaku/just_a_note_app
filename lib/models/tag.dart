@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 
 class Tag {
   final int? id;
   final String name;
   final Color color;
 
-  Tag({this.id, required this.name, this.color = Colors.blue});
+  Tag({this.id, required this.name, this.color = AppColors.defaultTagColor});
   //Chuyển Tag thành map để lưu SQLite
   Map<String, Object?> toMap() {
     return {

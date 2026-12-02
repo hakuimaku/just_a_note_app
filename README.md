@@ -54,3 +54,78 @@ fvm flutter run
 - **Không tự ý hạ `environment.sdk`:** Tuyệt đối không chỉnh sửa `sdk` trong `pubspec.yaml` để tương thích với máy cá nhân có phiên bản Flutter cũ. Nếu gặp lỗi SDK, lập trình viên cần nâng cấp Flutter trên máy cá nhân theo chuẩn dự án (`flutter upgrade` hoặc qua `fvm`).
 - **Commit độc lập cho dependencies:** Khi thêm, xóa hoặc nâng cấp thư viện (như `flutter_slidable`), phải tạo commit riêng và kiểm tra kỹ `git diff pubspec.yaml pubspec.lock` trước khi commit. Không dùng `git add .` bừa bãi khi commit tính năng UI/Logic.
 
+---
+
+## Hướng dẫn code style (UI & Theme)
+
+Giao diện dự án áp dụng phong cách **minimal monochrome** kết hợp **accent color** có thể đổi trong Cài đặt (`AppAccentColor`, 12 màu trầm cố định). Toàn bộ hệ thống style được tập trung trong `lib/core/theme/`.
+
+### 1. Cấu trúc thư mục `lib/core/theme/`
+
+| File | Vai trò |
+| --- | --- |
+| `theme.dart` | Barrel file gom export. Mọi màn hình/widget chỉ cần `import 'package:just_a_note_app/core/theme/theme.dart';` (không cần `hide Theme`). |
+| `app_tokens.dart` | Chứa các design tokens dạng `abstract final class` với hằng số `static const`: `AppAccentColor`, `AppColors`, `AppTypography`, `AppSpacing`, `AppRadius`, `AppIconSize`, `AppInsets`. |
+| `app_theme.dart` | Định nghĩa `AppTheme.light(accentColor: ...)`, `AppSemanticColors` (`ThemeExtension`) và `AppThemeContext` (`extension` trên `BuildContext`). |
+
+### 2. Quy tắc khi viết UI mới
+
+- **Không hard-code màu sắc, cỡ chữ, khoảng cách hay bo góc:**
+  - Dùng `context.colorScheme` cho màu Material chuẩn (`primary`, `onPrimary`, `surface`, `onSurface`, `outline`...).
+  - Dùng `context.semanticColors` cho màu ngữ nghĩa riêng của app (`bodyBackground`, `chromeSurface`, `subtleSurface`, `border`, `textSecondary`, `textMuted`, `danger`, `actionShare`, `actionArchive`, `actionRestore`, `onAction`).
+  - Dùng `context.textTheme` (`headlineSmall`, `titleMedium`, `bodyLarge`, `bodyMedium`, `bodySmall`, `labelSmall`) và chỉ `.copyWith(...)` khi cần tinh chỉnh cục bộ.
+  - Dùng token kích thước thay vì số rời rạc: `AppSpacing` (`xxs` 2 → `xxxl` 24), `AppRadius` (`xs` 3, `sm` 8, `md` 12, `lg` 16, `xl` 24, `pill` 999), `AppIconSize` (`sm` 18, `md` 20, `lg` 24, `swipeAction` 28, `emptyState` 56) và `AppInsets` (`page`, `listWithFab`, `editor`, `sheet`, `banner`).
+- **Tôn trọng màu tương phản và độ mờ:**
+  - Khi cần màu chữ/icon trên nền động (như màu nhãn hoặc màu nhấn), dùng `AppColors.onColor(background)` thay vì tự gán `Colors.white` / `Colors.black`.
+  - Khi chỉnh độ trong suốt màu, dùng `.withValues(alpha: 0.12)` thay cho `.withOpacity(...)`.
+- **Tận dụng cấu hình mặc định của `AppTheme`:**
+  - `AppTheme.light` đã cấu hình sẵn style cho `AppBar`, `Card`, `Dialog`, `BottomSheet`, `FloatingActionButton`, `Divider`, `ListTile`, `Switch`, `Checkbox`, `ElevatedButton`, `TextButton`, `InputDecoration`, `SnackBar` (tắt `surfaceTintColor` và không dùng `ColorScheme.fromSeed` để giữ bề mặt trung tính).
+  - Không lặp lại `elevation`, `shape`, `backgroundColor` trên `Card`, `AlertDialog`, `ElevatedButton`... nếu không có nhu cầu khác biệt.
+  - `InputDecoration` mặc định có nền xám bo góc (phù hợp cho dialog); các ô nhập liệu không viền (như Editor hoặc Search) cần chủ động đặt `filled: false` và `border: InputBorder.none`.
+- **Không phá vỡ cấu trúc App Shell & `SnackBar`:**
+  - `Scaffold` trong `lib/ui/app.dart` dùng nền `chromeSurface` (cùng màu `AppBar`) và bọc `body` trong `Container` nền `bodyBackground` bo 2 góc trên (`AppRadius.xl`). Màn hình con chỉ trả về nội dung, không tự tạo `Scaffold` hay đặt màu nền đè lên khung này.
+  - Khi hiển thị `SnackBar`, nên gọi `clearSnackBars()` trước `showSnackBar(...)` và chỉ định `duration` rõ ràng để tránh dồn hàng đợi thông báo.
+
+### 3. Ví dụ áp dụng
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
+
+class ExampleCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+
+  const ExampleCard({
+    super.key,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+
+    return Card(
+      child: Padding(
+        padding: AppInsets.page,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: context.textTheme.titleMedium),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              subtitle,
+              style: context.textTheme.bodySmall?.copyWith(
+                color: semantic.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+```
+
+

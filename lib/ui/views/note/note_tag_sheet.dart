@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/add_tag_dialog.dart';
-
-import '../../../core/theme.dart';
 
 class NoteTagSheet extends StatefulWidget {
   const NoteTagSheet({
@@ -51,10 +50,15 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
             controller: _searchController,
             autocorrect: false,
             enableSuggestions: false,
+            textAlignVertical: TextAlignVertical.center,
+            style: context.textTheme.bodyLarge,
             decoration: InputDecoration(
-              hintText: "Tìm nhãn (${_selectedTags.length}/$_maxTags)...",
-              hintStyle: const TextStyle(color: Theme.hintColor),
+              hintText: 'Tìm nhãn (${_selectedTags.length}/$_maxTags)...',
+              filled: false,
+              contentPadding: EdgeInsets.zero,
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
               suffixIcon: ListenableBuilder(
                 listenable: _searchController,
                 builder: (context, _) {
@@ -62,7 +66,7 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
                     return const SizedBox.shrink();
                   }
                   return IconButton(
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: const Icon(Icons.close, size: AppIconSize.md),
                     onPressed: () => _searchController.clear(),
                   );
                 },
@@ -71,16 +75,13 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
           ),
           actions: [
             IconButton(
-              onPressed: () {
-                return Navigator.pop(context, _selectedTags);
-              },
-              icon: Icon(Icons.check),
+              onPressed: () => Navigator.pop(context, _selectedTags),
+              icon: const Icon(Icons.check),
             ),
           ],
         ),
         floatingActionButton: FloatingActionButton(
           onPressed: () async {
-            // Mở hộp thoại thêm nhãn mới
             final result = await AddTagDialog.show(
               context,
               existingNames: widget.tagViewModel.tags
@@ -91,70 +92,94 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
 
             await widget.tagViewModel.addTag(result.name, color: result.color);
           },
-          backgroundColor: Theme.primaryColor,
-          child: Icon(Icons.add, color: Theme.backgroundColor),
+          child: const Icon(Icons.add),
         ),
-        body: ListenableBuilder(
-          listenable: Listenable.merge([
-            widget.tagViewModel,
-            _searchController,
-          ]),
-          builder: (context, child) {
-            final tags = widget.tagViewModel.tags;
-            if (tags.isEmpty) {
-              return const Center(child: Text("Chưa có nhãn nào"));
-            }
-
-            // Search tag
-            final query = _searchController.text.trim().toLowerCase();
-            final filteredTags = query.isEmpty
-                ? tags
-                : tags
-                      .where((t) => t.name.toLowerCase().contains(query))
-                      .toList();
-
-            if (filteredTags.isEmpty) {
-              return const Center(child: Text("Không tìm thấy nhãn phù hợp"));
-            }
-
-            return ListView.builder(
-              padding: Theme.listPadding,
-              itemCount: filteredTags.length,
-              itemBuilder: (context, index) {
-                final tag = filteredTags[index];
-                final isSelected = _selectedTags.any((t) => t.id == tag.id);
-
-                return CheckboxListTile(
-                  value: isSelected,
-                  secondary: Icon(Icons.label, color: tag.color),
-                  title: Text(tag.name),
-                  onChanged: (checked) {
-                    if (checked == true && _selectedTags.length >= _maxTags) {
-                      ScaffoldMessenger.of(context)
-                        ..clearSnackBars()
-                        ..showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Chỉ được chọn tối đa $_maxTags nhãn',
-                            ),
-                            duration: Duration(seconds: 2),
-                          ),
-                        );
-                      return;
-                    }
-
-                    setState(() {
-                      if (checked == true) {
-                        _selectedTags.add(tag);
-                      } else {
-                        _selectedTags.removeWhere((t) => t.id == tag.id);
-                      }
-                    });
-                  },
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: context.semanticColors.bodyBackground,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.xl),
+            ),
+          ),
+          child: ListenableBuilder(
+            listenable: Listenable.merge([
+              widget.tagViewModel,
+              _searchController,
+            ]),
+            builder: (context, child) {
+              final tags = widget.tagViewModel.tags;
+              if (tags.isEmpty) {
+                return Center(
+                  child: Text(
+                    'Chưa có nhãn nào',
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color: context.semanticColors.textSecondary,
+                    ),
+                  ),
                 );
-              },
-            );
-          },
+              }
+
+              final query = _searchController.text.trim().toLowerCase();
+              final filteredTags = query.isEmpty
+                  ? tags
+                  : tags
+                        .where((t) => t.name.toLowerCase().contains(query))
+                        .toList();
+
+              if (filteredTags.isEmpty) {
+                return Center(
+                  child: Text(
+                    'Không tìm thấy nhãn phù hợp',
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color: context.semanticColors.textSecondary,
+                    ),
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                padding: AppInsets.listWithFab,
+                itemCount: filteredTags.length,
+                itemBuilder: (context, index) {
+                  final tag = filteredTags[index];
+                  final isSelected = _selectedTags.any((t) => t.id == tag.id);
+
+                  return CheckboxListTile(
+                    value: isSelected,
+                    secondary: Icon(Icons.label, color: tag.color),
+                    title: Text(tag.name),
+                    onChanged: (checked) {
+                      if (checked == true && _selectedTags.length >= _maxTags) {
+                        ScaffoldMessenger.of(context)
+                          ..clearSnackBars()
+                          ..showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Chỉ được chọn tối đa $_maxTags nhãn',
+                              ),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        return;
+                      }
+
+                      setState(() {
+                        if (checked == true) {
+                          _selectedTags.add(tag);
+                        } else {
+                          _selectedTags.removeWhere((t) => t.id == tag.id);
+                        }
+                      });
+                    },
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
     );

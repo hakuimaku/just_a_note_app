@@ -1,19 +1,20 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
-
-import '../../../core/theme.dart';
 
 class NoteCard extends StatelessWidget {
   final Note note;
   final String timeText;
   final VoidCallback onTap;
+  final int maxLines;
 
   const NoteCard({
     super.key,
     required this.note,
     required this.timeText,
     required this.onTap,
+    this.maxLines = 3,
   });
 
   @override
@@ -24,19 +25,21 @@ class NoteCard extends StatelessWidget {
     final hasContent = content.isNotEmpty;
     final tags = note.tags ?? const [];
 
+    // Khi có nhãn, bỏ padding đáy để các hình chữ nhật bookmark dính sát mép dưới thẻ.
+    final cardPadding = tags.isEmpty
+        ? AppInsets.page
+        : const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.xl,
+            0,
+          );
+
     return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      color: Theme.backgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Theme.cardRadius),
-        side: const BorderSide(color: Theme.borderColor),
-      ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: Theme.defaultPadding,
+          padding: cardPadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -45,42 +48,32 @@ class NoteCard extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: Theme.fontSizeNoteTitle,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.foregroundColor,
-                  ),
+                  style: context.textTheme.titleMedium,
                 ),
-              if (hasTitle && hasContent) const SizedBox(height: 4),
+              if (hasTitle && hasContent) const SizedBox(height: AppSpacing.xs),
               if (hasContent)
                 Text(
                   content,
-                  maxLines: 3,
+                  maxLines: maxLines,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: Theme.fontSizeSmall,
+                  style: context.textTheme.bodyMedium?.copyWith(
                     height: 1.4,
                     // Không có tiêu đề thì nội dung đóng vai trò tiêu đề -> màu đậm
                     color: hasTitle
-                        ? Theme.secondaryTextColor
-                        : Theme.foregroundColor,
+                        ? context.semanticColors.textSecondary
+                        : context.colorScheme.onSurface,
                   ),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.md),
               Text(
                 timeText,
-                style: const TextStyle(
-                  fontSize: Theme.fontSizeCaption,
-                  color: Theme.hintColor,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: context.semanticColors.textMuted,
                 ),
               ),
               if (tags.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: tags.map((tag) => NoteTagChip(tag: tag)).toList(),
-                ),
+                const SizedBox(height: AppSpacing.lg),
+                NoteTagChip(tags: tags),
               ],
             ],
           ),

@@ -1,28 +1,32 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/core/date_time_ext.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
 import 'package:just_a_note_app/ui/views/note/note_card.dart';
 import 'package:just_a_note_app/ui/views/note/note_editor_screen.dart';
 
-import '../../../core/theme.dart';
-
 class ArchiveScreen extends StatelessWidget {
   final NoteViewModel viewModel;
   final TagViewModel tagViewModel;
+  final SettingsViewModel settingsViewModel;
 
   const ArchiveScreen({
     super.key,
     required this.viewModel,
     required this.tagViewModel,
+    required this.settingsViewModel,
   });
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+
     return ListenableBuilder(
-      listenable: viewModel,
+      listenable: Listenable.merge([viewModel, settingsViewModel]),
       builder: (context, child) {
         final archiveNotes = viewModel.archiveNotes;
 
@@ -31,9 +35,10 @@ class ArchiveScreen extends StatelessWidget {
         }
 
         return ListView.separated(
-          padding: Theme.defaultPadding,
+          padding: AppInsets.page,
           itemCount: archiveNotes.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 12),
+          separatorBuilder: (context, index) =>
+              const SizedBox(height: AppSpacing.lg),
           itemBuilder: (context, index) {
             final note = archiveNotes[index];
 
@@ -52,10 +57,11 @@ class ArchiveScreen extends StatelessWidget {
                         ..clearSnackBars()
                         ..showSnackBar(
                           SnackBar(
-                            content: const Text("Đã bỏ lưu trữ ghi chú"),
+                            content: const Text('Đã bỏ lưu trữ ghi chú'),
                             duration: const Duration(seconds: 3),
+                            persist: false,
                             action: SnackBarAction(
-                              label: "Hoàn tác",
+                              label: 'Hoàn tác',
                               onPressed: () {
                                 viewModel.archiveNote(note.id);
                               },
@@ -63,17 +69,20 @@ class ArchiveScreen extends StatelessWidget {
                           ),
                         );
                     },
-                    backgroundColor: Colors.teal,
-                    foregroundColor: Colors.white,
-                    child: const Icon(Icons.unarchive_outlined, size: 32),
+                    backgroundColor: semantic.actionRestore,
+                    foregroundColor: semantic.onAction,
+                    child: const Icon(
+                      Icons.unarchive_outlined,
+                      size: AppIconSize.swipeAction,
+                    ),
                   ),
                   CustomSlidableAction(
                     onPressed: (context) async {
                       final messenger = ScaffoldMessenger.of(context);
-                      final shouldDelete = await ConfirmDelete.show(
-                        context,
-                        title: note.title,
-                      );
+                      final shouldDelete =
+                          settingsViewModel.settings.confirmBeforeDelete
+                          ? await ConfirmDelete.show(context, title: note.title)
+                          : true;
                       if (shouldDelete == true) {
                         await viewModel.moveToTrash(note.id);
                         if (!messenger.mounted) return;
@@ -85,6 +94,7 @@ class ArchiveScreen extends StatelessWidget {
                                 'Đã chuyển ghi chú vào thùng rác',
                               ),
                               duration: const Duration(seconds: 3),
+                              persist: false,
                               action: SnackBarAction(
                                 label: 'Hoàn tác',
                                 onPressed: () {
@@ -95,17 +105,21 @@ class ArchiveScreen extends StatelessWidget {
                           );
                       }
                     },
-                    backgroundColor: Theme.dangerColor,
-                    foregroundColor: Colors.white,
+                    backgroundColor: semantic.danger,
+                    foregroundColor: semantic.onAction,
                     borderRadius: const BorderRadius.horizontal(
-                      right: Radius.circular(Theme.cardRadius),
+                      right: Radius.circular(AppRadius.lg),
                     ),
-                    child: const Icon(Icons.delete_outline_rounded, size: 32),
+                    child: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: AppIconSize.swipeAction,
+                    ),
                   ),
                 ],
               ),
               child: NoteCard(
                 note: note,
+                maxLines: settingsViewModel.settings.maxPreviewLines,
                 timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
                 onTap: () {
                   Navigator.of(context).push(
@@ -113,6 +127,7 @@ class ArchiveScreen extends StatelessWidget {
                       builder: (context) => NoteEditorScreen(
                         viewModel: viewModel,
                         tagViewModel: tagViewModel,
+                        settingsViewModel: settingsViewModel,
                         note: note,
                       ),
                     ),
@@ -132,25 +147,29 @@ class _EmptyArchiveView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.archive_outlined, size: 64, color: Theme.hintColor),
-          SizedBox(height: 12),
+          Icon(
+            Icons.archive_outlined,
+            size: AppIconSize.emptyState,
+            color: semantic.textMuted,
+          ),
+          const SizedBox(height: AppSpacing.lg),
           Text(
             'Chưa có ghi chú lưu trữ',
-            style: TextStyle(
-              fontSize: Theme.fontSize,
-              color: Theme.secondaryTextColor,
+            style: context.textTheme.bodyLarge?.copyWith(
+              color: semantic.textSecondary,
             ),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.xs),
           Text(
             'Vuốt ghi chú sang trái để chuyển vào lưu trữ',
-            style: TextStyle(
-              fontSize: Theme.fontSizeSmall,
-              color: Theme.hintColor,
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: semantic.textMuted,
             ),
           ),
         ],
