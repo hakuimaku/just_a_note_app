@@ -10,6 +10,8 @@ import 'package:just_a_note_app/ui/views/archive/archive_screen.dart';
 import 'package:just_a_note_app/ui/views/note/add_button.dart';
 import 'package:just_a_note_app/ui/views/note/note_screen.dart';
 import 'package:just_a_note_app/ui/views/trash/trash_screen.dart';
+import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
+import 'package:just_a_note_app/ui/views/todo/todo_screen.dart';
 
 import '../core/theme.dart';
 
@@ -26,11 +28,12 @@ class _AppState extends State<App> {
   // Mỗi screen sẽ có một ViewModel riêng, ví dụ NoteScreen sẽ có NoteViewModel, TodoScreen sẽ có TodoViewModel, ...
   late final NoteViewModel _noteViewModel;
   late final TagViewModel _tagViewModel;
+  late final TodoViewModel _todoViewModel;
 
   @override
   void initState() {
     super.initState();
-
+    _todoViewModel = TodoViewModel();
     _navigationViewModel = NavigationViewModel();
 
     // Khởi tạo NoteViewModel, các screen khác cũng sẽ có ViewModel riêng (nhớ bỏ vào đây)
@@ -47,6 +50,7 @@ class _AppState extends State<App> {
     // Dispose screen, nhớ bỏ vào đây
     _noteViewModel.dispose();
     _tagViewModel.dispose();
+    _todoViewModel.dispose();
 
     super.dispose();
   }
@@ -79,18 +83,15 @@ class _AppState extends State<App> {
           tagViewModel: _tagViewModel,
           selectedTag: selectedTag,
         );
-
-      // TODO: Làm các screen này
-      // Chỉ cần return screen này vào là ok, ko cần sửa app_drawer.dart
       case AppScreen.todo:
-        return const Center(child: Text('Todo Screen'));
-
+        return TodoScreen(
+          viewModel: _todoViewModel
+        );
       case AppScreen.archive:
         return ArchiveScreen(
           viewModel: _noteViewModel,
           tagViewModel: _tagViewModel
         );
-
       case AppScreen.trash:
         return TrashScreen(viewModel: _noteViewModel);
 
