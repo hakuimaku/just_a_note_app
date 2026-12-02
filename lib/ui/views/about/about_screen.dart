@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart' hide Theme;
-import 'package:just_a_note_app/core/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/about_info.dart';
 
 class AboutScreen extends StatelessWidget {
@@ -9,6 +9,9 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+    final textTheme = context.textTheme;
+
     return FutureBuilder<AboutInfo>(
       future: _aboutFuture,
       builder: (context, snapshot) {
@@ -21,14 +24,14 @@ class AboutScreen extends StatelessWidget {
 
         final info = snapshot.data!;
         return SingleChildScrollView(
-          padding: Theme.defaultPadding,
+          padding: AppInsets.page,
           child: Center(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.xxxl),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(Theme.cardRadius),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   child: Image.asset(
                     'assets/icon/app_icon.png',
                     width: 80,
@@ -36,82 +39,82 @@ class AboutScreen extends StatelessWidget {
                     fit: BoxFit.cover,
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.xxxl),
                 Text(
                   '${info.appName} (v${info.version})',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: Theme.fontSizeNoteTitle,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.foregroundColor,
-                  ),
+                  style: textTheme.titleMedium,
                 ),
                 if (info.description.isNotEmpty) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     info.description,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: Theme.fontSizeSmall,
-                      color: Theme.secondaryTextColor,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: semantic.textSecondary,
                     ),
                   ),
                 ],
-                const Divider(height: 32, color: Theme.borderColor),
-                Text('Đồ án: ${info.projectName}', textAlign: TextAlign.center),
-                const SizedBox(height: 4),
-                Text('Môn học: ${info.course}', textAlign: TextAlign.center),
-                const SizedBox(height: 4),
+                const Divider(height: 32),
+                Text(
+                  'Đồ án: ${info.projectName}',
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyLarge,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Môn học: ${info.course}',
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyLarge,
+                ),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   'Giảng viên: ${info.instructor}',
                   textAlign: TextAlign.center,
+                  style: textTheme.bodyLarge,
                 ),
-                const Divider(height: 32, color: Theme.borderColor),
+                const Divider(height: 32),
                 Text(
                   'Thành viên nhóm (${info.members.length})',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: Theme.fontSize,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.foregroundColor,
+                  style: textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 12),
-                Table(
-                  border: TableBorder.all(
-                    color: Theme.borderColor,
-                    borderRadius: BorderRadius.circular(Theme.cardRadius),
-                  ),
-                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                  columnWidths: const {
-                    0: FlexColumnWidth(2.2),
-                    1: FlexColumnWidth(1.8),
-                    2: FlexColumnWidth(1.5),
-                  },
-                  children: [
-                    TableRow(
-                      decoration: BoxDecoration(
-                        color: Theme.primaryColor,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(Theme.cardRadius),
-                        ),
-                      ),
-                      children: const [
-                        _TableCellText('Họ và tên', isHeader: true),
-                        _TableCellText('MSSV', isHeader: true),
-                        _TableCellText('Vai trò', isHeader: true),
-                      ],
+                const SizedBox(height: AppSpacing.lg),
+                Card(
+                  child: Table(
+                    border: TableBorder.symmetric(
+                      inside: BorderSide(color: semantic.border),
                     ),
-                    ...info.members.map(
-                      (m) => TableRow(
-                        children: [
-                          _TableCellText(m.name),
-                          _TableCellText(m.studentId),
-                          _TableCellText(m.role),
+                    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                    columnWidths: const {
+                      0: FlexColumnWidth(2.2),
+                      1: FlexColumnWidth(1.8),
+                      2: FlexColumnWidth(1.5),
+                    },
+                    children: [
+                      TableRow(
+                        decoration: BoxDecoration(
+                          color: context.colorScheme.primary,
+                        ),
+                        children: const [
+                          _TableCellText('Họ và tên', isHeader: true),
+                          _TableCellText('MSSV', isHeader: true),
+                          _TableCellText('Vai trò', isHeader: true),
                         ],
                       ),
-                    ),
-                  ],
+                      ...info.members.map(
+                        (m) => TableRow(
+                          children: [
+                            _TableCellText(m.name),
+                            _TableCellText(m.studentId),
+                            _TableCellText(m.role),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -131,14 +134,18 @@ class _TableCellText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: 10,
+      ),
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: Theme.fontSizeSmall,
-          fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
-          color: isHeader ? Theme.backgroundColor : Theme.foregroundColor,
+        style: context.textTheme.bodyMedium?.copyWith(
+          fontWeight: isHeader ? FontWeight.w600 : FontWeight.normal,
+          color: isHeader
+              ? context.colorScheme.onPrimary
+              : context.colorScheme.onSurface,
         ),
       ),
     );

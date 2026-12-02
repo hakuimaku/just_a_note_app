@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
@@ -6,8 +7,6 @@ import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
 import 'package:just_a_note_app/ui/views/settings/manage_tags_sheet.dart';
 import 'package:just_a_note_app/ui/views/settings/settings_dialogs.dart';
 import 'package:just_a_note_app/ui/views/settings/settings_widgets.dart';
-
-import '../../../core/theme.dart';
 
 class SettingsScreen extends StatelessWidget {
   final SettingsViewModel settingsViewModel;
@@ -23,6 +22,10 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = context.colorScheme.primary;
+    final semantic = context.semanticColors;
+    final textTheme = context.textTheme;
+
     return ListenableBuilder(
       listenable: Listenable.merge([
         settingsViewModel,
@@ -37,20 +40,19 @@ class SettingsScreen extends StatelessWidget {
         final tagCount = tagViewModel.tags.length;
 
         return SingleChildScrollView(
-          padding: Theme.defaultPadding,
+          padding: AppInsets.page,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ----- 1. THỐNG KÊ DỮ LIỆU CỤC BỘ -----
               const SettingsSectionHeader(title: 'Tổng quan lưu trữ cục bộ'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.md),
               LayoutBuilder(
                 builder: (context, constraints) {
                   // Chia 2 cột đều nhau, tự xuống dòng linh hoạt nếu sau này thêm thẻ To-do
-                  final cardWidth = (constraints.maxWidth - 8) / 2;
+                  final cardWidth = (constraints.maxWidth - AppSpacing.md) / 2;
                   return Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: AppSpacing.md,
+                    runSpacing: AppSpacing.md,
                     children: [
                       SizedBox(
                         width: cardWidth,
@@ -88,58 +90,45 @@ class SettingsScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xxl),
 
-              // ----- 2. HIỂN THỊ & SẮP XẾP -----
               const SettingsSectionHeader(title: 'Hiển thị & Sắp xếp'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.md),
               SettingsGroupCard(
                 children: [
                   ListTile(
-                    leading: const Icon(
-                      Icons.sort_rounded,
-                      color: Theme.primaryColor,
-                    ),
-                    title: const Text(
+                    leading: Icon(Icons.sort_rounded, color: primary),
+                    title: Text(
                       'Sắp xếp ghi chú theo',
-                      style: TextStyle(fontSize: Theme.fontSize),
+                      style: textTheme.bodyLarge,
                     ),
                     subtitle: Text(
                       settings.sortOrder.label,
-                      style: const TextStyle(
-                        fontSize: Theme.fontSizeCaption,
-                        color: Theme.secondaryTextColor,
-                      ),
+                      style: textTheme.bodySmall,
                     ),
-                    trailing: const Icon(
+                    trailing: Icon(
                       Icons.chevron_right_rounded,
-                      color: Theme.hintColor,
+                      color: semantic.textMuted,
                     ),
                     onTap: () => SettingsDialogs.showSortOrderDialog(
                       context,
                       settingsViewModel,
                     ),
                   ),
-                  const Divider(height: 1, color: Theme.borderColor),
+                  const Divider(),
                   ListTile(
-                    leading: const Icon(
-                      Icons.wrap_text_rounded,
-                      color: Theme.primaryColor,
-                    ),
-                    title: const Text(
+                    leading: Icon(Icons.wrap_text_rounded, color: primary),
+                    title: Text(
                       'Số dòng xem trước trên thẻ',
-                      style: TextStyle(fontSize: Theme.fontSize),
+                      style: textTheme.bodyLarge,
                     ),
                     subtitle: Text(
                       'Tối đa ${settings.maxPreviewLines} dòng nội dung',
-                      style: const TextStyle(
-                        fontSize: Theme.fontSizeCaption,
-                        color: Theme.secondaryTextColor,
-                      ),
+                      style: textTheme.bodySmall,
                     ),
-                    trailing: const Icon(
+                    trailing: Icon(
                       Icons.chevron_right_rounded,
-                      color: Theme.hintColor,
+                      color: semantic.textMuted,
                     ),
                     onTap: () => SettingsDialogs.showPreviewLinesDialog(
                       context,
@@ -148,127 +137,93 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xxl),
 
-              // ----- 3. THAO TÁC GHI CHÚ -----
               const SettingsSectionHeader(title: 'Thao tác Ghi chú'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.md),
               SettingsGroupCard(
                 children: [
                   SwitchListTile(
-                    activeTrackColor: Theme.primaryColor,
-                    secondary: const Icon(
-                      Icons.help_outline_rounded,
-                      color: Theme.primaryColor,
-                    ),
-                    title: const Text(
+                    secondary: Icon(Icons.help_outline_rounded, color: primary),
+                    title: Text(
                       'Hỏi xác nhận trước khi xóa',
-                      style: TextStyle(fontSize: Theme.fontSize),
+                      style: textTheme.bodyLarge,
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Hiện hộp thoại xác nhận khi chuyển ghi chú vào Thùng rác',
-                      style: TextStyle(
-                        fontSize: Theme.fontSizeCaption,
-                        color: Theme.secondaryTextColor,
-                      ),
+                      style: textTheme.bodySmall,
                     ),
                     value: settings.confirmBeforeDelete,
                     onChanged: settingsViewModel.setConfirmBeforeDelete,
                   ),
-                  const Divider(height: 1, color: Theme.borderColor),
+                  const Divider(),
                   SwitchListTile(
-                    activeTrackColor: Theme.primaryColor,
-                    secondary: const Icon(
-                      Icons.keyboard_outlined,
-                      color: Theme.primaryColor,
-                    ),
-                    title: const Text(
+                    secondary: Icon(Icons.keyboard_outlined, color: primary),
+                    title: Text(
                       'Tự bật bàn phím khi mở ghi chú cũ',
-                      style: TextStyle(fontSize: Theme.fontSize),
+                      style: textTheme.bodyLarge,
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Khi tắt, mở ghi chú cũ sẽ ở chế độ đọc trước',
-                      style: TextStyle(
-                        fontSize: Theme.fontSizeCaption,
-                        color: Theme.secondaryTextColor,
-                      ),
+                      style: textTheme.bodySmall,
                     ),
                     value: settings.autoFocusOnEdit,
                     onChanged: settingsViewModel.setAutoFocusOnEdit,
                   ),
-                  const Divider(height: 1, color: Theme.borderColor),
+                  const Divider(),
                   SwitchListTile(
-                    activeTrackColor: Theme.primaryColor,
-                    secondary: const Icon(
-                      Icons.text_fields_rounded,
-                      color: Theme.primaryColor,
-                    ),
-                    title: const Text(
+                    secondary: Icon(Icons.text_fields_rounded, color: primary),
+                    title: Text(
                       'Hiển thị bộ đếm số ký tự',
-                      style: TextStyle(fontSize: Theme.fontSize),
+                      style: textTheme.bodyLarge,
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Hiện tổng số ký tự nội dung trong màn hình soạn thảo',
-                      style: TextStyle(
-                        fontSize: Theme.fontSizeCaption,
-                        color: Theme.secondaryTextColor,
-                      ),
+                      style: textTheme.bodySmall,
                     ),
                     value: settings.showCharacterCount,
                     onChanged: settingsViewModel.setShowCharacterCount,
                   ),
-                  // TODO: Hiển thị cài đặt moveCheckedToBottom khi hoàn thiện màn hình To-do
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xxl),
 
-              // ----- 4. QUẢN LÝ NHÃN & DỮ LIỆU -----
               const SettingsSectionHeader(title: 'Quản lý Nhãn & Dữ liệu'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.md),
               SettingsGroupCard(
                 children: [
                   ListTile(
-                    leading: const Icon(
-                      Icons.label_outlined,
-                      color: Theme.primaryColor,
-                    ),
-                    title: const Text(
+                    leading: Icon(Icons.label_outlined, color: primary),
+                    title: Text(
                       'Quản lý và xóa nhãn dán',
-                      style: TextStyle(fontSize: Theme.fontSize),
+                      style: textTheme.bodyLarge,
                     ),
                     subtitle: Text(
                       'Đang có $tagCount nhãn',
-                      style: const TextStyle(
-                        fontSize: Theme.fontSizeCaption,
-                        color: Theme.secondaryTextColor,
-                      ),
+                      style: textTheme.bodySmall,
                     ),
-                    trailing: const Icon(
+                    trailing: Icon(
                       Icons.chevron_right_rounded,
-                      color: Theme.hintColor,
+                      color: semantic.textMuted,
                     ),
                     onTap: () => ManageTagsSheet.show(context, tagViewModel),
                   ),
-                  const Divider(height: 1, color: Theme.borderColor),
+                  const Divider(),
                   ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.restart_alt_rounded,
-                      color: Theme.dangerColor,
+                      color: semantic.danger,
                     ),
-                    title: const Text(
+                    title: Text(
                       'Đặt lại toàn bộ dữ liệu ứng dụng',
-                      style: TextStyle(
-                        fontSize: Theme.fontSize,
-                        color: Theme.dangerColor,
+                      style: textTheme.bodyLarge?.copyWith(
+                        color: semantic.danger,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Xóa vĩnh viễn tất cả ghi chú, nhãn và khôi phục cài đặt gốc',
-                      style: TextStyle(
-                        fontSize: Theme.fontSizeCaption,
-                        color: Theme.secondaryTextColor,
-                      ),
+                      style: textTheme.bodySmall,
                     ),
                     onTap: () async {
                       final messenger = ScaffoldMessenger.of(context);
@@ -337,7 +292,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xxxl),
             ],
           ),
         );

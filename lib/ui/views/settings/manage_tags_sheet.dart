@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/add_tag_dialog.dart';
 import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
-
-import '../../../core/theme.dart';
 
 class ManageTagsSheet extends StatelessWidget {
   final TagViewModel tagViewModel;
@@ -13,39 +12,30 @@ class ManageTagsSheet extends StatelessWidget {
   static Future<void> show(BuildContext context, TagViewModel tagViewModel) {
     return showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.backgroundColor,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(Theme.cardRadius),
-        ),
-      ),
       builder: (_) => ManageTagsSheet(tagViewModel: tagViewModel),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+
     return SafeArea(
       child: ListenableBuilder(
         listenable: tagViewModel,
         builder: (context, _) {
           final tags = tagViewModel.tags;
           return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: AppInsets.sheet,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Quản lý nhãn dán',
-                      style: TextStyle(
-                        fontSize: Theme.fontSizeNoteTitle,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.foregroundColor,
-                      ),
+                      style: context.textTheme.titleMedium,
                     ),
                     TextButton.icon(
                       onPressed: () async {
@@ -59,18 +49,22 @@ class ManageTagsSheet extends StatelessWidget {
                           color: result.color,
                         );
                       },
-                      icon: const Icon(Icons.add, size: 18),
+                      icon: const Icon(Icons.add, size: AppIconSize.sm),
                       label: const Text('Thêm mới'),
                     ),
                   ],
                 ),
-                const Divider(color: Theme.borderColor),
+                const Divider(),
                 if (tags.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.xxxl,
+                    ),
                     child: Text(
                       'Chưa có nhãn nào',
-                      style: TextStyle(color: Theme.hintColor),
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        color: semantic.textMuted,
+                      ),
                     ),
                   )
                 else
@@ -88,12 +82,11 @@ class ManageTagsSheet extends StatelessWidget {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // Nút Sửa nhãn
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.edit_outlined,
-                                  size: 20,
-                                  color: Theme.secondaryTextColor,
+                                  size: AppIconSize.md,
+                                  color: semantic.textSecondary,
                                 ),
                                 onPressed: () => AddTagDialog.showEditDialog(
                                   context,
@@ -101,12 +94,11 @@ class ManageTagsSheet extends StatelessWidget {
                                   tag: tag,
                                 ),
                               ),
-                              // Nút Xóa nhãn (Gỡ nhãn khỏi các ghi chú nhưng không xóa ghi chú)
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.delete_outline_rounded,
-                                  size: 20,
-                                  color: Theme.dangerColor,
+                                  size: AppIconSize.md,
+                                  color: semantic.danger,
                                 ),
                                 onPressed: () async {
                                   if (tag.id == null) return;
