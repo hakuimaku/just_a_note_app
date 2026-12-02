@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart' hide Theme;
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
+
 import '../../../core/date_time_ext.dart';
+
+import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_sheet.dart';
@@ -12,6 +15,7 @@ import '../../../models/note.dart';
 class NoteEditorScreen extends StatefulWidget {
   final NoteViewModel viewModel;
   final TagViewModel tagViewModel;
+  final SettingsViewModel settingsViewModel;
 
   final Note? note; //null là thêm mới, có giá trị là xem/sửa
   const NoteEditorScreen({
@@ -19,6 +23,7 @@ class NoteEditorScreen extends StatefulWidget {
     required this.viewModel,
     this.note,
     required this.tagViewModel,
+    required this.settingsViewModel,
   });
   @override
   State<NoteEditorScreen> createState() => _NoteEditorScreenState();
@@ -195,7 +200,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 // ----- Ô TIÊU ĐỀ -----
                 TextField(
                   controller: _titleController,
-                  autofocus: !_isEditing, // Chỉ tự bật bàn phím khi tạo mới, còn khi xem/sửa thì tắt để đọc trước
+                  autofocus:
+                      !_isEditing, // Chỉ tự bật bàn phím ở tiêu đề khi tạo mới
                   autocorrect: false, //Không tự sửa tiếng Việt sang tiếng Anh
                   enableSuggestions:
                       false, //Tránh thanh gợi ý làm đứt mạch ghép dấu
@@ -229,11 +235,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 ),
                 // Dòng thông tin phụ: Ngày giờ | Số ký tự nội dung
                 ListenableBuilder(
-                  listenable: _contentController,
+                  listenable: Listenable.merge([
+                    _contentController,
+                    widget.settingsViewModel,
+                  ]),
                   builder: (context, child) {
                     final charCount = _contentController.text.characters.length;
+                    final showCount =
+                        widget.settingsViewModel.settings.showCharacterCount;
                     return Text(
-                      '${_displayTime.toFullDateTimeString()}  |  $charCount ký tự',
+                      showCount
+                          ? '${_displayTime.toFullDateTimeString()}  |  $charCount ký tự'
+                          : _displayTime.toFullDateTimeString(),
                       style: const TextStyle(
                         fontSize: Theme
                             .fontSizeCaption, // 12.0 đã có sẵn trong Theme!
@@ -249,6 +262,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   child: TextField(
                     controller: _contentController,
                     focusNode: _contentFocusNode,
+                    autofocus:
+                        _isEditing &&
+                        widget.settingsViewModel.settings.autoFocusOnEdit, // Khi mở ghi chú cũ và bật cài đặt -> nhảy thẳng vào nội dung
                     autocorrect: false, //Không tự sửa tiếng Việt sang tiếng Anh
                     enableSuggestions:
                         false, //Tránh thanh gợi ý làm đứt mạch ghép dấu

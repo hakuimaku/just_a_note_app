@@ -8,12 +8,14 @@ class NoteCard extends StatelessWidget {
   final Note note;
   final String timeText;
   final VoidCallback onTap;
+  final int maxLines;
 
   const NoteCard({
     super.key,
     required this.note,
     required this.timeText,
     required this.onTap,
+    this.maxLines = 3,
   });
 
   @override
@@ -55,7 +57,7 @@ class NoteCard extends StatelessWidget {
               if (hasContent)
                 Text(
                   content,
-                  maxLines: 3,
+                  maxLines: maxLines,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: Theme.fontSizeSmall,

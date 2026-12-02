@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Theme;
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/core/date_time_ext.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
 import 'package:just_a_note_app/ui/views/note/note_card.dart';
@@ -12,17 +13,19 @@ import '../../../core/theme.dart';
 class ArchiveScreen extends StatelessWidget {
   final NoteViewModel viewModel;
   final TagViewModel tagViewModel;
+  final SettingsViewModel settingsViewModel;
 
   const ArchiveScreen({
     super.key,
     required this.viewModel,
     required this.tagViewModel,
+    required this.settingsViewModel,
   });
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: viewModel,
+      listenable: Listenable.merge([viewModel, settingsViewModel]),
       builder: (context, child) {
         final archiveNotes = viewModel.archiveNotes;
 
@@ -70,10 +73,10 @@ class ArchiveScreen extends StatelessWidget {
                   CustomSlidableAction(
                     onPressed: (context) async {
                       final messenger = ScaffoldMessenger.of(context);
-                      final shouldDelete = await ConfirmDelete.show(
-                        context,
-                        title: note.title,
-                      );
+                      final shouldDelete =
+                          settingsViewModel.settings.confirmBeforeDelete
+                          ? await ConfirmDelete.show(context, title: note.title)
+                          : true;
                       if (shouldDelete == true) {
                         await viewModel.moveToTrash(note.id);
                         if (!messenger.mounted) return;
@@ -106,6 +109,7 @@ class ArchiveScreen extends StatelessWidget {
               ),
               child: NoteCard(
                 note: note,
+                maxLines: settingsViewModel.settings.maxPreviewLines,
                 timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
                 onTap: () {
                   Navigator.of(context).push(
@@ -113,6 +117,7 @@ class ArchiveScreen extends StatelessWidget {
                       builder: (context) => NoteEditorScreen(
                         viewModel: viewModel,
                         tagViewModel: tagViewModel,
+                        settingsViewModel: settingsViewModel,
                         note: note,
                       ),
                     ),

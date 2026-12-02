@@ -204,24 +204,11 @@ Widget _buildTagList({
                         ? Theme.backgroundColor
                         : Theme.secondaryTextColor,
                   ),
-                  onPressed: () async {
-                    // Loại trừ chính tên tag đang sửa khi check trùng
-                    final otherNames = tags
-                        .where((t) => t.id != tag.id)
-                        .map((t) => t.name)
-                        .toList();
-                    final result = await AddTagDialog.show(
-                      context,
-                      existingNames: otherNames,
-                      initialTag: tag,
-                    );
-                    if (result == null || tag.id == null) return;
-                    await tagViewModel.updateTag(
-                      tag.id!,
-                      result.name,
-                      color: result.color,
-                    );
-                  },
+                  onPressed: () => AddTagDialog.showEditDialog(
+                    context,
+                    tagViewModel: tagViewModel,
+                    tag: tag,
+                  ),
                 ),
                 onTap: () {
                   onSelectTag(tag);
