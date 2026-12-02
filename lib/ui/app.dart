@@ -33,6 +33,17 @@ class _AppState extends State<App> {
   late final TagViewModel _tagViewModel;
   late final SettingsViewModel _settingsViewModel;
 
+  AppAccentColor? _cachedAccentColor;
+  ThemeData? _cachedTheme;
+
+  ThemeData _themeFor(AppAccentColor accentColor) {
+    if (_cachedAccentColor != accentColor || _cachedTheme == null) {
+      _cachedAccentColor = accentColor;
+      _cachedTheme = AppTheme.light(accentColor: accentColor.color);
+    }
+    return _cachedTheme!;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -144,52 +155,63 @@ class _AppState extends State<App> {
     }
   }
 
-  // Xây dựng giao diện chính của ứng dụng
   @override
   Widget build(BuildContext context) {
-    // AnimatedBuilder lắng nghe NavigationViewModel để chuyển màn hình
-    return AnimatedBuilder(
-      animation: Listenable.merge([_navigationViewModel, _tagViewModel]),
+    return ListenableBuilder(
+      listenable: _settingsViewModel,
       builder: (context, child) {
-        final currentScreen = _navigationViewModel.currentScreen;
-        final rawSelectedTag = _navigationViewModel.selectedTag;
-        final selectedTag = rawSelectedTag == null
-            ? null
-            : _tagViewModel.tags
-                  .where((t) => t.id == rawSelectedTag.id)
-                  .firstOrNull;
-
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              _getScreenTitle(currentScreen, selectedTag: selectedTag),
-            ),
-          ),
-          drawer: AppDrawer(
-            currentScreen: currentScreen,
-            onNavigate: _navigationViewModel.navigateTo,
-            tagViewModel: _tagViewModel,
-            selectedTag: selectedTag,
-            onSelectTag: _navigationViewModel.selectTag,
-          ),
-          // Bọc body trong Container bo 2 góc trên + clipBehavior.antiAlias:
-          // Scaffold phía sau mang màu AppBar nên 2 góc ngoài lộ đúng màu AppBar.
-          body: Container(
-            width: double.infinity,
-            height: double.infinity,
-            padding: const EdgeInsets.only(top: AppSpacing.md),
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: context.semanticColors.bodyBackground,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppRadius.xl),
-              ),
-            ),
-            child: _buildScreen(currentScreen, selectedTag: selectedTag),
-          ),
-          floatingActionButton: _buildFloatingActionButton(currentScreen),
+        return MaterialApp(
+          title: 'Just a Note App',
+          theme: _themeFor(_settingsViewModel.settings.accentColor),
+          home: child,
+          debugShowCheckedModeBanner: false,
         );
       },
+      // Đặt Scaffold trong child của ListenableBuilder để context nằm dưới MaterialApp
+      // và không rebuild toàn bộ Scaffold khi chỉ đổi ThemeData.
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_navigationViewModel, _tagViewModel]),
+        builder: (context, _) {
+          final currentScreen = _navigationViewModel.currentScreen;
+          final rawSelectedTag = _navigationViewModel.selectedTag;
+          final selectedTag = rawSelectedTag == null
+              ? null
+              : _tagViewModel.tags
+                    .where((t) => t.id == rawSelectedTag.id)
+                    .firstOrNull;
+
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(
+                _getScreenTitle(currentScreen, selectedTag: selectedTag),
+              ),
+            ),
+            drawer: AppDrawer(
+              currentScreen: currentScreen,
+              onNavigate: _navigationViewModel.navigateTo,
+              tagViewModel: _tagViewModel,
+              selectedTag: selectedTag,
+              onSelectTag: _navigationViewModel.selectTag,
+            ),
+            // Bọc body trong Container bo 2 góc trên + clipBehavior.antiAlias:
+            // Scaffold phía sau mang màu AppBar nên 2 góc ngoài lộ đúng màu AppBar.
+            body: Container(
+              width: double.infinity,
+              height: double.infinity,
+              padding: const EdgeInsets.only(top: AppSpacing.md),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: context.semanticColors.bodyBackground,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.xl),
+                ),
+              ),
+              child: _buildScreen(currentScreen, selectedTag: selectedTag),
+            ),
+            floatingActionButton: _buildFloatingActionButton(currentScreen),
+          );
+        },
+      ),
     );
   }
 }

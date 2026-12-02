@@ -1,5 +1,34 @@
 import 'package:flutter/material.dart';
 
+/// 12 màu nhấn cố định (không custom mã màu). Toàn bộ đều là tông trầm/tối
+/// để đảm bảo chữ/icon trắng trên Drawer, FAB, SnackBar và nút bấm luôn rõ nét.
+enum AppAccentColor {
+  inkBlack(AppColors.defaultAccent, 'Đen mực'),
+  deepNavy(Color(0xFF1E3A5F), 'Xanh hải quân'),
+  deepIndigo(Color(0xFF2E2A6E), 'Xanh chàm'),
+  deepTeal(Color(0xFF164E4A), 'Xanh cổ vịt'),
+  deepForest(Color(0xFF1F4D36), 'Xanh rừng'),
+  deepOlive(Color(0xFF3E4A24), 'Xanh ô-liu'),
+  deepTerracotta(Color(0xFF7C3A1D), 'Cam đất'),
+  deepBurgundy(Color(0xFF6E2626), 'Đỏ rượu vang'),
+  deepRose(Color(0xFF6B2145), 'Hồng mận'),
+  deepPlum(Color(0xFF43285C), 'Tím mận'),
+  espressoBrown(Color(0xFF4A3222), 'Nâu espresso'),
+  deepSlate(Color(0xFF334155), 'Xám đá');
+
+  final Color color;
+  final String label;
+
+  const AppAccentColor(this.color, this.label);
+
+  static AppAccentColor fromName(String? name) {
+    return AppAccentColor.values.firstWhere(
+      (e) => e.name == name,
+      orElse: () => AppAccentColor.inkBlack,
+    );
+  }
+}
+
 /// `abstract final class` (Dart 3) ngăn việc khởi tạo object (`AppColors()`) và
 /// ngăn kế thừa (`extends AppColors`), biến class thành namespace thuần chứa
 /// hằng số `static const` dùng chung toàn app.
@@ -17,18 +46,8 @@ abstract final class AppColors {
 
   static const Color defaultAccent = Color(0xFF141414);
 
-  /// 9 màu nhấn cố định (không custom mã màu). Toàn bộ đều là tông trầm/tối
-  /// để đảm bảo chữ/icon trắng trên Drawer, FAB, SnackBar và nút bấm luôn rõ nét.
-  static const List<Color> accentPresets = [
-    Color(0xFF141414), // Ink Black (mặc định)
-    Color(0xFF1E3A5F), // Deep Navy
-    Color(0xFF164E4A), // Deep Teal
-    Color(0xFF1F4D36), // Deep Forest
-    Color(0xFF6E2626), // Deep Burgundy
-    Color(0xFF4A3222), // Espresso Brown
-    Color(0xFF43285C), // Deep Plum
-    Color(0xFF3E4A24), // Deep Olive
-    Color(0xFF334155), // Deep Slate
+  static List<Color> get accentPresets => [
+    for (final preset in AppAccentColor.values) preset.color,
   ];
 
   static const Color danger = Color(0xFFB91C1C);

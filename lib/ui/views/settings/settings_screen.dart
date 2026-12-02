@@ -96,6 +96,11 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               SettingsGroupCard(
                 children: [
+                  SettingsAccentColorTile(
+                    selectedColor: settings.accentColor,
+                    onSelected: settingsViewModel.setAccentColor,
+                  ),
+                  const Divider(),
                   ListTile(
                     leading: Icon(Icons.sort_rounded, color: primary),
                     title: Text(
