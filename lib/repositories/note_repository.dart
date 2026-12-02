@@ -1,16 +1,17 @@
 import '../models/note.dart';
 import '../models/tag.dart';
-
+import '../models/todo.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
 class NoteRepository {
   static const String _dbName = 'just_a_note.db';
   static const int _dbVersion =
-      3; // Tăng số này khi đổi cấu trúc bảng ở các PR sau
+      4; // Tăng số này khi đổi cấu trúc bảng ở các PR sau
   static const String _noteTable = 'notes';
   static const String _tagTable = 'tags';
   static const String _noteTagTable = 'note_tags';
+  static const String _todoTable='todos';
   static Future<Database>? _openingDatabase;
   // Lần đầu thì mở, các lần sau (kể cả gọi cùng lúc) đều dùng lại đúng kết nối đó
   Future<Database> get database async {
@@ -69,6 +70,17 @@ class NoteRepository {
         FOREIGN KEY (tagId) REFERENCES $_tagTable(id) ON DELETE CASCADE
       )
     ''');
+    // Tạo bảng todos
+    await db.execute('''
+    CREATE TABLE $_todoTable(
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        dueDate TEXT NOT NULL,
+        isDone INTEGER NOT NULL DEFAULT 0,
+        createdAt TEXT NOT NULL
+      )
+    ''');
     // Chèn dữ liệu mẫu ngay lần đầu tạo bảng
     await _seedSampleNotes(db);
   }
@@ -80,6 +92,18 @@ class NoteRepository {
     }
     if (oldVersion < 3) {
       await db.execute('ALTER TABLE $_noteTable ADD COLUMN archivedAt TEXT');
+    }
+    if (oldVersion < 4) {
+      await db.execute('''
+      CREATE TABLE IF NOT EXISTS $_todoTable(
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          dueDate TEXT NOT NULL,
+          isDone INTEGER NOT NULL DEFAULT 0,
+          createdAt TEXT NOT NULL
+        )
+      ''');
     }
   }
 
@@ -241,6 +265,63 @@ class NoteRepository {
     await db.delete(_tagTable, where: 'id=?', whereArgs: [id]);
   }
 
+  // Lấy tất cả todos theo ngày
+  Future<List<Todo>> getTodosByDate(DateTime date) async {
+    final db = await database;
+    final dateStr = date.toIso8601String().substring(0, 10);
+    final maps = await db.query(
+      _todoTable,
+      where: 'dueDate = ?',
+      whereArgs: [dateStr],
+      orderBy: 'isDone ASC, createdAt ASC',
+    );
+    return maps.map((m) => Todo.fromMap(m)).toList();
+  }
+
+  // Đánh dấu trên lịch những ngày cài todos
+  Future<Set<String>> getTodoDatesInMonth(int year, int month) async {
+    final db = await database;
+    final from = '$year-${month.toString().padLeft(2, '0')}-01';
+    final lastDay = DateTime(year, month + 1, 0).day;
+    final to =
+        '$year-${month.toString().padLeft(2, '0')}-${lastDay.toString().padLeft(2, '0')}';
+    final maps = await db.query(
+      _todoTable,
+      columns: ['dueDate'],
+      where: 'dueDate >= ? AND dueDate <= ?',
+      whereArgs: [from, to],
+      distinct: true,
+    );
+    return maps.map((m) => m['dueDate'] as String).toSet();
+  }
+
+  // Thêm một todos
+  Future<void> insertTodo(Todo todo) async {
+    final db = await database;
+    await db.insert(
+      _todoTable,
+      todo.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  // Sửa một todos
+  Future<void> updateTodo(Todo todo) async {
+    final db = await database;
+    await db.update(
+      _todoTable,
+      todo.toMap(),
+      where: 'id = ?',
+      whereArgs: [todo.id],
+    );
+  }
+
+  // Xóa một todos
+  Future<void> deleteTodo(String id) async {
+    final db = await database;
+    await db.delete(_todoTable, where: 'id = ?', whereArgs: [id]);
+  }
+
   // Đóng kết nối database khi không dùng nữa
   Future<void> close() async {
     final opening = _openingDatabase;
@@ -250,4 +331,5 @@ class NoteRepository {
       await db.close();
     }
   }
+
 }
