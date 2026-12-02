@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
 import 'package:just_a_note_app/models/app_screen.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/repositories/database_helper.dart';
@@ -8,16 +8,14 @@ import 'package:just_a_note_app/repositories/tag_repository.dart';
 import 'package:just_a_note_app/ui/app_drawer.dart';
 import 'package:just_a_note_app/ui/viewModels/navigation_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/about/about_screen.dart';
 import 'package:just_a_note_app/ui/views/archive/archive_screen.dart';
 import 'package:just_a_note_app/ui/views/note/add_button.dart';
 import 'package:just_a_note_app/ui/views/note/note_screen.dart';
-import 'package:just_a_note_app/ui/views/trash/trash_screen.dart';
 import 'package:just_a_note_app/ui/views/settings/settings_screen.dart';
-import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
-
-import '../core/theme.dart';
+import 'package:just_a_note_app/ui/views/trash/trash_screen.dart';
 
 class App extends StatefulWidget {
   const App({super.key});
@@ -165,8 +163,6 @@ class _AppState extends State<App> {
             title: Text(
               _getScreenTitle(currentScreen, selectedTag: selectedTag),
             ),
-            backgroundColor: Theme.primaryColor,
-            foregroundColor: Theme.backgroundColor,
           ),
           drawer: AppDrawer(
             currentScreen: currentScreen,

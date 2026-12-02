@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart' hide Theme;
-import 'package:just_a_note_app/core/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/app_screen.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
@@ -35,109 +35,102 @@ class AppDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final listTileTheme = ListTileTheme(
-      selectedColor: Theme.backgroundColor,
-      selectedTileColor: Theme.primaryColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Theme.cardRadius),
-      ),
-      child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 12.0),
-        children: [
-          // Drawer header
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.0, vertical: 16.0),
-            child: Text(
-              'Just a Note App',
-              style: TextStyle(
-                fontSize: Theme.fontSizeNoteTitle,
-                fontWeight: FontWeight.bold,
+    // Không cần bọc ListTileTheme thủ công nữa vì `AppTheme.light()` đã cấu hình
+    // sẵn `listTileTheme` (selectedColor, selectedTileColor, shape) dùng chung.
+    return Drawer(
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xs,
+                vertical: AppSpacing.xl,
+              ),
+              child: Text(
+                'Just a Note App',
+                style: context.textTheme.titleMedium,
               ),
             ),
-          ),
 
-          // Main sections
-          ListTile(
-            leading: const Icon(Icons.note),
-            title: const Text('Note'),
-            selected: currentScreen == AppScreen.note && selectedTag == null,
-            onTap: () {
-              onNavigate(AppScreen.note);
-              Navigator.pop(context);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.check_box),
-            title: const Text('Todo'),
-            selected: currentScreen == AppScreen.todo,
-            onTap: () {
-              onNavigate(AppScreen.todo);
-              Navigator.pop(context);
-            },
-          ),
-
-          // Tag section
-          const Divider(),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Text(
-              "Nhãn",
-              style: TextStyle(
-                fontSize: Theme.fontSizeSmall,
-                color: Theme.secondaryTextColor,
-              ),
+            // Main sections
+            ListTile(
+              leading: const Icon(Icons.note),
+              title: const Text('Note'),
+              selected: currentScreen == AppScreen.note && selectedTag == null,
+              onTap: () {
+                onNavigate(AppScreen.note);
+                Navigator.pop(context);
+              },
             ),
-          ),
-          _buildTagList(
-            tagViewModel: tagViewModel,
-            currentScreen: currentScreen,
-            selectedTag: selectedTag,
-            onSelectTag: onSelectTag,
-          ),
+            ListTile(
+              leading: const Icon(Icons.check_box),
+              title: const Text('Todo'),
+              selected: currentScreen == AppScreen.todo,
+              onTap: () {
+                onNavigate(AppScreen.todo);
+                Navigator.pop(context);
+              },
+            ),
 
-          // Other sections
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.archive),
-            title: const Text('Archive'),
-            selected: currentScreen == AppScreen.archive,
-            onTap: () {
-              onNavigate(AppScreen.archive);
-              Navigator.pop(context);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.delete),
-            title: const Text('Trash'),
-            selected: currentScreen == AppScreen.trash,
-            onTap: () {
-              onNavigate(AppScreen.trash);
-              Navigator.pop(context);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.settings),
-            title: const Text('Settings'),
-            selected: currentScreen == AppScreen.settings,
-            onTap: () {
-              onNavigate(AppScreen.settings);
-              Navigator.pop(context);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.info),
-            title: const Text('About'),
-            selected: currentScreen == AppScreen.about,
-            onTap: () {
-              onNavigate(AppScreen.about);
-              Navigator.pop(context);
-            },
-          ),
-        ],
+            // Tag section
+            const Divider(height: AppSpacing.xl),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.sm,
+              ),
+              child: Text('Nhãn', style: context.textTheme.labelSmall),
+            ),
+            _buildTagList(
+              tagViewModel: tagViewModel,
+              currentScreen: currentScreen,
+              selectedTag: selectedTag,
+              onSelectTag: onSelectTag,
+            ),
+
+            // Other sections
+            const Divider(height: AppSpacing.xl),
+            ListTile(
+              leading: const Icon(Icons.archive),
+              title: const Text('Archive'),
+              selected: currentScreen == AppScreen.archive,
+              onTap: () {
+                onNavigate(AppScreen.archive);
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete),
+              title: const Text('Trash'),
+              selected: currentScreen == AppScreen.trash,
+              onTap: () {
+                onNavigate(AppScreen.trash);
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.settings),
+              title: const Text('Settings'),
+              selected: currentScreen == AppScreen.settings,
+              onTap: () {
+                onNavigate(AppScreen.settings);
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.info),
+              title: const Text('About'),
+              selected: currentScreen == AppScreen.about,
+              onTap: () {
+                onNavigate(AppScreen.about);
+                Navigator.pop(context);
+              },
+            ),
+          ],
+        ),
       ),
     );
-
-    return Drawer(child: SafeArea(child: listTileTheme));
   }
 }
 
@@ -152,13 +145,15 @@ Widget _buildTagList({
     builder: (context, _) {
       final tags = tagViewModel.tags;
       if (tags.isEmpty) {
-        return const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+        return Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl,
+            vertical: AppSpacing.md,
+          ),
           child: Text(
             'Chưa có nhãn nào',
-            style: TextStyle(
-              fontSize: Theme.fontSizeSmall,
-              color: Theme.hintColor,
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: context.semanticColors.textMuted,
             ),
           ),
         );
@@ -182,27 +177,27 @@ Widget _buildTagList({
               return ListTile(
                 dense: true,
                 selected: isSelected,
-                leading: Icon(
-                  Icons.label,
-                  color: isSelected ? Theme.backgroundColor : tag.color,
-                ),
+                // Nền mục đang chọn là sắc độ nhạt của accent nên giữ nguyên
+                // màu tag ở icon vẫn dễ đọc và dễ nhận diện nhãn.
+                leading: Icon(Icons.label, color: tag.color),
                 title: Text(
                   tag.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: Theme.fontSize,
+                  style: context.textTheme.bodyLarge?.copyWith(
                     color: isSelected
-                        ? Theme.backgroundColor
-                        : Theme.foregroundColor,
+                        ? context.colorScheme.primary
+                        : context.colorScheme.onSurface,
+                    fontWeight: isSelected ? FontWeight.w600 : null,
                   ),
                 ),
                 trailing: IconButton(
                   icon: Icon(
                     Icons.edit,
+                    size: AppIconSize.md,
                     color: isSelected
-                        ? Theme.backgroundColor
-                        : Theme.secondaryTextColor,
+                        ? context.colorScheme.primary
+                        : context.semanticColors.textSecondary,
                   ),
                   onPressed: () => AddTagDialog.showEditDialog(
                     context,

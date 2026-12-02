@@ -1,10 +1,8 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/ui/app.dart';
-
-import 'core/theme.dart';
-
-import 'package:intl/date_symbol_data_local.dart'; // MỚI: nạp dữ liệu ngôn ngữ
-import 'package:intl/intl.dart'; // MỚI: đặt locale mặc định
 
 Future<void> main() async {
   // Bắt buộc có dòng này khi hàm main là async trước khi gọi runApp
@@ -15,22 +13,10 @@ Future<void> main() async {
   runApp(
     MaterialApp(
       title: 'Just a Note App',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Theme.primaryColor,
-          primary: Theme.primaryColor,
-        ),
-        primaryColor: Theme.primaryColor,
-        scaffoldBackgroundColor: Theme.backgroundColor,
-        textTheme: TextTheme(
-          bodyMedium: TextStyle(
-            fontFamily: Theme.fontFamily,
-            fontSize: Theme.fontSize,
-            color: Theme.foregroundColor,
-          ),
-        ),
-      ),
-      home: App(),
+      // Gắn ThemeData tập trung ở cấp MaterialApp để mọi widget con tự kế thừa
+      // qua Theme.of(context) thay vì gán màu/viền thủ công từng màn hình.
+      theme: AppTheme.light(),
+      home: const App(),
       debugShowCheckedModeBanner: false,
     ),
   );
