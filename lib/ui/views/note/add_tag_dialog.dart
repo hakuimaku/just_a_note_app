@@ -138,39 +138,26 @@ class _AddTagDialogContentState extends State<_AddTagDialogContent> {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Wrap(
-            spacing: AppSpacing.lg,
-            runSpacing: AppSpacing.lg,
-            children: palette.map((color) {
-              final isSelected = color == _selectedColor;
-              final checkColor = AppColors.onColor(color);
-
-              return InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => setState(() => _selectedColor = color),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                    border: isSelected
-                        ? Border.all(
-                            color: context.colorScheme.onSurface,
-                            width: 2.5,
-                          )
-                        : null,
-                  ),
-                  child: isSelected
-                      ? Icon(
-                          Icons.check,
-                          color: checkColor,
-                          size: AppIconSize.sm,
-                        )
-                      : null,
+          Column(
+            children: [
+              for (int row = 0; row < palette.length; row += 4) ...[
+                if (row > 0) const SizedBox(height: AppSpacing.lg),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (final color in palette.skip(row).take(4))
+                      _buildColorSwatch(context, color),
+                    // Bù ô trống để giữ đúng 4 cột nếu có thêm màu cũ ngoài bảng 8 màu.
+                    for (
+                      int pad = palette.skip(row).take(4).length;
+                      pad < 4;
+                      pad++
+                    )
+                      const SizedBox(width: 40, height: 40),
+                  ],
                 ),
-              );
-            }).toList(),
+              ],
+            ],
           ),
         ],
       ),
@@ -187,6 +174,30 @@ class _AddTagDialogContentState extends State<_AddTagDialogContent> {
           child: Text(widget.initialTag == null ? 'Thêm' : 'Lưu'),
         ),
       ],
+    );
+  }
+
+  Widget _buildColorSwatch(BuildContext context, Color color) {
+    final isSelected = color == _selectedColor;
+    final checkColor = AppColors.onColor(color);
+
+    return InkWell(
+      customBorder: const CircleBorder(),
+      onTap: () => setState(() => _selectedColor = color),
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: isSelected
+              ? Border.all(color: context.colorScheme.onSurface, width: 2.5)
+              : null,
+        ),
+        child: isSelected
+            ? Icon(Icons.check, color: checkColor, size: AppIconSize.sm)
+            : null,
+      ),
     );
   }
 }

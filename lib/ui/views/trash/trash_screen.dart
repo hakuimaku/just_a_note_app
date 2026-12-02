@@ -48,10 +48,16 @@ class _TrashScreenState extends State<TrashScreen> {
             // Thanh thông báo nhắc tự động xóa sau 30 ngày + nút Dọn sạch
             Container(
               width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.md,
+                AppSpacing.xl,
+                0,
+              ),
               padding: AppInsets.banner,
               decoration: BoxDecoration(
                 color: semantic.subtleSurface,
-                border: Border(bottom: BorderSide(color: semantic.border)),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
               child: Row(
                 children: [
@@ -171,7 +177,7 @@ class _TrashScreenState extends State<TrashScreen> {
                           backgroundColor: semantic.danger,
                           foregroundColor: semantic.onAction,
                           borderRadius: const BorderRadius.horizontal(
-                            right: Radius.circular(AppRadius.md),
+                            right: Radius.circular(AppRadius.lg),
                           ),
                           child: const Icon(
                             Icons.delete_forever_rounded,

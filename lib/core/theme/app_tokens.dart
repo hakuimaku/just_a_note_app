@@ -4,25 +4,31 @@ import 'package:flutter/material.dart';
 /// ngăn kế thừa (`extends AppColors`), biến class thành namespace thuần chứa
 /// hằng số `static const` dùng chung toàn app.
 abstract final class AppColors {
-  static const Color background = Color(0xFFFAFAFA);
+  static const Color background = Color(0xFFF6F6F7);
+  static const Color chromeSurface = Color(0xFFE6E6EA);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceSubtle = Color(0xFFF4F4F5);
+  static const Color surfaceSubtle = Color(0xFFE6E6EA);
   static const Color border = Color(0xFFE4E4E7);
 
-  static const Color textPrimary = Color(0xFF18181B);
-  static const Color textSecondary = Color(0xFF52525B);
-  static const Color textMuted = Color(0xFFA1A1AA);
+  static const Color textPrimary = Color(0xFF141414);
+  static const Color textSecondary = Color(0xFF6B6B70);
+  static const Color textMuted = Color(0xFF9E9EA4);
   static const Color onDark = Color(0xFFFFFFFF);
 
-  static const Color defaultAccent = Color(0xFF2B5B7A);
+  static const Color defaultAccent = Color(0xFF141414);
 
+  /// 9 màu nhấn cố định (không custom mã màu). Toàn bộ đều là tông trầm/tối
+  /// để đảm bảo chữ/icon trắng trên Drawer, FAB, SnackBar và nút bấm luôn rõ nét.
   static const List<Color> accentPresets = [
-    Color(0xFF18181B),
-    Color(0xFF2B5B7A),
-    Color(0xFF1F5E5B),
-    Color(0xFF2D5A43),
-    Color(0xFF9A4A3A),
-    Color(0xFF5B3E6B),
+    Color(0xFF141414), // Ink Black (mặc định)
+    Color(0xFF1E3A5F), // Deep Navy
+    Color(0xFF164E4A), // Deep Teal
+    Color(0xFF1F4D36), // Deep Forest
+    Color(0xFF6E2626), // Deep Burgundy
+    Color(0xFF4A3222), // Espresso Brown
+    Color(0xFF43285C), // Deep Plum
+    Color(0xFF3E4A24), // Deep Olive
+    Color(0xFF334155), // Deep Slate
   ];
 
   static const Color danger = Color(0xFFB91C1C);
@@ -73,8 +79,11 @@ abstract final class AppSpacing {
 }
 
 abstract final class AppRadius {
+  static const double xs = 3.0;
   static const double sm = 8.0;
   static const double md = 12.0;
+  static const double lg = 16.0;
+  static const double xl = 24.0;
   static const double pill = 999.0;
 }
 
@@ -97,8 +106,11 @@ abstract final class AppInsets {
     88.0,
   );
 
-  static const EdgeInsets editor = EdgeInsets.symmetric(
-    horizontal: AppSpacing.xl,
+  static const EdgeInsets editor = EdgeInsets.fromLTRB(
+    AppSpacing.xl,
+    AppSpacing.md,
+    AppSpacing.xl,
+    0.0,
   );
 
   static const EdgeInsets sheet = EdgeInsets.fromLTRB(
@@ -108,13 +120,10 @@ abstract final class AppInsets {
     AppSpacing.xl,
   );
 
-  static const EdgeInsets banner = EdgeInsets.symmetric(
-    horizontal: AppSpacing.xl,
-    vertical: AppSpacing.md,
-  );
-
-  static const EdgeInsets chip = EdgeInsets.symmetric(
-    horizontal: 10.0,
-    vertical: AppSpacing.xs,
+  static const EdgeInsets banner = EdgeInsets.fromLTRB(
+    AppSpacing.lg,
+    AppSpacing.sm,
+    AppSpacing.xs,
+    AppSpacing.sm,
   );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/app_screen.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/repositories/database_helper.dart';
@@ -171,7 +172,21 @@ class _AppState extends State<App> {
             selectedTag: selectedTag,
             onSelectTag: _navigationViewModel.selectTag,
           ),
-          body: _buildScreen(currentScreen, selectedTag: selectedTag),
+          // Bọc body trong Container bo 2 góc trên + clipBehavior.antiAlias:
+          // Scaffold phía sau mang màu AppBar nên 2 góc ngoài lộ đúng màu AppBar.
+          body: Container(
+            width: double.infinity,
+            height: double.infinity,
+            padding: const EdgeInsets.only(top: AppSpacing.md),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: context.semanticColors.bodyBackground,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadius.xl),
+              ),
+            ),
+            child: _buildScreen(currentScreen, selectedTag: selectedTag),
+          ),
           floatingActionButton: _buildFloatingActionButton(currentScreen),
         );
       },

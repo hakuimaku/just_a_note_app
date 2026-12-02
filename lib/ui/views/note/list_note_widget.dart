@@ -151,7 +151,7 @@ class ListNoteWidget extends StatelessWidget {
                     backgroundColor: semantic.danger,
                     foregroundColor: semantic.onAction,
                     borderRadius: const BorderRadius.horizontal(
-                      right: Radius.circular(AppRadius.md),
+                      right: Radius.circular(AppRadius.lg),
                     ),
                     child: const Icon(
                       Icons.delete_outline_rounded,

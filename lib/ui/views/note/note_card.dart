@@ -25,12 +25,21 @@ class NoteCard extends StatelessWidget {
     final hasContent = content.isNotEmpty;
     final tags = note.tags ?? const [];
 
-    // Card kế thừa elevation, margin, màu nền, viền và bo góc từ `cardTheme` trong AppTheme.
+    // Khi có nhãn, bỏ padding đáy để các hình chữ nhật bookmark dính sát mép dưới thẻ.
+    final cardPadding = tags.isEmpty
+        ? AppInsets.page
+        : const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.xl,
+            0,
+          );
+
     return Card(
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: AppInsets.page,
+          padding: cardPadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -63,12 +72,8 @@ class NoteCard extends StatelessWidget {
                 ),
               ),
               if (tags.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: tags.map((tag) => NoteTagChip(tag: tag)).toList(),
-                ),
+                const SizedBox(height: AppSpacing.lg),
+                NoteTagBookmarks(tags: tags),
               ],
             ],
           ),

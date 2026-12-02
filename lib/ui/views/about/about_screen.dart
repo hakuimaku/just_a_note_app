@@ -31,7 +31,7 @@ class AboutScreen extends StatelessWidget {
               children: [
                 const SizedBox(height: AppSpacing.xxxl),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   child: Image.asset(
                     'assets/icon/app_icon.png',
                     width: 80,

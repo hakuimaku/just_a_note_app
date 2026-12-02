@@ -160,7 +160,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         if (didPop) _saveNote();
       },
       child: Scaffold(
-        backgroundColor: context.colorScheme.surface,
         appBar: AppBar(
           actions: [
             IconButton(
@@ -170,96 +169,113 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             ),
           ],
         ),
-        body: SafeArea(
-          child: Padding(
-            padding: AppInsets.editor,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Ô tiêu đề: tắt cả 3 loại border vì `inputDecorationTheme` có
-                // khai báo `enabledBorder` và `focusedBorder` mặc định.
-                TextField(
-                  controller: _titleController,
-                  autofocus: !_isEditing,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  textInputAction: TextInputAction.next,
-                  onSubmitted: (_) => _contentFocusNode.requestFocus(),
-                  style: context.textTheme.headlineSmall,
-                  decoration: const InputDecoration(
-                    hintText: 'Tiêu đề',
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                  ),
-                ),
-                if (_selectedTags.isNotEmpty) ...[
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: _selectedTags
-                        .map((tag) => NoteTagChip(tag: tag))
-                        .toList(),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                ],
-                const Divider(height: AppSpacing.xl),
-                ListenableBuilder(
-                  listenable: Listenable.merge([
-                    _contentController,
-                    widget.settingsViewModel,
-                  ]),
-                  builder: (context, child) {
-                    final charCount = _contentController.text.characters.length;
-                    final showCount =
-                        widget.settingsViewModel.settings.showCharacterCount;
-                    return Text(
-                      showCount
-                          ? '${_displayTime.toFullDateTimeString()}  |  $charCount ký tự'
-                          : _displayTime.toFullDateTimeString(),
-                      style: context.textTheme.bodySmall?.copyWith(
-                        color: context.semanticColors.textMuted,
-                      ),
-                    );
-                  },
-                ),
-                Expanded(
-                  child: TextField(
-                    controller: _contentController,
-                    focusNode: _contentFocusNode,
-                    autofocus:
-                        _isEditing &&
-                        widget.settingsViewModel.settings.autoFocusOnEdit,
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: context.semanticColors.bodyBackground,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.xl),
+            ),
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: AppInsets.editor,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Ô tiêu đề không khung: tắt `filled` và cả 3 loại border vì
+                  // `inputDecorationTheme` mặc định dùng hộp nền xám bo góc.
+                  TextField(
+                    controller: _titleController,
+                    autofocus: !_isEditing,
                     autocorrect: false,
                     enableSuggestions: false,
-                    keyboardType: TextInputType.multiline,
-                    expands: true,
-                    maxLines: null,
-                    textAlignVertical: TextAlignVertical.top,
-                    style: context.textTheme.bodyLarge?.copyWith(height: 1.5),
+                    textInputAction: TextInputAction.next,
+                    onSubmitted: (_) => _contentFocusNode.requestFocus(),
+                    style: context.textTheme.headlineSmall,
                     decoration: const InputDecoration(
-                      hintText: 'Nội dung ghi chú',
+                      hintText: 'Tiêu đề',
+                      filled: false,
+                      contentPadding: EdgeInsets.symmetric(
+                        vertical: AppSpacing.md,
+                      ),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
                     ),
                   ),
-                ),
-              ],
+                  if (_selectedTags.isNotEmpty)
+                    NoteTagBookmarks(tags: _selectedTags),
+                  const Divider(height: 1),
+                  const SizedBox(height: AppSpacing.md),
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      _contentController,
+                      widget.settingsViewModel,
+                    ]),
+                    builder: (context, child) {
+                      final charCount =
+                          _contentController.text.characters.length;
+                      final showCount =
+                          widget.settingsViewModel.settings.showCharacterCount;
+                      return Text(
+                        showCount
+                            ? '${_displayTime.toFullDateTimeString()}  |  $charCount ký tự'
+                            : _displayTime.toFullDateTimeString(),
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: context.semanticColors.textMuted,
+                        ),
+                      );
+                    },
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _contentController,
+                      focusNode: _contentFocusNode,
+                      autofocus:
+                          _isEditing &&
+                          widget.settingsViewModel.settings.autoFocusOnEdit,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      keyboardType: TextInputType.multiline,
+                      expands: true,
+                      maxLines: null,
+                      textAlignVertical: TextAlignVertical.top,
+                      style: context.textTheme.bodyLarge?.copyWith(height: 1.5),
+                      decoration: const InputDecoration(
+                        hintText: 'Nội dung ghi chú',
+                        filled: false,
+                        contentPadding: EdgeInsets.symmetric(
+                          vertical: AppSpacing.md,
+                        ),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: AppInsets.page,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.more_vert_outlined),
-                  onPressed: _showMoreOptionsSheet,
-                ),
-              ],
+        bottomNavigationBar: ColoredBox(
+          color: context.semanticColors.bodyBackground,
+          child: SafeArea(
+            child: Padding(
+              padding: AppInsets.page,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.more_vert_outlined),
+                    onPressed: _showMoreOptionsSheet,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

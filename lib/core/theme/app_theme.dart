@@ -14,6 +14,8 @@ import 'app_tokens.dart';
 /// để object không bị thay đổi ngầm lúc chạy.
 @immutable
 class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
+  final Color bodyBackground;
+  final Color chromeSurface;
   final Color border;
   final Color subtleSurface;
   final Color textSecondary;
@@ -25,6 +27,8 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   final Color onAction;
 
   const AppSemanticColors({
+    required this.bodyBackground,
+    required this.chromeSurface,
     required this.border,
     required this.subtleSurface,
     required this.textSecondary,
@@ -37,6 +41,8 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   });
 
   static const AppSemanticColors light = AppSemanticColors(
+    bodyBackground: AppColors.background,
+    chromeSurface: AppColors.chromeSurface,
     border: AppColors.border,
     subtleSurface: AppColors.surfaceSubtle,
     textSecondary: AppColors.textSecondary,
@@ -52,6 +58,8 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   /// được truyền vào (toán tử `??` giữ nguyên giá trị cũ nếu tham số là `null`).
   @override
   AppSemanticColors copyWith({
+    Color? bodyBackground,
+    Color? chromeSurface,
     Color? border,
     Color? subtleSurface,
     Color? textSecondary,
@@ -63,6 +71,8 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     Color? onAction,
   }) {
     return AppSemanticColors(
+      bodyBackground: bodyBackground ?? this.bodyBackground,
+      chromeSurface: chromeSurface ?? this.chromeSurface,
       border: border ?? this.border,
       subtleSurface: subtleSurface ?? this.subtleSurface,
       textSecondary: textSecondary ?? this.textSecondary,
@@ -82,6 +92,8 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   AppSemanticColors lerp(ThemeExtension<AppSemanticColors>? other, double t) {
     if (other is! AppSemanticColors) return this;
     return AppSemanticColors(
+      bodyBackground: Color.lerp(bodyBackground, other.bodyBackground, t)!,
+      chromeSurface: Color.lerp(chromeSurface, other.chromeSurface, t)!,
       border: Color.lerp(border, other.border, t)!,
       subtleSurface: Color.lerp(subtleSurface, other.subtleSurface, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
@@ -164,22 +176,23 @@ abstract final class AppTheme {
       ),
     );
 
-    // Các `*Theme` bên dưới (appBarTheme, cardTheme, dialogTheme, ...) hoạt động
-    // như cấu hình mặc định toàn cục: khi màn hình dùng `Card()`, `AppBar()`,
-    // `AlertDialog()`, `Divider()`, Flutter tự kế thừa style ở đây trừ khi widget
-    // đó truyền giá trị riêng để ghi đè.
+    // Các `*Theme` bên dưới hoạt động như cấu hình mặc định toàn cục: khi màn
+    // hình dùng `Card()`, `AppBar()`, `AlertDialog()`, `Divider()`, Flutter tự
+    // kế thừa style ở đây trừ khi widget đó truyền giá trị riêng để ghi đè.
     return ThemeData(
       useMaterial3: true,
       fontFamily: AppTypography.fontFamily,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.background,
+      // Đặt nền Scaffold trùng `chromeSurface` (cùng màu AppBar) để 2 góc ngoài
+      // phía trên của phần body bo cong tự lộ đúng màu nền AppBar.
+      scaffoldBackgroundColor: AppColors.chromeSurface,
       textTheme: textTheme,
       extensions: const [AppSemanticColors.light],
 
-      // `surfaceTintColor: Colors.transparent` và `scrolledUnderElevation: 0`
-      // tắt lớp phủ màu tự động của Material 3 khi cuộn nội dung phía dưới.
+      // AppBar và Drawer dùng chung nền `chromeSurface`; tắt surfaceTintColor
+      // và scrolledUnderElevation để Material 3 không tự phủ màu khi cuộn.
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.chromeSurface,
         foregroundColor: AppColors.textPrimary,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -191,9 +204,9 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w600,
           color: AppColors.textPrimary,
         ),
-        shape: Border(bottom: BorderSide(color: AppColors.border)),
       ),
 
+      // Card trắng không viền, tách khối bằng độ tương phản với nền body xám nhạt.
       cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
@@ -201,15 +214,19 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: const BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
       ),
 
       drawerTheme: const DrawerThemeData(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.chromeSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.horizontal(
+            right: Radius.circular(AppRadius.lg),
+          ),
+        ),
       ),
 
       dialogTheme: DialogThemeData(
@@ -217,8 +234,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: const BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
       ),
 
@@ -226,10 +242,10 @@ abstract final class AppTheme {
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        dragHandleColor: AppColors.border,
+        dragHandleColor: AppColors.textMuted,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadius.md),
+            top: Radius.circular(AppRadius.lg),
           ),
         ),
       ),
@@ -237,11 +253,9 @@ abstract final class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: accentColor,
         foregroundColor: onAccent,
-        elevation: 1,
-        highlightElevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
+        elevation: 2,
+        highlightElevation: 3,
+        shape: const CircleBorder(),
       ),
 
       dividerTheme: const DividerThemeData(
@@ -266,27 +280,24 @@ abstract final class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return onAccent;
-          return AppColors.textMuted;
+          return AppColors.surface;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return accentColor;
           return AppColors.surfaceSubtle;
         }),
-        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return Colors.transparent;
-          return AppColors.border;
-        }),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
 
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return accentColor;
-          return Colors.transparent;
+          return AppColors.surfaceSubtle;
         }),
         checkColor: WidgetStatePropertyAll(onAccent),
-        side: const BorderSide(color: AppColors.textMuted, width: 1.5),
+        side: BorderSide.none,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.xs),
+          borderRadius: BorderRadius.circular(AppRadius.xs),
         ),
       ),
 
@@ -295,8 +306,12 @@ abstract final class AppTheme {
           elevation: 0,
           backgroundColor: accentColor,
           foregroundColor: onAccent,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xxl,
+            vertical: AppSpacing.lg,
+          ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           textStyle: const TextStyle(
             fontFamily: AppTypography.fontFamily,
@@ -310,7 +325,7 @@ abstract final class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: accentColor,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           textStyle: const TextStyle(
             fontFamily: AppTypography.fontFamily,
@@ -320,27 +335,49 @@ abstract final class AppTheme {
         ),
       ),
 
-      inputDecorationTheme: const InputDecorationTheme(
-        hintStyle: TextStyle(color: AppColors.textMuted),
-        focusedBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: AppColors.textPrimary, width: 1.5),
+      // Ô nhập liệu mặc định dạng hộp nền xám nhạt bo góc (dùng trong dialog).
+      // Các ô không viền như Editor/Search sẽ đặt `filled: false` + `InputBorder.none`.
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.background,
+        hintStyle: const TextStyle(color: AppColors.textMuted),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.lg,
         ),
-        enabledBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: AppColors.border),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: accentColor, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: const BorderSide(color: AppColors.danger),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
         ),
       ),
 
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.textPrimary,
-        contentTextStyle: const TextStyle(
+        backgroundColor: accentColor,
+        contentTextStyle: TextStyle(
           fontFamily: AppTypography.fontFamily,
           fontSize: AppTypography.bodySmall,
-          color: AppColors.onDark,
+          color: onAccent,
         ),
-        actionTextColor: AppColors.onDark,
+        actionTextColor: onAccent,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
       ),
     );
