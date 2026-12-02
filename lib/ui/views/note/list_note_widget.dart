@@ -102,6 +102,7 @@ class ListNoteWidget extends StatelessWidget {
                               'Đã chuyển ghi chú vào lưu trữ',
                             ),
                             duration: const Duration(seconds: 3),
+                            persist: false,
                             action: SnackBarAction(
                               label: 'Hoàn tác',
                               onPressed: () {
@@ -138,6 +139,7 @@ class ListNoteWidget extends StatelessWidget {
                                 'Đã chuyển ghi chú vào thùng rác',
                               ),
                               duration: const Duration(seconds: 3),
+                              persist: false,
                               action: SnackBarAction(
                                 label: 'Hoàn tác',
                                 onPressed: () {

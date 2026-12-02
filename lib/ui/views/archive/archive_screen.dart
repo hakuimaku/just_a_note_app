@@ -59,6 +59,7 @@ class ArchiveScreen extends StatelessWidget {
                           SnackBar(
                             content: const Text('Đã bỏ lưu trữ ghi chú'),
                             duration: const Duration(seconds: 3),
+                            persist: false,
                             action: SnackBarAction(
                               label: 'Hoàn tác',
                               onPressed: () {
@@ -93,6 +94,7 @@ class ArchiveScreen extends StatelessWidget {
                                 'Đã chuyển ghi chú vào thùng rác',
                               ),
                               duration: const Duration(seconds: 3),
+                              persist: false,
                               action: SnackBarAction(
                                 label: 'Hoàn tác',
                                 onPressed: () {

@@ -249,6 +249,7 @@ class SettingsScreen extends StatelessWidget {
                                   'Đã đặt lại toàn bộ dữ liệu ứng dụng!',
                                 ),
                                 duration: const Duration(seconds: 4),
+                                persist: false,
                                 action: SnackBarAction(
                                   label: 'Hoàn tác',
                                   onPressed: () async {
