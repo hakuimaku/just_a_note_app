@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/add_tag_dialog.dart';
-
-import '../../../core/theme.dart';
 
 class NoteTagSheet extends StatefulWidget {
   const NoteTagSheet({
@@ -51,10 +50,12 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
             controller: _searchController,
             autocorrect: false,
             enableSuggestions: false,
+            style: context.textTheme.bodyLarge,
             decoration: InputDecoration(
-              hintText: "Tìm nhãn (${_selectedTags.length}/$_maxTags)...",
-              hintStyle: const TextStyle(color: Theme.hintColor),
+              hintText: 'Tìm nhãn (${_selectedTags.length}/$_maxTags)...',
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
               suffixIcon: ListenableBuilder(
                 listenable: _searchController,
                 builder: (context, _) {
@@ -62,7 +63,7 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
                     return const SizedBox.shrink();
                   }
                   return IconButton(
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: const Icon(Icons.close, size: AppIconSize.md),
                     onPressed: () => _searchController.clear(),
                   );
                 },
@@ -71,16 +72,13 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
           ),
           actions: [
             IconButton(
-              onPressed: () {
-                return Navigator.pop(context, _selectedTags);
-              },
-              icon: Icon(Icons.check),
+              onPressed: () => Navigator.pop(context, _selectedTags),
+              icon: const Icon(Icons.check),
             ),
           ],
         ),
         floatingActionButton: FloatingActionButton(
           onPressed: () async {
-            // Mở hộp thoại thêm nhãn mới
             final result = await AddTagDialog.show(
               context,
               existingNames: widget.tagViewModel.tags
@@ -91,8 +89,7 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
 
             await widget.tagViewModel.addTag(result.name, color: result.color);
           },
-          backgroundColor: Theme.primaryColor,
-          child: Icon(Icons.add, color: Theme.backgroundColor),
+          child: const Icon(Icons.add),
         ),
         body: ListenableBuilder(
           listenable: Listenable.merge([
@@ -102,10 +99,16 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
           builder: (context, child) {
             final tags = widget.tagViewModel.tags;
             if (tags.isEmpty) {
-              return const Center(child: Text("Chưa có nhãn nào"));
+              return Center(
+                child: Text(
+                  'Chưa có nhãn nào',
+                  style: context.textTheme.bodyMedium?.copyWith(
+                    color: context.semanticColors.textSecondary,
+                  ),
+                ),
+              );
             }
 
-            // Search tag
             final query = _searchController.text.trim().toLowerCase();
             final filteredTags = query.isEmpty
                 ? tags
@@ -114,11 +117,18 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
                       .toList();
 
             if (filteredTags.isEmpty) {
-              return const Center(child: Text("Không tìm thấy nhãn phù hợp"));
+              return Center(
+                child: Text(
+                  'Không tìm thấy nhãn phù hợp',
+                  style: context.textTheme.bodyMedium?.copyWith(
+                    color: context.semanticColors.textSecondary,
+                  ),
+                ),
+              );
             }
 
             return ListView.builder(
-              padding: Theme.listPadding,
+              padding: AppInsets.listWithFab,
               itemCount: filteredTags.length,
               itemBuilder: (context, index) {
                 final tag = filteredTags[index];

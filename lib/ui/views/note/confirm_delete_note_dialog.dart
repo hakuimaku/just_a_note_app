@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart' hide Theme;
-
-import '../../../core/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 
 class ConfirmDelete {
   static Future<bool?> show(
@@ -12,21 +11,17 @@ class ConfirmDelete {
       context: context,
       barrierDismissible: true,
       builder: (BuildContext dialogContext) {
+        final semantic = dialogContext.semanticColors;
+
         return AlertDialog(
-          backgroundColor: Theme.backgroundColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Theme.cardRadius),
-          ),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.warning, color: Theme.dangerColor),
-              SizedBox(width: 8),
+              Icon(Icons.warning_amber_rounded, color: semantic.danger),
+              const SizedBox(width: AppSpacing.md),
               Text(
-                "Xác nhận xóa",
-                style: TextStyle(
-                  fontSize: Theme.fontSize,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.foregroundColor,
+                'Xác nhận xóa',
+                style: dialogContext.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -36,37 +31,25 @@ class ConfirmDelete {
                 (title.trim().isNotEmpty
                     ? 'Bạn có chắc chắn muốn xóa ghi chú "$title" không?'
                     : 'Bạn có chắc chắn muốn xóa ghi chú này không?'),
-            style: const TextStyle(
-              fontSize: Theme.fontSizeSmall,
-              color: Theme.secondaryTextColor,
+            style: dialogContext.textTheme.bodyMedium?.copyWith(
+              color: semantic.textSecondary,
             ),
           ),
           actions: [
-            // Nút hủy
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text(
-                'Hủy',
-                style: TextStyle(
-                  fontSize: Theme.fontSizeSmall,
-                  color: Theme.hintColor,
-                ),
+              style: TextButton.styleFrom(
+                foregroundColor: semantic.textSecondary,
               ),
+              child: const Text('Hủy'),
             ),
-            // Nút xóa có đổ bóng
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.dangerColor,
-                foregroundColor: Theme.backgroundColor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                backgroundColor: semantic.danger,
+                foregroundColor: semantic.onAction,
               ),
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text(
-                'Xóa',
-                style: TextStyle(fontSize: Theme.fontSizeSmall),
-              ),
+              child: const Text('Xóa'),
             ),
           ],
         );

@@ -1,8 +1,6 @@
-// Hiện tag của note
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/tag.dart';
-
-import '../../../core/theme.dart';
 
 class NoteTagChip extends StatelessWidget {
   final Tag tag;
@@ -11,25 +9,31 @@ class NoteTagChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: AppInsets.chip,
+      decoration: BoxDecoration(
+        color: semantic.subtleSurface,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: semantic.border),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 14,
-            height: 14,
+            width: 8,
+            height: 8,
             decoration: BoxDecoration(color: tag.color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.sm),
           Flexible(
             child: Text(
               tag.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: Theme.fontSizeCaption,
-                color: Theme.foregroundColor,
+              style: context.textTheme.bodySmall?.copyWith(
+                color: context.colorScheme.onSurface,
               ),
             ),
           ),
