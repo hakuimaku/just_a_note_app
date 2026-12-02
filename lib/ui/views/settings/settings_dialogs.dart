@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/app_settings.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
-
-import '../../../core/theme.dart';
 
 class SettingsDialogs {
   // Hàm dùng chung hiển thị hộp thoại chọn 1 giá trị
@@ -15,19 +14,13 @@ class SettingsDialogs {
     return showDialog<T>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: Theme.backgroundColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Theme.cardRadius),
-        ),
         title: Text(
           title,
-          style: const TextStyle(
-            fontSize: Theme.fontSize,
-            fontWeight: FontWeight.bold,
-            color: Theme.foregroundColor,
+          style: dialogContext.textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w600,
           ),
         ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: options.map((opt) {
@@ -37,12 +30,11 @@ class SettingsDialogs {
                 isSelected
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
-                color: isSelected ? Theme.primaryColor : Theme.hintColor,
+                color: isSelected
+                    ? dialogContext.colorScheme.primary
+                    : dialogContext.semanticColors.textMuted,
               ),
-              title: Text(
-                opt.label,
-                style: const TextStyle(fontSize: Theme.fontSizeSmall),
-              ),
+              title: Text(opt.label, style: dialogContext.textTheme.bodyMedium),
               onTap: () => Navigator.pop(dialogContext, opt.value),
             );
           }).toList(),
@@ -51,7 +43,6 @@ class SettingsDialogs {
     );
   }
 
-  // Hộp thoại chọn Thứ tự sắp xếp ghi chú
   static Future<void> showSortOrderDialog(
     BuildContext context,
     SettingsViewModel settingsViewModel,
@@ -69,7 +60,6 @@ class SettingsDialogs {
     }
   }
 
-  // Hộp thoại chọn Số dòng xem trước nội dung trên thẻ NoteCard
   static Future<void> showPreviewLinesDialog(
     BuildContext context,
     SettingsViewModel settingsViewModel,

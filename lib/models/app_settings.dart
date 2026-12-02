@@ -1,3 +1,5 @@
+import 'package:just_a_note_app/core/theme/theme.dart';
+
 // Các kiểu sắp xếp danh sách ghi chú
 enum NoteSortOrder {
   updatedDesc('Thời gian chỉnh sửa mới nhất'),
@@ -16,6 +18,7 @@ enum NoteSortOrder {
 }
 
 class AppSettings {
+  final AppAccentColor accentColor;
   final NoteSortOrder sortOrder;
   final int
   maxPreviewLines; // Số dòng xem trước trên NoteCard (Note, Archive, Trash)
@@ -27,6 +30,7 @@ class AppSettings {
   moveCheckedToBottom; // Chuyển công việc đã hoàn thành xuống cuối (Todo)
 
   const AppSettings({
+    this.accentColor = AppAccentColor.inkBlack,
     this.sortOrder = NoteSortOrder.updatedDesc,
     this.maxPreviewLines = 3,
     this.confirmBeforeDelete = true,
@@ -38,6 +42,7 @@ class AppSettings {
   // Chuyển cấu hình thành Map<String, String> (Key - Value) để lưu vào bảng settings
   Map<String, String> toMap() {
     return {
+      'accentColor': accentColor.name,
       'sortOrder': sortOrder.name,
       'maxPreviewLines': maxPreviewLines.toString(),
       'confirmBeforeDelete': confirmBeforeDelete.toString(),
@@ -50,6 +55,7 @@ class AppSettings {
   // Đọc Map<String, String> (Key - Value) từ SQLite chuyển ngược lại thành AppSettings
   factory AppSettings.fromMap(Map<String, String> map) {
     return AppSettings(
+      accentColor: AppAccentColor.fromName(map['accentColor']),
       sortOrder: NoteSortOrder.fromName(map['sortOrder']),
       maxPreviewLines: int.tryParse(map['maxPreviewLines'] ?? '') ?? 3,
       confirmBeforeDelete: (map['confirmBeforeDelete'] ?? 'true') == 'true',
@@ -60,6 +66,7 @@ class AppSettings {
   }
 
   AppSettings copyWith({
+    AppAccentColor? accentColor,
     NoteSortOrder? sortOrder,
     int? maxPreviewLines,
     bool? confirmBeforeDelete,
@@ -68,6 +75,7 @@ class AppSettings {
     bool? moveCheckedToBottom,
   }) {
     return AppSettings(
+      accentColor: accentColor ?? this.accentColor,
       sortOrder: sortOrder ?? this.sortOrder,
       maxPreviewLines: maxPreviewLines ?? this.maxPreviewLines,
       confirmBeforeDelete: confirmBeforeDelete ?? this.confirmBeforeDelete,

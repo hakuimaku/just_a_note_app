@@ -1,12 +1,11 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:just_a_note_app/core/date_time_ext.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
 import 'package:just_a_note_app/ui/views/note/note_card.dart';
-
-import '../../../core/date_time_ext.dart';
-import '../../../core/theme.dart';
 
 class TrashScreen extends StatefulWidget {
   final NoteViewModel viewModel;
@@ -33,6 +32,7 @@ class _TrashScreenState extends State<TrashScreen> {
   @override
   Widget build(BuildContext context) {
     final viewModel = widget.viewModel;
+    final semantic = context.semanticColors;
 
     return ListenableBuilder(
       listenable: Listenable.merge([viewModel, widget.settingsViewModel]),
@@ -48,26 +48,35 @@ class _TrashScreenState extends State<TrashScreen> {
             // Thanh thông báo nhắc tự động xóa sau 30 ngày + nút Dọn sạch
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              color: Theme.borderColor.withValues(alpha: 0.4),
+              margin: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.md,
+                AppSpacing.xl,
+                0,
+              ),
+              padding: AppInsets.banner,
+              decoration: BoxDecoration(
+                color: semantic.subtleSurface,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+              ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.info_outline,
-                    size: 18,
-                    color: Theme.secondaryTextColor,
+                    size: AppIconSize.sm,
+                    color: semantic.textSecondary,
                   ),
-                  const SizedBox(width: 8),
-                  const Expanded(
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
                     child: Text(
                       'Ghi chú trong thùng rác sẽ tự động xóa vĩnh viễn sau 30 ngày.',
-                      style: TextStyle(
-                        fontSize: Theme.fontSizeCaption,
-                        color: Theme.secondaryTextColor,
-                      ),
+                      style: context.textTheme.bodySmall,
                     ),
                   ),
                   TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: semantic.danger,
+                    ),
                     onPressed: () async {
                       final messenger = ScaffoldMessenger.of(context);
                       final shouldEmpty = await ConfirmDelete.show(
@@ -87,25 +96,22 @@ class _TrashScreenState extends State<TrashScreen> {
                           );
                       }
                     },
-                    child: const Text(
+                    child: Text(
                       'Dọn sạch',
-                      style: TextStyle(
-                        fontSize: Theme.fontSizeCaption,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.dangerColor,
+                      style: context.textTheme.labelSmall?.copyWith(
+                        color: semantic.danger,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            // Danh sách các ghi chú trong thùng rác
             Expanded(
               child: ListView.separated(
-                padding: Theme.defaultPadding,
+                padding: AppInsets.page,
                 itemCount: trashNotes.length,
                 separatorBuilder: (context, index) =>
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.lg),
                 itemBuilder: (context, index) {
                   final note = trashNotes[index];
                   final deletedAt = note.deletedAt ?? DateTime.now();
@@ -118,13 +124,10 @@ class _TrashScreenState extends State<TrashScreen> {
                     key: ValueKey(note.id),
                     endActionPane: ActionPane(
                       motion: const DrawerMotion(),
-                      // 2 nút: Khôi phục và Xóa vĩnh viễn
                       extentRatio: 0.5,
                       children: [
-                        // 1. Nút Khôi phục
                         CustomSlidableAction(
                           onPressed: (context) async {
-                            // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu
                             final messenger = ScaffoldMessenger.of(context);
                             final destination = note.archivedAt != null
                                 ? ' về Lưu trữ'
@@ -142,16 +145,16 @@ class _TrashScreenState extends State<TrashScreen> {
                                 ),
                               );
                           },
-                          backgroundColor: Colors.green,
-                          foregroundColor: Colors.white,
-                          child: const Icon(Icons.restore_rounded, size: 32),
+                          backgroundColor: semantic.actionRestore,
+                          foregroundColor: semantic.onAction,
+                          child: const Icon(
+                            Icons.restore_rounded,
+                            size: AppIconSize.swipeAction,
+                          ),
                         ),
-                        // 2. Nút Xóa vĩnh viễn
                         CustomSlidableAction(
                           onPressed: (context) async {
-                            // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu
                             final messenger = ScaffoldMessenger.of(context);
-                            // 2. Mở hộp thoại xác nhận
                             final shouldDelete = await ConfirmDelete.show(
                               context,
                               message: note.title.trim().isNotEmpty
@@ -171,21 +174,22 @@ class _TrashScreenState extends State<TrashScreen> {
                                 );
                             }
                           },
-                          backgroundColor: Colors.red,
-                          foregroundColor: Colors.white,
+                          backgroundColor: semantic.danger,
+                          foregroundColor: semantic.onAction,
                           borderRadius: const BorderRadius.horizontal(
-                            right: Radius.circular(12),
+                            right: Radius.circular(AppRadius.lg),
                           ),
                           child: const Icon(
                             Icons.delete_forever_rounded,
-                            size: 32,
+                            size: AppIconSize.swipeAction,
                           ),
                         ),
                       ],
                     ),
                     child: NoteCard(
                       note: note,
-                      maxLines: widget.settingsViewModel.settings.maxPreviewLines,
+                      maxLines:
+                          widget.settingsViewModel.settings.maxPreviewLines,
                       timeText:
                           'Đã xóa: ${deletedAt.toRelativeString()}  •  $remainingText',
                       onTap: () {
@@ -212,31 +216,34 @@ class _TrashScreenState extends State<TrashScreen> {
   }
 }
 
-// ----- MÀN HÌNH KHI THÙNG RÁC TRỐNG -----
 class _EmptyTrashView extends StatelessWidget {
   const _EmptyTrashView();
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    final semantic = context.semanticColors;
+
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.delete_outline_rounded, size: 64, color: Theme.hintColor),
-          SizedBox(height: 12),
+          Icon(
+            Icons.delete_outline_rounded,
+            size: AppIconSize.emptyState,
+            color: semantic.textMuted,
+          ),
+          const SizedBox(height: AppSpacing.lg),
           Text(
             'Thùng rác trống',
-            style: TextStyle(
-              fontSize: Theme.fontSize,
-              color: Theme.secondaryTextColor,
+            style: context.textTheme.bodyLarge?.copyWith(
+              color: semantic.textSecondary,
             ),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.xs),
           Text(
             'Ghi chú đã xóa sẽ lưu tại đây tối đa 30 ngày',
-            style: TextStyle(
-              fontSize: Theme.fontSizeSmall,
-              color: Theme.hintColor,
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: semantic.textMuted,
             ),
           ),
         ],

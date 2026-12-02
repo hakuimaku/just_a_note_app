@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/repositories/tag_repository.dart';
 
 import '../../models/tag.dart';
@@ -28,7 +29,10 @@ class TagViewModel extends ChangeNotifier {
   }
 
   // Logic thêm 1 nhãn mới
-  Future<void> addTag(String name, {Color color = Colors.blue}) async {
+  Future<void> addTag(
+    String name, {
+    Color color = AppColors.defaultTagColor,
+  }) async {
     if (name.trim().isEmpty) return;
 
     final newTag = Tag(name: name.trim(), color: color);

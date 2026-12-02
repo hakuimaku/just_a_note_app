@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart' hide Theme;
+import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/app_screen.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/repositories/database_helper.dart';
@@ -8,16 +9,14 @@ import 'package:just_a_note_app/repositories/tag_repository.dart';
 import 'package:just_a_note_app/ui/app_drawer.dart';
 import 'package:just_a_note_app/ui/viewModels/navigation_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/about/about_screen.dart';
 import 'package:just_a_note_app/ui/views/archive/archive_screen.dart';
 import 'package:just_a_note_app/ui/views/note/add_button.dart';
 import 'package:just_a_note_app/ui/views/note/note_screen.dart';
-import 'package:just_a_note_app/ui/views/trash/trash_screen.dart';
 import 'package:just_a_note_app/ui/views/settings/settings_screen.dart';
-import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
-
-import '../core/theme.dart';
+import 'package:just_a_note_app/ui/views/trash/trash_screen.dart';
 
 class App extends StatefulWidget {
   const App({super.key});
@@ -33,6 +32,17 @@ class _AppState extends State<App> {
   late final NoteViewModel _noteViewModel;
   late final TagViewModel _tagViewModel;
   late final SettingsViewModel _settingsViewModel;
+
+  AppAccentColor? _cachedAccentColor;
+  ThemeData? _cachedTheme;
+
+  ThemeData _themeFor(AppAccentColor accentColor) {
+    if (_cachedAccentColor != accentColor || _cachedTheme == null) {
+      _cachedAccentColor = accentColor;
+      _cachedTheme = AppTheme.light(accentColor: accentColor.color);
+    }
+    return _cachedTheme!;
+  }
 
   @override
   void initState() {
@@ -145,40 +155,63 @@ class _AppState extends State<App> {
     }
   }
 
-  // Xây dựng giao diện chính của ứng dụng
   @override
   Widget build(BuildContext context) {
-    // AnimatedBuilder lắng nghe NavigationViewModel để chuyển màn hình
-    return AnimatedBuilder(
-      animation: Listenable.merge([_navigationViewModel, _tagViewModel]),
+    return ListenableBuilder(
+      listenable: _settingsViewModel,
       builder: (context, child) {
-        final currentScreen = _navigationViewModel.currentScreen;
-        final rawSelectedTag = _navigationViewModel.selectedTag;
-        final selectedTag = rawSelectedTag == null
-            ? null
-            : _tagViewModel.tags
-                  .where((t) => t.id == rawSelectedTag.id)
-                  .firstOrNull;
-
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              _getScreenTitle(currentScreen, selectedTag: selectedTag),
-            ),
-            backgroundColor: Theme.primaryColor,
-            foregroundColor: Theme.backgroundColor,
-          ),
-          drawer: AppDrawer(
-            currentScreen: currentScreen,
-            onNavigate: _navigationViewModel.navigateTo,
-            tagViewModel: _tagViewModel,
-            selectedTag: selectedTag,
-            onSelectTag: _navigationViewModel.selectTag,
-          ),
-          body: _buildScreen(currentScreen, selectedTag: selectedTag),
-          floatingActionButton: _buildFloatingActionButton(currentScreen),
+        return MaterialApp(
+          title: 'Just a Note App',
+          theme: _themeFor(_settingsViewModel.settings.accentColor),
+          home: child,
+          debugShowCheckedModeBanner: false,
         );
       },
+      // Đặt Scaffold trong child của ListenableBuilder để context nằm dưới MaterialApp
+      // và không rebuild toàn bộ Scaffold khi chỉ đổi ThemeData.
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_navigationViewModel, _tagViewModel]),
+        builder: (context, _) {
+          final currentScreen = _navigationViewModel.currentScreen;
+          final rawSelectedTag = _navigationViewModel.selectedTag;
+          final selectedTag = rawSelectedTag == null
+              ? null
+              : _tagViewModel.tags
+                    .where((t) => t.id == rawSelectedTag.id)
+                    .firstOrNull;
+
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(
+                _getScreenTitle(currentScreen, selectedTag: selectedTag),
+              ),
+            ),
+            drawer: AppDrawer(
+              currentScreen: currentScreen,
+              onNavigate: _navigationViewModel.navigateTo,
+              tagViewModel: _tagViewModel,
+              selectedTag: selectedTag,
+              onSelectTag: _navigationViewModel.selectTag,
+            ),
+            // Bọc body trong Container bo 2 góc trên + clipBehavior.antiAlias:
+            // Scaffold phía sau mang màu AppBar nên 2 góc ngoài lộ đúng màu AppBar.
+            body: Container(
+              width: double.infinity,
+              height: double.infinity,
+              padding: const EdgeInsets.only(top: AppSpacing.md),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: context.semanticColors.bodyBackground,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.xl),
+                ),
+              ),
+              child: _buildScreen(currentScreen, selectedTag: selectedTag),
+            ),
+            floatingActionButton: _buildFloatingActionButton(currentScreen),
+          );
+        },
+      ),
     );
   }
 }

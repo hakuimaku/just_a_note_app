@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/app_settings.dart';
 import 'package:just_a_note_app/repositories/settings_repository.dart';
 
@@ -37,6 +38,11 @@ class SettingsViewModel extends ChangeNotifier {
       _settings = previousSettings;
       notifyListeners();
     }
+  }
+
+  Future<void> setAccentColor(AppAccentColor accentColor) async {
+    if (_settings.accentColor == accentColor) return;
+    await _updateSettings(_settings.copyWith(accentColor: accentColor));
   }
 
   // 1. Đổi thứ tự sắp xếp ghi chú (Note & Archive)
