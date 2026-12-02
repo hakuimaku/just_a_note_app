@@ -282,33 +282,56 @@ class SettingsScreen extends StatelessWidget {
                           await tagViewModel.loadTags();
                         }
 
-                        await settingsViewModel.resetAllAppData(
-                          onReloadData: reloadAll,
-                        );
-                        if (!messenger.mounted) return;
-                        messenger.clearSnackBars();
-                        final controller = messenger.showSnackBar(
-                          SnackBar(
-                            content: const Text(
-                              'Đã đặt lại toàn bộ dữ liệu ứng dụng!',
-                            ),
-                            duration: const Duration(seconds: 4),
-                            action: SnackBarAction(
-                              label: 'Hoàn tác',
-                              onPressed: () {
-                                settingsViewModel.undoResetAppData(
-                                  onReloadData: reloadAll,
-                                );
-                              },
-                            ),
-                          ),
-                        );
-                        // Giải phóng bản backup trên RAM khi SnackBar đóng (trừ trường hợp đóng do bấm Hoàn tác)
-                        controller.closed.then((reason) {
-                          if (reason != SnackBarClosedReason.action) {
-                            settingsViewModel.clearBackup();
-                          }
-                        });
+                        try {
+                          final snapshot = await settingsViewModel
+                              .resetAllAppData(onReloadData: reloadAll);
+                          if (snapshot == null || !messenger.mounted) return;
+                          messenger
+                            ..clearSnackBars()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: const Text(
+                                  'Đã đặt lại toàn bộ dữ liệu ứng dụng!',
+                                ),
+                                duration: const Duration(seconds: 4),
+                                action: SnackBarAction(
+                                  label: 'Hoàn tác',
+                                  onPressed: () async {
+                                    try {
+                                      await settingsViewModel.undoResetAppData(
+                                        snapshot,
+                                        onReloadData: reloadAll,
+                                      );
+                                    } catch (_) {
+                                      if (!messenger.mounted) return;
+                                      messenger
+                                        ..clearSnackBars()
+                                        ..showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              'Không thể hoàn tác dữ liệu. Vui lòng thử lại.',
+                                            ),
+                                            duration: Duration(seconds: 3),
+                                          ),
+                                        );
+                                    }
+                                  },
+                                ),
+                              ),
+                            );
+                        } catch (_) {
+                          if (!messenger.mounted) return;
+                          messenger
+                            ..clearSnackBars()
+                            ..showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Không thể đặt lại dữ liệu. Vui lòng thử lại.',
+                                ),
+                                duration: Duration(seconds: 3),
+                              ),
+                            );
+                        }
                       }
                     },
                   ),

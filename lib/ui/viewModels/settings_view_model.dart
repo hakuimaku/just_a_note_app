@@ -9,8 +9,7 @@ class SettingsViewModel extends ChangeNotifier {
 
   // Cờ đánh dấu người dùng đã thao tác đổi setting trước khi loadSettings() hoàn tất
   bool _hasUserModified = false;
-
-  AppDataSnapshot? _backupSnapshot;
+  bool _isResettingData = false;
 
   SettingsViewModel({SettingsRepository? repository})
     : _repository = repository ?? SettingsRepository() {
@@ -76,38 +75,43 @@ class SettingsViewModel extends ChangeNotifier {
     await _updateSettings(_settings.copyWith(moveCheckedToBottom: value));
   }
 
-  // 7. Đặt lại toàn bộ dữ liệu ứng dụng (chụp backup, xóa dữ liệu và seed mẫu trong cùng 1 transaction)
-  Future<void> resetAllAppData({Future<void> Function()? onReloadData}) async {
-    _hasUserModified = true;
-    _backupSnapshot = await _repository.resetAndCreateBackup(_settings);
-    _settings = const AppSettings();
-    notifyListeners();
-    if (onReloadData != null) {
-      await onReloadData();
-    }
-  }
-
-  // 8. Hoàn tác khi người dùng lỡ bấm Đặt lại toàn bộ dữ liệu
-  Future<void> undoResetAppData({Future<void> Function()? onReloadData}) async {
-    final snapshot = _backupSnapshot;
-    if (snapshot == null) return;
-
-    _hasUserModified = true;
+  // Trả snapshot về cho ngữ cảnh gọi (SnackBar) tự quản lý vòng đời, tránh xung đột khi reset liên tiếp
+  Future<AppDataSnapshot?> resetAllAppData({
+    Future<void> Function()? onReloadData,
+  }) async {
+    if (_isResettingData) return null;
+    _isResettingData = true;
     try {
-      await _repository.restoreBackup(snapshot);
-      _settings = snapshot.settings;
+      final snapshot = await _repository.resetAndCreateBackup(_settings);
+      _hasUserModified = true;
+      _settings = const AppSettings();
       notifyListeners();
-
       if (onReloadData != null) {
         await onReloadData();
       }
+      return snapshot;
     } finally {
-      clearBackup();
+      _isResettingData = false;
     }
   }
 
-  // Giải phóng bản sao lưu tạm trên RAM sau khi SnackBar Hoàn tác đóng lại
-  void clearBackup() {
-    _backupSnapshot = null;
+  Future<bool> undoResetAppData(
+    AppDataSnapshot snapshot, {
+    Future<void> Function()? onReloadData,
+  }) async {
+    if (_isResettingData) return false;
+    _isResettingData = true;
+    try {
+      await _repository.restoreBackup(snapshot);
+      _hasUserModified = true;
+      _settings = snapshot.settings;
+      notifyListeners();
+      if (onReloadData != null) {
+        await onReloadData();
+      }
+      return true;
+    } finally {
+      _isResettingData = false;
+    }
   }
 }
