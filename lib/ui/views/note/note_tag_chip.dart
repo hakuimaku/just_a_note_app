@@ -6,10 +6,10 @@ import 'package:just_a_note_app/models/tag.dart';
 /// - Hàng trên: tên các nhãn (mỗi tên mang màu của nhãn đó).
 /// - Hàng dưới: các hình chữ nhật bookmark đặc màu xếp sát nhau, không bị giãn
 ///   khoảng cách theo độ dài tên nhãn ở trên.
-class NoteTagBookmarks extends StatelessWidget {
+class NoteTagChip extends StatelessWidget {
   final List<Tag> tags;
 
-  const NoteTagBookmarks({super.key, required this.tags});
+  const NoteTagChip({super.key, required this.tags});
 
   @override
   Widget build(BuildContext context) {

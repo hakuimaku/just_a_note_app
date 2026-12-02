@@ -208,7 +208,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     ),
                   ),
                   if (_selectedTags.isNotEmpty)
-                    NoteTagBookmarks(tags: _selectedTags),
+                    NoteTagChip(tags: _selectedTags),
                   const Divider(height: 1),
                   const SizedBox(height: AppSpacing.md),
                   ListenableBuilder(

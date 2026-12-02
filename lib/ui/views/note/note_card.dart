@@ -73,7 +73,7 @@ class NoteCard extends StatelessWidget {
               ),
               if (tags.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.lg),
-                NoteTagBookmarks(tags: tags),
+                NoteTagChip(tags: tags),
               ],
             ],
           ),
