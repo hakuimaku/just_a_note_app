@@ -1,46 +1,34 @@
 import 'package:flutter/material.dart';
 
-class Theme {
-  static const String fontFamily = 'Roboto';
-  static const double fontSize = 16.0;
-  static const double fontSizeAppTitle = 24.0;
-  static const double fontSizeNoteTitle = 18.0;
-  static const double fontSizeSmall = 14.0;
-  static const double fontSizeCaption = 12.0;
+import 'theme/app_tokens.dart';
 
-  static const Color backgroundColor = Color(0xFFFFFFFF);
+/// Cầu nối tạm thời (compatibility bridge) giữ nguyên tên class `Theme` và các
+/// field cũ để 18 file UI hiện tại vẫn biên dịch bình thường trong lúc chưa
+/// chuyển sang dùng `AppTheme`.
+///
+/// Mọi hằng số ở đây đều trỏ thẳng sang `app_tokens.dart` (không khai báo lại
+/// giá trị màu/kích thước). Sau khi toàn bộ UI bỏ `hide Theme` và chuyển sang
+/// import `core/theme/theme.dart`, file này sẽ được xóa.
+abstract final class Theme {
+  static const String fontFamily = AppTypography.fontFamily;
+  static const double fontSize = AppTypography.body;
+  static const double fontSizeAppTitle = AppTypography.titleLarge;
+  static const double fontSizeNoteTitle = AppTypography.titleMedium;
+  static const double fontSizeSmall = AppTypography.bodySmall;
+  static const double fontSizeCaption = AppTypography.caption;
 
-  static const Color primaryColor = Color.fromARGB(255, 34, 126, 168);
-  static const Color foregroundColor = Color(0xFF000000);
-  static const Color dangerColor = Color(0xFFE53935);
-  static const Color hintColor = Color(
-    0xFF9E9E9E,
-  ); // Màu chữ dành cho text gợi ý cho phần editor
-  static const Color secondaryTextColor = Color(0xFF616161); // Chữ phụ
-  static const Color borderColor = Color(0xFFE0E0E0); // Viền thẻ
-  static const double cardRadius = 12.0; // Bo góc thẻ
+  static const Color backgroundColor = AppColors.surface;
+  static const Color primaryColor = AppColors.defaultAccent;
+  static const Color foregroundColor = AppColors.textPrimary;
+  static const Color dangerColor = AppColors.danger;
+  static const Color hintColor = AppColors.textMuted;
+  static const Color secondaryTextColor = AppColors.textSecondary;
+  static const Color borderColor = AppColors.border;
+  static const double cardRadius = AppRadius.md;
 
-  static const EdgeInsets defaultPadding = EdgeInsets.all(16.0);
-  static const EdgeInsets editorPadding = EdgeInsets.symmetric(
-    horizontal: 16.0,
-  ); // Padding cho phần editor
-  // List Lề dưới 88 để nút + không che note cuối
-  static const EdgeInsets listPadding = EdgeInsets.fromLTRB(
-    16.0,
-    16.0,
-    16.0,
-    88.0,
-  );
+  static const EdgeInsets defaultPadding = AppInsets.page;
+  static const EdgeInsets editorPadding = AppInsets.editor;
+  static const EdgeInsets listPadding = AppInsets.listWithFab;
 
-  // 8 Màu mặc định của tag
-  static const List<Color> tagColors = [
-    Color(0xFF1E88E5),
-    Color(0xFFE53935),
-    Color(0xFFFB8C00),
-    Color(0xFFFDD835),
-    Color(0xFF43A047),
-    Color(0xFF00897B),
-    Color(0xFF8E24AA),
-    Color(0xFF546E7A),
-  ];
+  static const List<Color> tagColors = AppColors.tagColors;
 }
