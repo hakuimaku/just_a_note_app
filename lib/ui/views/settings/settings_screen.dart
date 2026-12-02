@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
+import 'package:just_a_note_app/debug/debug_tools_section.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
@@ -298,6 +300,12 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              // Debug tools, xoá nó khi release bản chính thức
+              if (kDebugMode)
+                DebugToolsSection(
+                  noteViewModel: noteViewModel,
+                  tagViewModel: tagViewModel,
+                ),
               const SizedBox(height: AppSpacing.xxxl),
             ],
           ),
