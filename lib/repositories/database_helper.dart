@@ -8,13 +8,14 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _dbName = 'just_a_note.db';
-  static const int _dbVersion = 4;
+  static const int _dbVersion = 5;
 
   // Tên các bảng dùng chung cho các Repository
   static const String noteTable = 'notes';
   static const String tagTable = 'tags';
   static const String noteTagTable = 'note_tags';
   static const String settingsTable = 'settings';
+  static const String todoTable = 'todos';
 
   Future<Database>? _openingDatabase;
 
@@ -74,6 +75,20 @@ class DatabaseHelper {
 
     await seedSampleNotes(db);
     await _createSettingsTable(db);
+    await _createTodoTable(db);
+  }
+
+  Future<void> _createTodoTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $todoTable(
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        dueDate TEXT NOT NULL,
+        isDone INTEGER NOT NULL DEFAULT 0,
+        createdAt TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> _createSettingsTable(Database db) async {
@@ -94,6 +109,9 @@ class DatabaseHelper {
     }
     if (oldVersion < 4) {
       await _createSettingsTable(db);
+    }
+    if (oldVersion < 5) {
+      await _createTodoTable(db);
     }
   }
 

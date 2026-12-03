@@ -6,6 +6,7 @@ import 'package:just_a_note_app/repositories/database_helper.dart';
 import 'package:just_a_note_app/repositories/note_repository.dart';
 import 'package:just_a_note_app/repositories/settings_repository.dart';
 import 'package:just_a_note_app/repositories/tag_repository.dart';
+import 'package:just_a_note_app/repositories/todo_repository.dart';
 import 'package:just_a_note_app/ui/app_drawer.dart';
 import 'package:just_a_note_app/ui/viewModels/navigation_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
@@ -17,6 +18,8 @@ import 'package:just_a_note_app/ui/views/note/add_button.dart';
 import 'package:just_a_note_app/ui/views/note/note_screen.dart';
 import 'package:just_a_note_app/ui/views/settings/settings_screen.dart';
 import 'package:just_a_note_app/ui/views/trash/trash_screen.dart';
+import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
+import 'package:just_a_note_app/ui/views/todo/todo_screen.dart';
 
 class App extends StatefulWidget {
   const App({super.key});
@@ -31,6 +34,7 @@ class _AppState extends State<App> {
   // Mỗi screen sẽ có một ViewModel riêng, ví dụ NoteScreen sẽ có NoteViewModel, TodoScreen sẽ có TodoViewModel, ...
   late final NoteViewModel _noteViewModel;
   late final TagViewModel _tagViewModel;
+  late final TodoViewModel _todoViewModel;
   late final SettingsViewModel _settingsViewModel;
 
   AppAccentColor? _cachedAccentColor;
@@ -47,13 +51,17 @@ class _AppState extends State<App> {
   @override
   void initState() {
     super.initState();
-
     _navigationViewModel = NavigationViewModel();
     final dbHelper = DatabaseHelper.instance;
 
     // Khởi tạo SettingsViewModel trước làm nguồn dữ liệu cài đặt duy nhất
     _settingsViewModel = SettingsViewModel(
       repository: SettingsRepository(dbHelper: dbHelper),
+    );
+
+    _todoViewModel = TodoViewModel(
+      settingsViewModel: _settingsViewModel,
+      repository: TodoRepository(dbHelper: dbHelper),
     );
 
     // Khởi tạo NoteViewModel lắng nghe SettingsViewModel
@@ -76,6 +84,7 @@ class _AppState extends State<App> {
     // Dispose screen, nhớ bỏ vào đây
     _noteViewModel.dispose();
     _tagViewModel.dispose();
+    _todoViewModel.dispose();
     _settingsViewModel.dispose();
 
     super.dispose();
@@ -110,19 +119,16 @@ class _AppState extends State<App> {
           settingsViewModel: _settingsViewModel,
           selectedTag: selectedTag,
         );
-
-      // TODO: Làm các screen này
-      // Chỉ cần return screen này vào là ok, ko cần sửa app_drawer.dart
       case AppScreen.todo:
-        return const Center(child: Text('Todo Screen'));
-
+        return TodoScreen(
+          viewModel: _todoViewModel
+        );
       case AppScreen.archive:
         return ArchiveScreen(
           viewModel: _noteViewModel,
           tagViewModel: _tagViewModel,
           settingsViewModel: _settingsViewModel,
         );
-
       case AppScreen.trash:
         return TrashScreen(
           viewModel: _noteViewModel,
@@ -134,6 +140,7 @@ class _AppState extends State<App> {
           settingsViewModel: _settingsViewModel,
           noteViewModel: _noteViewModel,
           tagViewModel: _tagViewModel,
+          todoViewModel: _todoViewModel,
         );
 
       case AppScreen.about:

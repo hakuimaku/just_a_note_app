@@ -5,6 +5,7 @@ import 'package:just_a_note_app/debug/debug_tools_section.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
 import 'package:just_a_note_app/ui/views/settings/manage_tags_sheet.dart';
 import 'package:just_a_note_app/ui/views/settings/settings_dialogs.dart';
@@ -14,12 +15,14 @@ class SettingsScreen extends StatelessWidget {
   final SettingsViewModel settingsViewModel;
   final NoteViewModel noteViewModel;
   final TagViewModel tagViewModel;
+  final TodoViewModel todoViewModel;
 
   const SettingsScreen({
     super.key,
     required this.settingsViewModel,
     required this.noteViewModel,
     required this.tagViewModel,
+    required this.todoViewModel,
   });
 
   @override
@@ -229,19 +232,20 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                     subtitle: Text(
-                      'Xóa vĩnh viễn tất cả ghi chú, nhãn và khôi phục cài đặt gốc',
+                      'Xóa vĩnh viễn tất cả ghi chú, công việc, nhãn và khôi phục cài đặt gốc',
                       style: textTheme.bodySmall,
                     ),
                     onTap: () async {
                       final messenger = ScaffoldMessenger.of(context);
                       final shouldReset = await ConfirmDelete.show(
                         context,
-                        message: 'Bạn có chắc chắn muốn xóa toàn bộ dữ liệu (Ghi chú, Lưu trữ, Thùng rác, Nhãn) và khôi phục cài đặt mặc định không?',
+                        message: 'Bạn có chắc chắn muốn xóa toàn bộ dữ liệu (Ghi chú, Công việc, Lưu trữ, Thùng rác, Nhãn) và khôi phục cài đặt mặc định không?',
                       );
                       if (shouldReset == true) {
                         Future<void> reloadAll() async {
                           await noteViewModel.loadNotes();
                           await tagViewModel.loadTags();
+                          await todoViewModel.reload();
                         }
 
                         try {
