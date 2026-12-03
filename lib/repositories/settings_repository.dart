@@ -8,12 +8,14 @@ class AppDataSnapshot {
   final List<Map<String, Object?>> noteRows;
   final List<Map<String, Object?>> tagRows;
   final List<Map<String, Object?>> noteTagRows;
+  final List<Map<String, Object?>> todoRows;
   final AppSettings settings;
 
   const AppDataSnapshot({
     required this.noteRows,
     required this.tagRows,
     required this.noteTagRows,
+    this.todoRows = const [],
     required this.settings,
   });
 }
@@ -64,9 +66,13 @@ class SettingsRepository {
       final noteTagRows = (await txn.query(DatabaseHelper.noteTagTable))
           .map(Map<String, Object?>.of)
           .toList();
+      final todoRows = (await txn.query(DatabaseHelper.todoTable))
+          .map(Map<String, Object?>.of)
+          .toList();
 
       await txn.delete(DatabaseHelper.noteTable);
       await txn.delete(DatabaseHelper.tagTable);
+      await txn.delete(DatabaseHelper.todoTable);
       await txn.delete(DatabaseHelper.settingsTable);
       await _dbHelper.seedSampleNotes(txn);
 
@@ -74,6 +80,7 @@ class SettingsRepository {
         noteRows: noteRows,
         tagRows: tagRows,
         noteTagRows: noteTagRows,
+        todoRows: todoRows,
         settings: currentSettings,
       );
     });
@@ -85,6 +92,7 @@ class SettingsRepository {
     await db.transaction((txn) async {
       await txn.delete(DatabaseHelper.noteTable);
       await txn.delete(DatabaseHelper.tagTable);
+      await txn.delete(DatabaseHelper.todoTable);
       await txn.delete(DatabaseHelper.settingsTable);
 
       for (final row in snapshot.tagRows) {
@@ -106,6 +114,13 @@ class SettingsRepository {
           DatabaseHelper.noteTagTable,
           row,
           conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+      for (final row in snapshot.todoRows) {
+        await txn.insert(
+          DatabaseHelper.todoTable,
+          row,
+          conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }
       for (final entry in snapshot.settings.toMap().entries) {

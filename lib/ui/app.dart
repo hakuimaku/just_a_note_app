@@ -140,6 +140,7 @@ class _AppState extends State<App> {
           settingsViewModel: _settingsViewModel,
           noteViewModel: _noteViewModel,
           tagViewModel: _tagViewModel,
+          todoViewModel: _todoViewModel,
         );
 
       case AppScreen.about:
