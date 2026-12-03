@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
+import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/todo.dart';
+import 'package:just_a_note_app/ui/views/todo/todo_actions.dart';
 
 class TodoEditorResult {
   final String title;
@@ -10,6 +12,7 @@ class TodoEditorResult {
   final DateTime endDate;
   final String? startTime;
   final String? endTime;
+  final String? noteId;
 
   const TodoEditorResult({
     required this.title,
@@ -18,6 +21,7 @@ class TodoEditorResult {
     required this.endDate,
     this.startTime,
     this.endTime,
+    this.noteId,
   });
 }
 
@@ -25,17 +29,26 @@ class TodoEditorDialog extends StatefulWidget {
   // initialDate: ngày mặc định khi tạo mới; initialTodo != null: chế độ chỉnh sửa
   final DateTime initialDate;
   final Todo? initialTodo;
+  final List<Note>? availableNotes;
+  final String? initialNoteId;
+  final String? lockedNoteTitle;
 
   const TodoEditorDialog({
     super.key,
     required this.initialDate,
     this.initialTodo,
+    this.availableNotes,
+    this.initialNoteId,
+    this.lockedNoteTitle,
   });
 
   static Future<TodoEditorResult?> show(
     BuildContext context, {
     required DateTime initialDate,
     Todo? initialTodo,
+    List<Note>? availableNotes,
+    String? initialNoteId,
+    String? lockedNoteTitle,
   }) {
     return showModalBottomSheet<TodoEditorResult>(
       context: context,
@@ -51,6 +64,9 @@ class TodoEditorDialog extends StatefulWidget {
         child: TodoEditorDialog(
           initialDate: initialDate,
           initialTodo: initialTodo,
+          availableNotes: availableNotes,
+          initialNoteId: initialNoteId,
+          lockedNoteTitle: lockedNoteTitle,
         ),
       ),
     );
@@ -67,6 +83,7 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
   late DateTime _endDate;
   TimeOfDay? _startTime;
   TimeOfDay? _endTime;
+  String? _selectedNoteId;
   String? _validationError;
 
   bool get _hasEndDate => _endDate != _startDate;
@@ -85,6 +102,7 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
     _endDate = DateTime(initialEnd.year, initialEnd.month, initialEnd.day);
     _startTime = _parseTime(todo?.startTime);
     _endTime = _parseTime(todo?.endTime);
+    _selectedNoteId = todo?.noteId ?? widget.initialNoteId;
   }
 
   @override
@@ -128,6 +146,109 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
     if (_startTime != null) return _formatTime(_startTime!);
     if (_endTime != null) return 'Đến ${_formatTime(_endTime!)}';
     return 'Giờ';
+  }
+
+  String _noteChipLabel() {
+    if (widget.lockedNoteTitle != null) return widget.lockedNoteTitle!;
+    final noteId = _selectedNoteId;
+    if (noteId == null) return 'Ghi chú';
+    final notes = widget.availableNotes;
+    if (notes != null) {
+      for (final note in notes) {
+        if (note.id == noteId) return noteDisplayTitle(note);
+      }
+    }
+    return 'Ghi chú đã gắn';
+  }
+
+  Future<void> _openNotePickerDialog() async {
+    final notes = widget.availableNotes ?? const <Note>[];
+    final picked = await showModalBottomSheet<String?>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: context.colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
+      builder: (sheetContext) {
+        final primary = sheetContext.colorScheme.primary;
+        final semantic = sheetContext.semanticColors;
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.6,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    0,
+                    AppSpacing.xl,
+                    AppSpacing.sm,
+                  ),
+                  child: Text(
+                    'Gắn vào ghi chú',
+                    style: sheetContext.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                if (notes.isEmpty)
+                  Padding(
+                    padding: AppInsets.page,
+                    child: Text(
+                      'Chưa có ghi chú nào để gắn.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: semantic.textMuted),
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: notes.length,
+                      itemBuilder: (_, index) {
+                        final note = notes[index];
+                        final isSelected = note.id == _selectedNoteId;
+                        return ListTile(
+                          leading: Icon(
+                            Icons.description_outlined,
+                            color: isSelected ? primary : semantic.textSecondary,
+                          ),
+                          title: Text(
+                            noteDisplayTitle(note),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                              color: isSelected ? primary : null,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? Icon(Icons.check_rounded, color: primary)
+                              : null,
+                          onTap: () => Navigator.pop(sheetContext, note.id),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || picked == null) return;
+    setState(() => _selectedNoteId = picked);
   }
 
   Future<DateTime?> _showSingleDatePicker({
@@ -407,6 +528,7 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
         endDate: _endDate,
         startTime: _startTime != null ? _formatTime(_startTime!) : null,
         endTime: _endTime != null ? _formatTime(_endTime!) : null,
+        noteId: _selectedNoteId,
       ),
     );
   }
@@ -497,6 +619,23 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                           })
                       : null,
                 ),
+                if (widget.lockedNoteTitle != null)
+                  _ScheduleChip(
+                    icon: Icons.description_outlined,
+                    label: _noteChipLabel(),
+                    isActive: true,
+                    onTap: null,
+                  )
+                else if (widget.availableNotes != null)
+                  _ScheduleChip(
+                    icon: Icons.description_outlined,
+                    label: _noteChipLabel(),
+                    isActive: _selectedNoteId != null,
+                    onTap: _openNotePickerDialog,
+                    onClear: _selectedNoteId != null
+                        ? () => setState(() => _selectedNoteId = null)
+                        : null,
+                  ),
               ],
             ),
             if (_validationError != null) ...[
@@ -539,7 +678,7 @@ class _ScheduleChip extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool isActive;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final VoidCallback? onClear;
 
   const _ScheduleChip({
@@ -559,6 +698,7 @@ class _ScheduleChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
+        constraints: const BoxConstraints(maxWidth: 220),
         padding: EdgeInsets.fromLTRB(
           AppSpacing.md,
           AppSpacing.sm,
@@ -581,12 +721,16 @@ class _ScheduleChip extends StatelessWidget {
               color: isActive ? primary : semantic.textSecondary,
             ),
             const SizedBox(width: AppSpacing.xs),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: AppTypography.bodySmall,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
-                color: isActive ? primary : semantic.textSecondary,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: AppTypography.bodySmall,
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
+                  color: isActive ? primary : semantic.textSecondary,
+                ),
               ),
             ),
             if (onClear != null) ...[
