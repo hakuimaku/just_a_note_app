@@ -71,7 +71,8 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
       errorInvalidText: 'Ngày không hợp lệ',
       calendarDelegate: const _DdMmYyyyCalendarDelegate(),
     );
-    if (picked != null) setState(() => _selectedDate = picked);
+    if (!mounted || picked == null) return;
+    setState(() => _selectedDate = picked);
   }
 
   void _submit() {
@@ -87,6 +88,7 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
   Widget build(BuildContext context) {
     final isEditing = widget.initialTodo != null;
     return AlertDialog(
+      scrollable: true,
       title: Text(isEditing ? 'Chỉnh sửa công việc' : 'Thêm công việc'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
