@@ -54,13 +54,14 @@ class _AppState extends State<App> {
     _navigationViewModel = NavigationViewModel();
     final dbHelper = DatabaseHelper.instance;
 
-    _todoViewModel = TodoViewModel(
-      repository: TodoRepository(dbHelper: dbHelper),
-    );
-
     // Khởi tạo SettingsViewModel trước làm nguồn dữ liệu cài đặt duy nhất
     _settingsViewModel = SettingsViewModel(
       repository: SettingsRepository(dbHelper: dbHelper),
+    );
+
+    _todoViewModel = TodoViewModel(
+      settingsViewModel: _settingsViewModel,
+      repository: TodoRepository(dbHelper: dbHelper),
     );
 
     // Khởi tạo NoteViewModel lắng nghe SettingsViewModel
