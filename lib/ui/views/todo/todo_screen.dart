@@ -17,44 +17,89 @@ class TodoScreen extends StatelessWidget {
       listenable: viewModel,
       builder: (context, _) {
         final holidays = viewModel.getHolidaysForDay(viewModel.selectedDay);
+        final holidayError = viewModel.holidayError;
         final todos = viewModel.todosForSelectedDay;
         final dateLabel = DateFormat('EEEE, dd/MM/yyyy', 'vi_VN')
             .format(viewModel.selectedDay);
 
-        return Column(
-          children: [
+        return CustomScrollView(
+          slivers: [
             // ── 1. LỊCH ──
-            _buildCalendar(context),
+            SliverToBoxAdapter(child: _buildCalendar(context)),
 
             // ── 2. NGÀY ĐANG CHỌN + NÚT THÊM ──
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      dateLabel,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: AppTypography.titleMedium,
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  0,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        dateLabel,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: AppTypography.titleMedium,
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton.filled(
-                    icon: const Icon(Icons.add),
-                    style: IconButton.styleFrom(
+                    IconButton.filled(
+                      icon: const Icon(Icons.add),
+                      style: IconButton.styleFrom(
                         backgroundColor: context.colorScheme.primary,
-                        foregroundColor: context.colorScheme.onPrimary),
-                    onPressed: () => _addTodo(context),
-                    tooltip: 'Thêm công việc',
-                  ),
-                ],
+                        foregroundColor: context.colorScheme.onPrimary,
+                      ),
+                      onPressed: () => _addTodo(context),
+                      tooltip: 'Thêm công việc',
+                    ),
+                  ],
+                ),
               ),
             ),
-            // ── 3. NGÀY LỄ (nếu có) ──
-            if (holidays.isNotEmpty) _buildHolidayBanner(holidays),
-            // ── 4. DANH SÁCH TODOS ──
-            Expanded(child: _buildTodoList(context, todos)),
+
+            // ── 3. LỖI TẢI NGÀY LỄ (nếu có) ──
+            if (holidayError != null)
+              SliverToBoxAdapter(
+                child: _buildHolidayErrorBanner(context, holidayError),
+              ),
+
+            // ── 4. NGÀY LỄ (nếu có) ──
+            if (holidays.isNotEmpty)
+              SliverToBoxAdapter(child: _buildHolidayBanner(holidays)),
+
+            // ── 5. DANH SÁCH TODOS ──
+            if (todos.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  child: Center(
+                    child: Text(
+                      'Chưa có công việc nào trong ngày này.\nBấm + để thêm mới.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: context.semanticColors.textMuted),
+                    ),
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  88,
+                ),
+                sliver: SliverList.builder(
+                  itemCount: todos.length,
+                  itemBuilder: (context, index) =>
+                      _buildTodoCard(context, todos[index]),
+                ),
+              ),
           ],
         );
       },
@@ -139,6 +184,50 @@ class TodoScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildHolidayErrorBanner(BuildContext context, String error) {
+    final semantic = context.semanticColors;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        AppSpacing.md,
+        AppSpacing.xl,
+        0,
+      ),
+      padding: AppInsets.banner,
+      decoration: BoxDecoration(
+        color: semantic.subtleSurface,
+        border: Border.all(color: semantic.danger.withAlpha(80)),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.wifi_off_rounded,
+            color: semantic.danger,
+            size: AppIconSize.sm,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              error,
+              style: TextStyle(
+                color: semantic.danger,
+                fontSize: AppTypography.bodySmall,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: viewModel.isLoadingHolidays
+                ? null
+                : viewModel.retryFetchHolidays,
+            child: const Text('Thử lại'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHolidayBanner(List<String> holidays) {
     return Container(
       width: double.infinity,
@@ -176,26 +265,6 @@ class TodoScreen extends StatelessWidget {
           )),
         ],
       ),
-    );
-  }
-
-  Widget _buildTodoList(BuildContext context, List<Todo> todos) {
-    if (todos.isEmpty) {
-      return Center(
-        child: Text(
-          'Chưa có công việc nào trong ngày này.\nBấm + để thêm mới.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: context.semanticColors.textMuted),
-        ),
-      );
-    }
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-      itemCount: todos.length,
-      itemBuilder: (context, index) {
-        final todo = todos[index];
-        return _buildTodoCard(context, todo);
-      },
     );
   }
 
@@ -250,17 +319,21 @@ class TodoScreen extends StatelessWidget {
             } else if (val == 'delete') {
               final confirmed = await showDialog<bool>(
                 context: context,
-                builder: (_) => AlertDialog(
+                builder: (dialogContext) => AlertDialog(
                   title: const Text('Xoá công việc'),
                   content: Text('Xoá "${todo.title}"?'),
                   actions: [
                     TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Huỷ')),
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                      child: const Text('Huỷ'),
+                    ),
                     TextButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('Xoá',
-                            style: TextStyle(color: AppColors.danger))),
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                      child: const Text(
+                        'Xoá',
+                        style: TextStyle(color: AppColors.danger),
+                      ),
+                    ),
                   ],
                 ),
               );
