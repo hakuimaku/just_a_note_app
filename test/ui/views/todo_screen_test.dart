@@ -72,4 +72,55 @@ void main() {
     await tester.tap(find.text('Tuyệt vời'));
     await tester.pumpAndSettle();
   });
+
+  testWidgets('TodoScreen mở chọn tháng/năm khi bấm tiêu đề lịch và quay lại Hôm nay', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final vm = TodoViewModel(
+      repository: FakeTodoRepository(),
+      holidayApiKey: '',
+    );
+    addTearDown(vm.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(body: TodoScreen(viewModel: vm)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Đang ở đúng ngày & tháng hiện tại nên nút Hôm nay ẩn
+    expect(find.text('Hôm nay'), findsNothing);
+
+    // Bấm vào tiêu đề "Tháng X năm YYYY" để mở hộp thoại chọn tháng/năm
+    await tester.tap(find.text('Tháng ${now.month} năm ${now.year}'));
+    await tester.pumpAndSettle();
+    expect(find.text('Năm ${now.year}'), findsOneWidget);
+
+    // Chuyển sang năm sau và chọn Tháng 1
+    await tester.tap(find.byTooltip('Năm sau'));
+    await tester.pumpAndSettle();
+    expect(find.text('Năm ${now.year + 1}'), findsOneWidget);
+
+    await tester.tap(find.text('Thg 1'));
+    await tester.pumpAndSettle();
+
+    expect(vm.focusedMonth.year, now.year + 1);
+    expect(vm.focusedMonth.month, 1);
+    expect(find.text('Tháng 1 năm ${now.year + 1}'), findsOneWidget);
+    expect(find.text('Hôm nay'), findsOneWidget);
+
+    // Bấm nút Hôm nay để quay lại đúng ngày/tháng hiện tại
+    await tester.tap(find.text('Hôm nay'));
+    await tester.pumpAndSettle();
+
+    expect(vm.focusedMonth.year, now.year);
+    expect(vm.focusedMonth.month, now.month);
+    expect(vm.selectedDay.year, now.year);
+    expect(vm.selectedDay.month, now.month);
+    expect(vm.selectedDay.day, now.day);
+    expect(find.text('Hôm nay'), findsNothing);
+  });
 }

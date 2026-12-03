@@ -204,6 +204,11 @@ class _TodoScreenState extends State<TodoScreen> {
     final todos = viewModel.todosForSelectedDay;
     final dateLabel = DateFormat('EEEE, dd/MM/yyyy', 'vi_VN')
         .format(viewModel.selectedDay);
+    final now = DateTime.now();
+    final isViewingToday =
+        isSameDay(viewModel.selectedDay, now) &&
+        viewModel.focusedMonth.year == now.year &&
+        viewModel.focusedMonth.month == now.month;
 
     return CustomScrollView(
       slivers: [
@@ -227,6 +232,23 @@ class _TodoScreenState extends State<TodoScreen> {
                     ),
                   ),
                 ),
+                if (!isViewingToday) ...[
+                  OutlinedButton.icon(
+                    onPressed: () => viewModel.selectDay(DateTime.now()),
+                    icon: const Icon(Icons.today_rounded, size: AppIconSize.sm),
+                    label: const Text('Hôm nay'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: context.colorScheme.primary,
+                      side: BorderSide(color: context.semanticColors.border),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.xs,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
                 IconButton.filled(
                   icon: const Icon(Icons.add),
                   style: IconButton.styleFrom(
@@ -293,6 +315,7 @@ class _TodoScreenState extends State<TodoScreen> {
       onPageChanged: (focusedDay) {
         viewModel.onPageChanged(focusedDay);
       },
+      onHeaderTapped: (_) => _pickMonthYear(context),
       calendarFormat: CalendarFormat.month,
       // Chừa khoảng trống đáy ô lịch cho hàng chấm marker không đè lên số ngày
       rowHeight: 56,
@@ -325,6 +348,39 @@ class _TodoScreenState extends State<TodoScreen> {
       ),
       // Chấm màu holiday = ngày lễ; chấm màu danger = có công việc quá hạn; chấm màu primary = có công việc
       calendarBuilders: CalendarBuilders(
+        headerTitleBuilder: (context, day) {
+          final label = 'Tháng ${day.month} năm ${day.year}';
+          return Center(
+            child: InkWell(
+              onTap: () => _pickMonthYear(context),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: AppTypography.titleMedium,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: AppIconSize.md,
+                      color: semantic.textSecondary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
         markerBuilder: (context, day, _) {
           final hasTodo = viewModel.hasTodoOnDate(day);
           final hasOverdue = viewModel.hasOverdueTodoOnDate(day);
@@ -632,6 +688,17 @@ class _TodoScreenState extends State<TodoScreen> {
     );
   }
 
+  Future<void> _pickMonthYear(BuildContext context) async {
+    final picked = await showDialog<DateTime>(
+      context: context,
+      builder: (_) => _MonthYearPickerDialog(
+        initialDate: viewModel.focusedMonth,
+      ),
+    );
+    if (!mounted || picked == null) return;
+    await viewModel.onPageChanged(picked);
+  }
+
   Future<void> _addTodo(BuildContext context) async {
     final result = await TodoEditorDialog.show(
       context,
@@ -645,6 +712,243 @@ class _TodoScreenState extends State<TodoScreen> {
       endDate: result.endDate,
       startTime: result.startTime,
       endTime: result.endTime,
+    );
+  }
+}
+
+// Hộp thoại chọn nhanh tháng/năm cho lịch To-do (phạm vi khớp firstDay..lastDay của TableCalendar)
+class _MonthYearPickerDialog extends StatefulWidget {
+  final DateTime initialDate;
+
+  const _MonthYearPickerDialog({required this.initialDate});
+
+  @override
+  State<_MonthYearPickerDialog> createState() => _MonthYearPickerDialogState();
+}
+
+class _MonthYearPickerDialogState extends State<_MonthYearPickerDialog> {
+  static const int _firstYear = 2020;
+  static const int _lastYear = 2100;
+
+  late int _displayYear;
+  bool _pickingYear = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _displayYear = widget.initialDate.year.clamp(_firstYear, _lastYear);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = context.colorScheme.primary;
+    final onPrimary = context.colorScheme.onPrimary;
+    final semantic = context.semanticColors;
+    final now = DateTime.now();
+
+    return AlertDialog(
+      scrollable: true,
+      titlePadding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
+      title: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          IconButton(
+            onPressed: !_pickingYear && _displayYear > _firstYear
+                ? () => setState(() => _displayYear--)
+                : null,
+            icon: const Icon(Icons.chevron_left_rounded),
+            tooltip: 'Năm trước',
+          ),
+          InkWell(
+            onTap: () => setState(() => _pickingYear = !_pickingYear),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Năm $_displayYear',
+                    style: const TextStyle(
+                      fontSize: AppTypography.titleMedium,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Icon(
+                    _pickingYear
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: AppIconSize.md,
+                    color: semantic.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: !_pickingYear && _displayYear < _lastYear
+                ? () => setState(() => _displayYear++)
+                : null,
+            icon: const Icon(Icons.chevron_right_rounded),
+            tooltip: 'Năm sau',
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 280,
+        child: _pickingYear
+            ? SizedBox(
+                height: 220,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var rowStart = _firstYear;
+                          rowStart <= _lastYear;
+                          rowStart += 3) ...[
+                        if (rowStart > _firstYear)
+                          const SizedBox(height: AppSpacing.sm),
+                        Row(
+                          children: [
+                            for (var offset = 0; offset < 3; offset++) ...[
+                              if (offset > 0)
+                                const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: rowStart + offset <= _lastYear
+                                    ? _buildYearCell(
+                                        year: rowStart + offset,
+                                        primary: primary,
+                                        onPrimary: onPrimary,
+                                        semantic: semantic,
+                                        currentYear: now.year,
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var row = 0; row < 4; row++) ...[
+                    if (row > 0) const SizedBox(height: AppSpacing.sm),
+                    Row(
+                      children: [
+                        for (var col = 0; col < 3; col++) ...[
+                          if (col > 0) const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: _buildMonthCell(
+                              context,
+                              month: row * 3 + col + 1,
+                              primary: primary,
+                              onPrimary: onPrimary,
+                              semantic: semantic,
+                              now: now,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Huỷ'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildYearCell({
+    required int year,
+    required Color primary,
+    required Color onPrimary,
+    required AppSemanticColors semantic,
+    required int currentYear,
+  }) {
+    final isSelected = year == _displayYear;
+    final isCurrentYear = year == currentYear;
+    return InkWell(
+      onTap: () => setState(() {
+        _displayYear = year;
+        _pickingYear = false;
+      }),
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Container(
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected ? primary : semantic.subtleSurface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: !isSelected && isCurrentYear
+              ? Border.all(color: primary)
+              : null,
+        ),
+        child: Text(
+          '$year',
+          style: TextStyle(
+            color: isSelected ? onPrimary : AppColors.textPrimary,
+            fontWeight: isSelected || isCurrentYear
+                ? FontWeight.w600
+                : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMonthCell(
+    BuildContext context, {
+    required int month,
+    required Color primary,
+    required Color onPrimary,
+    required AppSemanticColors semantic,
+    required DateTime now,
+  }) {
+    final isSelected =
+        _displayYear == widget.initialDate.year &&
+        month == widget.initialDate.month;
+    final isCurrentMonth = _displayYear == now.year && month == now.month;
+    return InkWell(
+      onTap: () => Navigator.pop(context, DateTime(_displayYear, month, 1)),
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Container(
+        height: 42,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected ? primary : semantic.subtleSurface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: !isSelected && isCurrentMonth
+              ? Border.all(color: primary)
+              : null,
+        ),
+        child: Text(
+          'Thg $month',
+          style: TextStyle(
+            color: isSelected ? onPrimary : AppColors.textPrimary,
+            fontWeight: isSelected || isCurrentMonth
+                ? FontWeight.w600
+                : FontWeight.normal,
+          ),
+        ),
+      ),
     );
   }
 }
