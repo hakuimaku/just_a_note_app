@@ -309,6 +309,7 @@ class SettingsScreen extends StatelessWidget {
                 DebugToolsSection(
                   noteViewModel: noteViewModel,
                   tagViewModel: tagViewModel,
+                  todoViewModel: todoViewModel,
                 ),
               const SizedBox(height: AppSpacing.xxxl),
             ],
