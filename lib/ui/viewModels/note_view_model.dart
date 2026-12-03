@@ -219,7 +219,7 @@ class NoteViewModel extends ChangeNotifier {
         ? null
         : (imagePath ?? oldNote.imagePath);
     if (title.trim().isEmpty && content.trim().isEmpty&&
-        effectiveImagePath == null) return;
+        effectiveImagePath == null){ return;}
     final updatedNote = oldNote.copyWith(
       title: title,
       content: content,
