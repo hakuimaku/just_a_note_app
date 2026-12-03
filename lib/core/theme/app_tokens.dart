@@ -47,6 +47,7 @@ abstract final class AppColors {
   static const Color defaultAccent = Color(0xFF141414);
 
   static const Color danger = Color(0xFFB91C1C);
+  static const Color holiday = Color(0xFF7C3A1D);
   static const Color actionShare = Color(0xFF3F3F46);
   static const Color actionArchive = Color(0xFF52525B);
   static const Color actionRestore = Color(0xFF2D5A43);
