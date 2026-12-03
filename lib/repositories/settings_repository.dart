@@ -9,6 +9,8 @@ class AppDataSnapshot {
   final List<Map<String, Object?>> tagRows;
   final List<Map<String, Object?>> noteTagRows;
   final List<Map<String, Object?>> todoRows;
+  final List<Map<String, Object?>> todoProgressRows;
+  final List<Map<String, Object?>> todoAchievementRows;
   final AppSettings settings;
 
   const AppDataSnapshot({
@@ -16,6 +18,8 @@ class AppDataSnapshot {
     required this.tagRows,
     required this.noteTagRows,
     this.todoRows = const [],
+    this.todoProgressRows = const [],
+    this.todoAchievementRows = const [],
     required this.settings,
   });
 }
@@ -69,10 +73,20 @@ class SettingsRepository {
       final todoRows = (await txn.query(DatabaseHelper.todoTable))
           .map(Map<String, Object?>.of)
           .toList();
+      final todoProgressRows =
+          (await txn.query(DatabaseHelper.todoProgressTable))
+              .map(Map<String, Object?>.of)
+              .toList();
+      final todoAchievementRows =
+          (await txn.query(DatabaseHelper.todoAchievementTable))
+              .map(Map<String, Object?>.of)
+              .toList();
 
       await txn.delete(DatabaseHelper.noteTable);
       await txn.delete(DatabaseHelper.tagTable);
       await txn.delete(DatabaseHelper.todoTable);
+      await txn.delete(DatabaseHelper.todoProgressTable);
+      await txn.delete(DatabaseHelper.todoAchievementTable);
       await txn.delete(DatabaseHelper.settingsTable);
       await _dbHelper.seedSampleNotes(txn);
 
@@ -81,6 +95,8 @@ class SettingsRepository {
         tagRows: tagRows,
         noteTagRows: noteTagRows,
         todoRows: todoRows,
+        todoProgressRows: todoProgressRows,
+        todoAchievementRows: todoAchievementRows,
         settings: currentSettings,
       );
     });
@@ -93,6 +109,8 @@ class SettingsRepository {
       await txn.delete(DatabaseHelper.noteTable);
       await txn.delete(DatabaseHelper.tagTable);
       await txn.delete(DatabaseHelper.todoTable);
+      await txn.delete(DatabaseHelper.todoProgressTable);
+      await txn.delete(DatabaseHelper.todoAchievementTable);
       await txn.delete(DatabaseHelper.settingsTable);
 
       for (final row in snapshot.tagRows) {
@@ -119,6 +137,20 @@ class SettingsRepository {
       for (final row in snapshot.todoRows) {
         await txn.insert(
           DatabaseHelper.todoTable,
+          row,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final row in snapshot.todoProgressRows) {
+        await txn.insert(
+          DatabaseHelper.todoProgressTable,
+          row,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final row in snapshot.todoAchievementRows) {
+        await txn.insert(
+          DatabaseHelper.todoAchievementTable,
           row,
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
