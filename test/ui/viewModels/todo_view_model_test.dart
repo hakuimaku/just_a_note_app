@@ -1,0 +1,303 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:just_a_note_app/models/app_settings.dart';
+import 'package:just_a_note_app/models/todo.dart';
+import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
+
+import '../../fakes/fake_settings_repository.dart';
+import '../../fakes/fake_todo_repository.dart';
+
+void main() {
+  Todo makeTodo({
+    required String id,
+    required String title,
+    required DateTime dueDate,
+    bool isDone = false,
+    DateTime? createdAt,
+  }) {
+    return Todo(
+      id: id,
+      title: title,
+      dueDate: dueDate,
+      isDone: isDone,
+      createdAt: createdAt ?? DateTime(2026, 5, 1, 8),
+    );
+  }
+
+  http.Response utf8JsonResponse(Map<String, Object?> body, [int statusCode = 200]) {
+    return http.Response.bytes(
+      utf8.encode(jsonEncode(body)),
+      statusCode,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+  }
+
+  group('TodoViewModel - CRUD và marker', () {
+    test('tải todos của ngày hiện tại và đánh dấu các ngày có todo trong tháng', () async {
+      final today = DateTime.now();
+      final otherDayInMonth = DateTime(
+        today.year,
+        today.month,
+        today.day == 1 ? 2 : 1,
+      );
+      final repo = FakeTodoRepository(
+        initialTodos: [
+          makeTodo(id: '1', title: 'Việc hôm nay', dueDate: today),
+          makeTodo(id: '2', title: 'Việc ngày khác', dueDate: otherDayInMonth),
+        ],
+      );
+
+      final vm = TodoViewModel(repository: repo, holidayApiKey: '');
+      await Future<void>.delayed(Duration.zero);
+      addTearDown(vm.dispose);
+
+      expect(vm.todosForSelectedDay.map((t) => t.id), ['1']);
+      expect(vm.hasTodoOnDate(today), isTrue);
+      expect(vm.hasTodoOnDate(otherDayInMonth), isTrue);
+    });
+
+    test('addTodo bỏ qua tiêu đề rỗng, tự trim và hỗ trợ toggleDone / updateTodo / deleteTodo', () async {
+      final repo = FakeTodoRepository();
+      final vm = TodoViewModel(repository: repo, holidayApiKey: '');
+      await Future<void>.delayed(Duration.zero);
+      addTearDown(vm.dispose);
+
+      final day = vm.selectedDay;
+      await vm.addTodo(title: '   ', dueDate: day);
+      expect(vm.todosForSelectedDay, isEmpty);
+
+      await vm.addTodo(
+        title: '  Học Flutter  ',
+        description: '  Viết unit test  ',
+        dueDate: day,
+      );
+      expect(vm.todosForSelectedDay.length, 1);
+      final created = vm.todosForSelectedDay.first;
+      expect(created.title, 'Học Flutter');
+      expect(created.description, 'Viết unit test');
+      expect(created.isDone, isFalse);
+
+      await vm.toggleDone(created);
+      expect(vm.todosForSelectedDay.first.isDone, isTrue);
+
+      await vm.updateTodo(
+        vm.todosForSelectedDay.first,
+        title: 'Học Flutter nâng cao',
+      );
+      expect(vm.todosForSelectedDay.first.title, 'Học Flutter nâng cao');
+
+      await vm.deleteTodo(vm.todosForSelectedDay.first);
+      expect(vm.todosForSelectedDay, isEmpty);
+      expect(vm.hasTodoOnDate(day), isFalse);
+    });
+  });
+
+  group('TodoViewModel - đồng bộ moveCheckedToBottom', () {
+    test('tự động sắp xếp lại danh sách khi cài đặt moveCheckedToBottom thay đổi', () async {
+      final today = DateTime.now();
+      final repo = FakeTodoRepository(
+        initialTodos: [
+          makeTodo(
+            id: 'done_first',
+            title: 'Đã xong tạo trước',
+            dueDate: today,
+            isDone: true,
+            createdAt: DateTime(2026, 5, 1, 8),
+          ),
+          makeTodo(
+            id: 'open_second',
+            title: 'Chưa xong tạo sau',
+            dueDate: today,
+            isDone: false,
+            createdAt: DateTime(2026, 5, 1, 9),
+          ),
+        ],
+      );
+      final settingsRepo = FakeSettingsRepository(
+        storedSettings: const AppSettings(moveCheckedToBottom: true),
+      );
+      final settingsVm = SettingsViewModel(repository: settingsRepo);
+      await Future<void>.delayed(Duration.zero);
+      addTearDown(settingsVm.dispose);
+
+      final vm = TodoViewModel(
+        repository: repo,
+        settingsViewModel: settingsVm,
+        holidayApiKey: '',
+      );
+      await Future<void>.delayed(Duration.zero);
+      addTearDown(vm.dispose);
+
+      expect(vm.todosForSelectedDay.map((t) => t.id), [
+        'open_second',
+        'done_first',
+      ]);
+
+      await settingsVm.setMoveCheckedToBottom(false);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.lastMoveCheckedToBottom, isFalse);
+      expect(vm.todosForSelectedDay.map((t) => t.id), [
+        'done_first',
+        'open_second',
+      ]);
+    });
+  });
+
+  group('TodoViewModel - race condition và dispose an toàn', () {
+    test('selectDay không để kết quả tải chậm của ngày cũ ghi đè ngày mới chọn', () async {
+      final dayA = DateTime(2026, 5, 10);
+      final dayB = DateTime(2026, 5, 11);
+      final completerA = Completer<List<Todo>>();
+      final completerB = Completer<List<Todo>>();
+
+      final repo = FakeTodoRepository();
+      final vm = TodoViewModel(repository: repo, holidayApiKey: '');
+      await Future<void>.delayed(Duration.zero);
+      addTearDown(vm.dispose);
+
+      repo.onGetTodosByDate = (date, _) {
+        if (date == dayA) return completerA.future;
+        if (date == dayB) return completerB.future;
+        return Future.value(const []);
+      };
+
+      final futureA = vm.selectDay(dayA);
+      final futureB = vm.selectDay(dayB);
+
+      // Ngày B trả về trước, ngày A trả về chậm hơn sau đó
+      completerB.complete([makeTodo(id: 'B', title: 'Việc B', dueDate: dayB)]);
+      await futureB;
+      expect(vm.todosForSelectedDay.map((t) => t.id), ['B']);
+
+      completerA.complete([makeTodo(id: 'A', title: 'Việc A', dueDate: dayA)]);
+      await futureA;
+      expect(vm.todosForSelectedDay.map((t) => t.id), ['B']);
+    });
+
+    test('fetchHolidaysForYear không để response năm cũ ghi đè năm mới', () async {
+      final completer2028 = Completer<http.Response>();
+      final completer2029 = Completer<http.Response>();
+
+      final client = MockClient((request) {
+        final timeMin = request.url.queryParameters['timeMin'] ?? '';
+        if (timeMin.startsWith('2028')) return completer2028.future;
+        if (timeMin.startsWith('2029')) return completer2029.future;
+        return Future.value(utf8JsonResponse({'items': []}));
+      });
+
+      final vmWithKey = TodoViewModel(
+        repository: FakeTodoRepository(),
+        httpClient: client,
+        holidayApiKey: 'test-key',
+      );
+      await Future<void>.delayed(Duration.zero);
+      addTearDown(vmWithKey.dispose);
+
+      final req2028 = vmWithKey.fetchHolidaysForYear(2028);
+      final req2029 = vmWithKey.fetchHolidaysForYear(2029);
+
+      completer2029.complete(
+        utf8JsonResponse({
+          'items': [
+            {
+              'summary': 'Tết Dương lịch 2029',
+              'start': {'date': '2029-01-01'},
+              'end': {'date': '2029-01-02'},
+            },
+          ],
+        }),
+      );
+      await req2029;
+      expect(vmWithKey.getHolidaysForDay(DateTime(2029, 1, 1)), [
+        'Tết Dương lịch 2029',
+      ]);
+
+      // Response 2028 đến muộn không được ghi đè kết quả 2029
+      completer2028.complete(
+        utf8JsonResponse({
+          'items': [
+            {
+              'summary': 'Tết Dương lịch 2028',
+              'start': {'date': '2028-01-01'},
+              'end': {'date': '2028-01-02'},
+            },
+          ],
+        }),
+      );
+      await req2028;
+      expect(vmWithKey.getHolidaysForDay(DateTime(2029, 1, 1)), [
+        'Tết Dương lịch 2029',
+      ]);
+      expect(vmWithKey.getHolidaysForDay(DateTime(2028, 1, 1)), isEmpty);
+    });
+
+    test('dispose khi DB và HTTP đang chờ không gây lỗi notifyListeners sau dispose', () async {
+      final dbCompleter = Completer<List<Todo>>();
+      final httpCompleter = Completer<http.Response>();
+
+      final repo = FakeTodoRepository()
+        ..onGetTodosByDate = (_, _) => dbCompleter.future;
+      final client = MockClient((_) => httpCompleter.future);
+
+      final vm = TodoViewModel(
+        repository: repo,
+        httpClient: client,
+        holidayApiKey: 'test-key',
+      );
+      final holidayFuture = vm.fetchHolidaysForYear(2026);
+
+      vm.dispose();
+
+      dbCompleter.complete(const []);
+      httpCompleter.complete(http.Response(jsonEncode({'items': []}), 200));
+
+      await expectLater(holidayFuture, completes);
+    });
+
+    test('fetchHolidaysForYear báo lỗi khi offline và retryFetchHolidays tải lại thành công', () async {
+      var shouldFail = true;
+      final client = MockClient((request) async {
+        if (shouldFail) {
+          throw Exception('No internet');
+        }
+        final year = request.url.queryParameters['timeMin']!.substring(0, 4);
+        return utf8JsonResponse({
+          'items': [
+            {
+              'summary': 'Quốc khánh',
+              'start': {'date': '$year-09-02'},
+              'end': {'date': '$year-09-03'},
+            },
+          ],
+        });
+      });
+
+      final vm = TodoViewModel(
+        repository: FakeTodoRepository(),
+        httpClient: client,
+        holidayApiKey: 'test-key',
+      );
+      await Future<void>.delayed(Duration.zero);
+      addTearDown(vm.dispose);
+
+      expect(vm.holidayError, isNotNull);
+      expect(vm.isLoadingHolidays, isFalse);
+
+      shouldFail = false;
+      await vm.retryFetchHolidays();
+
+      expect(vm.holidayError, isNull);
+      expect(vm.isLoadingHolidays, isFalse);
+      expect(
+        vm.getHolidaysForDay(DateTime(vm.focusedMonth.year, 9, 2)),
+        ['Quốc khánh'],
+      );
+    });
+  });
+}
