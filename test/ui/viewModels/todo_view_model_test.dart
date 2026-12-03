@@ -95,6 +95,36 @@ void main() {
       expect(vm.todosForSelectedDay, isEmpty);
       expect(vm.hasTodoOnDate(day), isFalse);
     });
+
+    test('toggleDone cộng XP một lần duy nhất và không farm XP khi bỏ tích rồi tích lại', () async {
+      final repo = FakeTodoRepository();
+      final vm = TodoViewModel(repository: repo, holidayApiKey: '');
+      await Future<void>.delayed(Duration.zero);
+      addTearDown(vm.dispose);
+
+      final today = vm.selectedDay;
+      await vm.addTodo(
+        title: 'Mục 1',
+        dueDate: today,
+        endDate: today.add(const Duration(days: 2)),
+        startTime: '09:00',
+        endTime: '10:30',
+      );
+
+      final first = vm.todosForSelectedDay.first;
+      final doneReward = await vm.toggleDone(first);
+      expect(doneReward, isNotNull);
+      expect(doneReward!.xpGained, greaterThan(0));
+      final xpAfterFirstDone = vm.progress.totalXp;
+
+      // Bỏ tích rồi tích lại cùng todo đó → không cộng thêm XP
+      await vm.toggleDone(vm.todosForSelectedDay.firstWhere((t) => t.id == first.id));
+      final repeatReward = await vm.toggleDone(
+        vm.todosForSelectedDay.firstWhere((t) => t.id == first.id),
+      );
+      expect(repeatReward, isNull);
+      expect(vm.progress.totalXp, xpAfterFirstDone);
+    });
   });
 
   group('TodoViewModel - đồng bộ moveCheckedToBottom', () {

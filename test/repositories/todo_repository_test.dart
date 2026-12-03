@@ -4,6 +4,24 @@ import 'package:just_a_note_app/repositories/database_helper.dart';
 import 'package:just_a_note_app/repositories/todo_repository.dart';
 import 'package:sqflite/sqflite.dart';
 
+class _FakeTransaction implements Transaction {
+  final List<Map<String, Object?>> insertedValues = [];
+
+  @override
+  Future<int> insert(
+    String table,
+    Map<String, Object?> values, {
+    String? nullColumnHack,
+    ConflictAlgorithm? conflictAlgorithm,
+  }) async {
+    insertedValues.add(values);
+    return 1;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _FakeDatabase implements Database {
   String? lastTable;
   String? lastWhere;
@@ -14,7 +32,16 @@ class _FakeDatabase implements Database {
   Map<String, Object?>? lastValues;
   ConflictAlgorithm? lastConflictAlgorithm;
 
+  final _FakeTransaction fakeTxn = _FakeTransaction();
   List<Map<String, Object?>> queryResult = const [];
+
+  @override
+  Future<T> transaction<T>(
+    Future<T> Function(Transaction txn) action, {
+    bool? exclusive,
+  }) {
+    return action(fakeTxn);
+  }
 
   @override
   Future<List<Map<String, Object?>>> query(
@@ -93,15 +120,19 @@ void main() {
       repository = TodoRepository(databaseProvider: () async => fakeDb);
     });
 
-    test('getTodosByDate truyền đúng orderBy theo moveCheckedToBottom và parse Todo', () async {
+    test('getTodosByDate lọc theo khoảng ngày và sắp xếp theo giờ + moveCheckedToBottom', () async {
       fakeDb.queryResult = [
         {
           'id': 'todo-1',
           'title': 'Mua sữa',
           'description': 'Không đường',
-          'dueDate': '2026-05-03',
+          'dueDate': '2026-05-01',
+          'endDate': '2026-05-05',
+          'startTime': '09:00',
+          'endTime': '10:00',
           'isDone': 0,
-          'createdAt': '2026-05-03T08:00:00.000',
+          'xpAwarded': 0,
+          'createdAt': '2026-05-01T08:00:00.000',
         },
       ];
 
@@ -111,34 +142,98 @@ void main() {
       );
 
       expect(fakeDb.lastTable, DatabaseHelper.todoTable);
-      expect(fakeDb.lastWhere, 'dueDate = ?');
-      expect(fakeDb.lastWhereArgs, ['2026-05-03']);
-      expect(fakeDb.lastOrderBy, 'isDone ASC, createdAt ASC');
+      expect(fakeDb.lastWhere, 'dueDate <= ? AND endDate >= ?');
+      expect(fakeDb.lastWhereArgs, ['2026-05-03', '2026-05-03']);
+      expect(
+        fakeDb.lastOrderBy,
+        'isDone ASC, CASE WHEN startTime IS NULL THEN 1 ELSE 0 END, startTime ASC, createdAt ASC',
+      );
       expect(todos.length, 1);
       expect(todos.first.id, 'todo-1');
-      expect(todos.first.isDone, isFalse);
+      expect(todos.first.isMultiDay, isTrue);
+      expect(todos.first.startTime, '09:00');
+      expect(todos.first.endTime, '10:00');
 
       await repository.getTodosByDate(
         DateTime(2026, 5, 3),
         moveCheckedToBottom: false,
       );
-      expect(fakeDb.lastOrderBy, 'createdAt ASC');
+      expect(
+        fakeDb.lastOrderBy,
+        'CASE WHEN startTime IS NULL THEN 1 ELSE 0 END, startTime ASC, createdAt ASC',
+      );
     });
 
-    test('getTodoDatesInMonth tính đúng ngày cuối tháng (kể cả năm nhuận) và dùng distinct', () async {
+    test('getTodoDatesInMonth trải đủ ngày cho todo nhiều ngày kể cả cắt qua biên tháng và năm nhuận', () async {
       fakeDb.queryResult = [
-        {'dueDate': '2024-02-10'},
-        {'dueDate': '2024-02-29'},
+        {'dueDate': '2024-01-30', 'endDate': '2024-02-02'},
+        {'dueDate': '2024-02-28', 'endDate': '2024-03-02'},
       ];
 
       final dates = await repository.getTodoDatesInMonth(2024, 2);
 
       expect(fakeDb.lastTable, DatabaseHelper.todoTable);
-      expect(fakeDb.lastColumns, ['dueDate']);
-      expect(fakeDb.lastDistinct, isTrue);
-      expect(fakeDb.lastWhere, 'dueDate >= ? AND dueDate <= ?');
-      expect(fakeDb.lastWhereArgs, ['2024-02-01', '2024-02-29']);
-      expect(dates, {'2024-02-10', '2024-02-29'});
+      expect(fakeDb.lastColumns, ['dueDate', 'endDate']);
+      expect(fakeDb.lastWhere, 'dueDate <= ? AND endDate >= ?');
+      expect(fakeDb.lastWhereArgs, ['2024-02-29', '2024-02-01']);
+      expect(dates, {'2024-02-01', '2024-02-02', '2024-02-28', '2024-02-29'});
+    });
+
+    test('getOverview tính đúng số liệu hôm nay, quá hạn và 7 ngày tới', () async {
+      fakeDb.queryResult = [
+        {
+          'id': 'overdue',
+          'title': 'Quá hạn',
+          'description': '',
+          'dueDate': '2026-05-01',
+          'endDate': '2026-05-02',
+          'isDone': 0,
+          'createdAt': '2026-05-01T08:00:00.000',
+        },
+        {
+          'id': 'today_done',
+          'title': 'Xong hôm nay',
+          'description': '',
+          'dueDate': '2026-05-05',
+          'endDate': '2026-05-05',
+          'isDone': 1,
+          'completedAt': '2026-05-05T10:00:00.000',
+          'createdAt': '2026-05-05T08:00:00.000',
+        },
+        {
+          'id': 'today_open',
+          'title': 'Chưa xong hôm nay',
+          'description': '',
+          'dueDate': '2026-05-04',
+          'endDate': '2026-05-06',
+          'isDone': 0,
+          'createdAt': '2026-05-04T08:00:00.000',
+        },
+        {
+          'id': 'upcoming',
+          'title': 'Sắp tới',
+          'description': '',
+          'dueDate': '2026-05-08',
+          'endDate': '2026-05-08',
+          'isDone': 0,
+          'createdAt': '2026-05-05T08:00:00.000',
+        },
+      ];
+
+      final overview = await repository.getOverview(DateTime(2026, 5, 5));
+
+      expect(overview.todayTotal, 2);
+      expect(overview.todayDone, 1);
+      expect(overview.overdueCount, 1);
+      expect(overview.overdueTodos.first.id, 'overdue');
+      expect(overview.upcoming7DaysCount, 1);
+      expect(overview.totalCount, 4);
+      expect(overview.totalDone, 1);
+      expect(overview.completedTodayCount, 1);
+      expect(
+        overview.pendingTodos.map((t) => t.id),
+        ['overdue', 'today_open', 'upcoming'],
+      );
     });
 
     test('insertTodo, updateTodo và deleteTodo gửi đúng tham số xuống SQLite', () async {
@@ -147,7 +242,11 @@ void main() {
         title: 'Đọc sách',
         description: 'Chương 1',
         dueDate: DateTime(2026, 6, 15),
+        endDate: DateTime(2026, 6, 17),
+        startTime: '08:30',
+        endTime: '09:30',
         isDone: true,
+        xpAwarded: true,
         createdAt: DateTime(2026, 6, 15, 9),
       );
 
@@ -155,7 +254,9 @@ void main() {
       expect(fakeDb.lastTable, DatabaseHelper.todoTable);
       expect(fakeDb.lastConflictAlgorithm, ConflictAlgorithm.replace);
       expect(fakeDb.lastValues?['dueDate'], '2026-06-15');
-      expect(fakeDb.lastValues?['isDone'], 1);
+      expect(fakeDb.lastValues?['endDate'], '2026-06-17');
+      expect(fakeDb.lastValues?['startTime'], '08:30');
+      expect(fakeDb.lastValues?['xpAwarded'], 1);
 
       await repository.updateTodo(todo);
       expect(fakeDb.lastWhere, 'id = ?');

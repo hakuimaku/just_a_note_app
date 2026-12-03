@@ -1,4 +1,5 @@
 import 'package:just_a_note_app/models/todo.dart';
+import 'package:just_a_note_app/models/todo_overview.dart';
 import 'package:just_a_note_app/repositories/todo_repository.dart';
 
 class FakeTodoRepository implements TodoRepository {
@@ -14,7 +15,7 @@ class FakeTodoRepository implements TodoRepository {
 
   List<Todo> get storedTodos => List.unmodifiable(_todos);
 
-  String _dateKey(DateTime d) => d.toIso8601String().substring(0, 10);
+  String _dateKey(DateTime d) => Todo.formatDateOnly(d);
 
   @override
   Future<List<Todo>> getTodosByDate(
@@ -26,10 +27,21 @@ class FakeTodoRepository implements TodoRepository {
       return onGetTodosByDate!(date, moveCheckedToBottom);
     }
     final key = _dateKey(date);
-    final result = _todos.where((t) => _dateKey(t.dueDate) == key).toList();
+    final result = _todos.where((t) {
+      final start = _dateKey(t.dueDate);
+      final end = _dateKey(t.endDate);
+      return start.compareTo(key) <= 0 && end.compareTo(key) >= 0;
+    }).toList();
     result.sort((a, b) {
       if (moveCheckedToBottom && a.isDone != b.isDone) {
         return a.isDone ? 1 : -1;
+      }
+      final aHasTime = a.startTime != null ? 0 : 1;
+      final bHasTime = b.startTime != null ? 0 : 1;
+      if (aHasTime != bHasTime) return aHasTime.compareTo(bHasTime);
+      if (a.startTime != null && b.startTime != null) {
+        final cmp = a.startTime!.compareTo(b.startTime!);
+        if (cmp != 0) return cmp;
       }
       return a.createdAt.compareTo(b.createdAt);
     });
@@ -38,11 +50,76 @@ class FakeTodoRepository implements TodoRepository {
 
   @override
   Future<Set<String>> getTodoDatesInMonth(int year, int month) async {
-    final prefix = '$year-${month.toString().padLeft(2, '0')}-';
-    return _todos
-        .map((t) => _dateKey(t.dueDate))
-        .where((key) => key.startsWith(prefix))
-        .toSet();
+    final monthStart = DateTime(year, month, 1);
+    final monthEnd = DateTime(year, month + 1, 0);
+    final dates = <String>{};
+    for (final t in _todos) {
+      final start = DateTime(t.dueDate.year, t.dueDate.month, t.dueDate.day);
+      final end = DateTime(t.endDate.year, t.endDate.month, t.endDate.day);
+      if (start.isAfter(monthEnd) || end.isBefore(monthStart)) continue;
+      var cursor = start.isBefore(monthStart) ? monthStart : start;
+      final clampedEnd = end.isAfter(monthEnd) ? monthEnd : end;
+      while (!cursor.isAfter(clampedEnd)) {
+        dates.add(_dateKey(cursor));
+        cursor = cursor.add(const Duration(days: 1));
+      }
+    }
+    return dates;
+  }
+
+  @override
+  Future<TodoOverview> getOverview([DateTime? referenceDate]) async {
+    final now = referenceDate ?? DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final todayStr = _dateKey(today);
+    final next7EndStr = _dateKey(today.add(const Duration(days: 7)));
+
+    var todayTotal = 0;
+    var todayDone = 0;
+    var upcoming7DaysCount = 0;
+    var totalDone = 0;
+    var completedTodayCount = 0;
+    final overdueTodos = <Todo>[];
+    final pendingTodos = <Todo>[];
+
+    for (final todo in _todos) {
+      final startStr = _dateKey(todo.dueDate);
+      final endStr = _dateKey(todo.endDate);
+      if (todo.isDone) {
+        totalDone++;
+        if (todo.completedAt != null &&
+            _dateKey(todo.completedAt!) == todayStr) {
+          completedTodayCount++;
+        }
+      } else {
+        pendingTodos.add(todo);
+      }
+      if (startStr.compareTo(todayStr) <= 0 &&
+          endStr.compareTo(todayStr) >= 0) {
+        todayTotal++;
+        if (todo.isDone) todayDone++;
+      }
+      if (!todo.isDone && endStr.compareTo(todayStr) < 0) {
+        overdueTodos.add(todo);
+      }
+      if (!todo.isDone &&
+          startStr.compareTo(todayStr) > 0 &&
+          startStr.compareTo(next7EndStr) <= 0) {
+        upcoming7DaysCount++;
+      }
+    }
+
+    return TodoOverview(
+      todayTotal: todayTotal,
+      todayDone: todayDone,
+      overdueCount: overdueTodos.length,
+      upcoming7DaysCount: upcoming7DaysCount,
+      totalCount: _todos.length,
+      totalDone: totalDone,
+      completedTodayCount: completedTodayCount,
+      overdueTodos: overdueTodos,
+      pendingTodos: pendingTodos,
+    );
   }
 
   @override
