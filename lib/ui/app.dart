@@ -6,6 +6,7 @@ import 'package:just_a_note_app/repositories/database_helper.dart';
 import 'package:just_a_note_app/repositories/note_repository.dart';
 import 'package:just_a_note_app/repositories/settings_repository.dart';
 import 'package:just_a_note_app/repositories/tag_repository.dart';
+import 'package:just_a_note_app/repositories/todo_gamification_repository.dart';
 import 'package:just_a_note_app/repositories/todo_repository.dart';
 import 'package:just_a_note_app/ui/app_drawer.dart';
 import 'package:just_a_note_app/ui/viewModels/navigation_view_model.dart';
@@ -62,6 +63,7 @@ class _AppState extends State<App> {
     _todoViewModel = TodoViewModel(
       settingsViewModel: _settingsViewModel,
       repository: TodoRepository(dbHelper: dbHelper),
+      gamificationRepository: TodoGamificationRepository(dbHelper: dbHelper),
     );
 
     // Khởi tạo NoteViewModel lắng nghe SettingsViewModel
@@ -188,6 +190,8 @@ class _AppState extends State<App> {
                     .firstOrNull;
 
           return Scaffold(
+            // TodoScreen không có TextField trực tiếp; tắt resize để TableCalendar không bị relayout khi bàn phím mở trên modal
+            resizeToAvoidBottomInset: currentScreen != AppScreen.todo,
             appBar: AppBar(
               title: Text(
                 _getScreenTitle(currentScreen, selectedTag: selectedTag),

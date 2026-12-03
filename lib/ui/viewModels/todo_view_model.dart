@@ -2,11 +2,15 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:just_a_note_app/models/todo.dart';
+import 'package:just_a_note_app/models/todo_gamification.dart';
+import 'package:just_a_note_app/models/todo_overview.dart';
+import 'package:just_a_note_app/repositories/todo_gamification_repository.dart';
 import 'package:just_a_note_app/repositories/todo_repository.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 
 class TodoViewModel extends ChangeNotifier {
   final TodoRepository _repository;
+  final TodoGamificationRepository? _gamificationRepository;
   final SettingsViewModel? _settingsViewModel;
   final http.Client? _httpClient;
   final String? _holidayApiKey;
@@ -17,27 +21,36 @@ class TodoViewModel extends ChangeNotifier {
   // Bộ đếm tuần tự chống race condition khi chọn ngày / đổi tháng / tải ngày lễ liên tiếp
   int _todoLoadSeq = 0;
   int _markerLoadSeq = 0;
+  int _overviewLoadSeq = 0;
   int _holidayLoadSeq = 0;
+  int _idCounter = 0;
 
-  // Ngày đang chọn trên lịch
   DateTime _selectedDay = DateTime.now();
   DateTime get selectedDay => _selectedDay;
 
-  // Tháng/năm đang hiển thị trên lịch (dùng để fetch holidays và todos markers)
   DateTime _focusedMonth = DateTime.now();
   DateTime get focusedMonth => _focusedMonth;
 
-  // Danh sách todos của ngày đang chọn
   List<Todo> _todosForSelectedDay = [];
   List<Todo> get todosForSelectedDay =>
       List.unmodifiable(_todosForSelectedDay);
 
-  // Set ngày (dạng "yyyy-MM-dd") có todos trong tháng đang xem (dùng vẽ marker)
   Set<String> _todoDatesInMonth = {};
   Set<String> get todoDatesInMonth => _todoDatesInMonth;
 
+  TodoOverview _overview = const TodoOverview();
+  TodoOverview get overview => _overview;
+
+  Set<String> _overdueTodoDates = {};
+
+  TodoProgress _progress = const TodoProgress();
+  TodoProgress get progress => _progress;
+
+  Map<String, DateTime> _unlockedAchievements = {};
+  Map<String, DateTime> get unlockedAchievements =>
+      Map.unmodifiable(_unlockedAchievements);
+
   // ---- Holidays (Google Calendar API) ----
-  // Map: "yyyy-MM-dd" -> List<tên ngày lễ>
   Map<String, List<String>> _holidays = {};
   Map<String, List<String>> get holidays => _holidays;
   bool _isLoadingHolidays = false;
@@ -47,6 +60,7 @@ class TodoViewModel extends ChangeNotifier {
 
   TodoViewModel({
     TodoRepository? repository,
+    this._gamificationRepository,
     this._settingsViewModel,
     this._httpClient,
     this._holidayApiKey,
@@ -55,6 +69,11 @@ class TodoViewModel extends ChangeNotifier {
         _settingsViewModel?.settings.moveCheckedToBottom ?? true;
     _settingsViewModel?.addListener(_onSettingsChanged);
     _init();
+  }
+
+  String _nextTodoId([int offset = 0]) {
+    _idCounter++;
+    return '${DateTime.now().microsecondsSinceEpoch}_${_idCounter}_$offset';
   }
 
   void _onSettingsChanged() {
@@ -84,18 +103,34 @@ class TodoViewModel extends ChangeNotifier {
     if (_disposed) return;
     await _loadTodoMarkers();
     if (_disposed) return;
+    await _loadOverview();
+    if (_disposed) return;
+    await _loadGamification();
+    if (_disposed) return;
     await fetchHolidaysForYear(_focusedMonth.year);
   }
 
   // ---- Điều hướng lịch ----
-  /// Người dùng bấm chọn 1 ngày trên lịch
   Future<void> selectDay(DateTime day) async {
+    final monthChanged =
+        day.year != _focusedMonth.year || day.month != _focusedMonth.month;
+    final yearChanged = day.year != _focusedMonth.year;
     _selectedDay = day;
+    if (monthChanged) {
+      _focusedMonth = day;
+    }
     _safeNotifyListeners();
     await _loadTodosForSelectedDay();
+    if (_disposed) return;
+    if (monthChanged) {
+      await _loadTodoMarkers();
+      if (_disposed) return;
+    }
+    if (yearChanged) {
+      await fetchHolidaysForYear(day.year);
+    }
   }
 
-  /// Người dùng chuyển tháng (PageView của table_calendar gọi callback này)
   Future<void> onPageChanged(DateTime focusedDay) async {
     final bool yearChanged = focusedDay.year != _focusedMonth.year;
     _focusedMonth = focusedDay;
@@ -130,16 +165,56 @@ class TodoViewModel extends ChangeNotifier {
     _safeNotifyListeners();
   }
 
+  Future<void> _loadOverview() async {
+    final seq = ++_overviewLoadSeq;
+    final data = await _repository.getOverview();
+    if (_disposed || seq != _overviewLoadSeq) return;
+    _overview = data;
+    final overdueDates = <String>{};
+    for (final todo in data.overdueTodos) {
+      var cursor = DateTime(
+        todo.dueDate.year,
+        todo.dueDate.month,
+        todo.dueDate.day,
+      );
+      final end = DateTime(
+        todo.endDate.year,
+        todo.endDate.month,
+        todo.endDate.day,
+      );
+      while (!cursor.isAfter(end)) {
+        overdueDates.add(Todo.formatDateOnly(cursor));
+        cursor = cursor.add(const Duration(days: 1));
+      }
+    }
+    _overdueTodoDates = overdueDates;
+    _safeNotifyListeners();
+  }
+
+  Future<void> _loadGamification() async {
+    final repo = _gamificationRepository;
+    if (repo == null) return;
+    final progress = await repo.getProgress();
+    final unlocked = await repo.getUnlockedAchievements();
+    if (_disposed) return;
+    _progress = progress;
+    _unlockedAchievements = {
+      for (final item in unlocked) item.id: item.unlockedAt,
+    };
+    _safeNotifyListeners();
+  }
+
   Future<void> reload() async {
     await _loadTodosForSelectedDay();
     if (_disposed) return;
     await _loadTodoMarkers();
+    if (_disposed) return;
+    await _loadOverview();
+    if (_disposed) return;
+    await _loadGamification();
   }
 
   // ---- Holidays (Google Calendar API) ----
-
-  /// Fetch ngày lễ Việt Nam cho năm [year].
-  /// API key đọc từ --dart-define-from-file=secrets.json
   Future<void> fetchHolidaysForYear(int year) async {
     final apiKey =
         _holidayApiKey ?? const String.fromEnvironment('HOLIDAY_API_KEY');
@@ -186,14 +261,11 @@ class TodoViewModel extends ChangeNotifier {
           final endDate = endStr != null
               ? DateTime.parse(endStr).subtract(const Duration(days: 1))
               : startDate;
-          final dayCount =
-              endDate.difference(startDate).inDays + 1; // số ngày diễn ra
+          final dayCount = endDate.difference(startDate).inDays + 1;
 
           for (int i = 0; i < dayCount; i++) {
             final d = startDate.add(Duration(days: i));
-            final key = '${d.year}-'
-                '${d.month.toString().padLeft(2, '0')}-'
-                '${d.day.toString().padLeft(2, '0')}';
+            final key = Todo.formatDateOnly(d);
             result.putIfAbsent(key, () => []).add(summary);
           }
         }
@@ -216,17 +288,32 @@ class TodoViewModel extends ChangeNotifier {
 
   // ---- CRUD Todo ----
 
+  DateTime _normalizeEndDate(DateTime startDate, DateTime? endDate) {
+    final startOnly = DateTime(startDate.year, startDate.month, startDate.day);
+    if (endDate == null) return startOnly;
+    final endOnly = DateTime(endDate.year, endDate.month, endDate.day);
+    return endOnly.isBefore(startOnly) ? startOnly : endOnly;
+  }
+
   Future<void> addTodo({
     required String title,
     String description = '',
     required DateTime dueDate,
+    DateTime? endDate,
+    String? startTime,
+    String? endTime,
   }) async {
     if (title.trim().isEmpty) return;
+    final startOnly = DateTime(dueDate.year, dueDate.month, dueDate.day);
+    final normalizedEnd = _normalizeEndDate(startOnly, endDate);
     final todo = Todo(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: _nextTodoId(),
       title: title.trim(),
       description: description.trim(),
-      dueDate: dueDate,
+      dueDate: startOnly,
+      endDate: normalizedEnd,
+      startTime: startTime,
+      endTime: endTime,
       createdAt: DateTime.now(),
     );
     await _repository.insertTodo(todo);
@@ -239,12 +326,24 @@ class TodoViewModel extends ChangeNotifier {
     String? title,
     String? description,
     DateTime? dueDate,
+    DateTime? endDate,
+    String? startTime,
+    bool clearStartTime = false,
+    String? endTime,
+    bool clearEndTime = false,
     bool? isDone,
   }) async {
+    final nextStart = dueDate ?? todo.dueDate;
+    final nextEnd = _normalizeEndDate(nextStart, endDate ?? todo.endDate);
     final updated = todo.copyWith(
       title: title,
       description: description,
-      dueDate: dueDate,
+      dueDate: nextStart,
+      endDate: nextEnd,
+      startTime: startTime,
+      clearStartTime: clearStartTime,
+      endTime: endTime,
+      clearEndTime: clearEndTime,
       isDone: isDone,
     );
     await _repository.updateTodo(updated);
@@ -252,8 +351,56 @@ class TodoViewModel extends ChangeNotifier {
     await reload();
   }
 
-  Future<void> toggleDone(Todo todo) async {
-    await updateTodo(todo, isDone: !todo.isDone);
+  Future<CompletionReward?> toggleDone(Todo todo) async {
+    final markingDone = !todo.isDone;
+    final now = DateTime.now();
+
+    if (!markingDone) {
+      final updated = todo.copyWith(
+        isDone: false,
+        clearCompletedAt: true,
+      );
+      await _repository.updateTodo(updated);
+      if (_disposed) return null;
+      await reload();
+      return null;
+    }
+
+    final updated = todo.copyWith(
+      isDone: true,
+      completedAt: now,
+      xpAwarded: true,
+    );
+    await _repository.updateTodo(updated);
+    if (_disposed) return null;
+
+    final nextOverview = await _repository.getOverview(now);
+    if (_disposed) return null;
+
+    final eval = TodoGamificationEngine.evaluateTodoCompleted(
+      currentProgress: _progress,
+      unlockedIds: _unlockedAchievements.keys.toSet(),
+      todoEndDate: todo.endDate,
+      alreadyAwardedXp: todo.xpAwarded,
+      completedTodayCount: nextOverview.completedTodayCount,
+      now: now,
+    );
+
+    if (eval.reward.hasAnyReward) {
+      _progress = eval.nextProgress;
+      for (final item in eval.newlyUnlocked) {
+        _unlockedAchievements[item.id] = item.unlockedAt;
+      }
+      final gamificationRepo = _gamificationRepository;
+      if (gamificationRepo != null) {
+        await gamificationRepo.saveProgress(eval.nextProgress);
+        await gamificationRepo.unlockAchievements(eval.newlyUnlocked);
+      }
+    }
+
+    if (_disposed) return eval.reward.hasAnyReward ? eval.reward : null;
+    await reload();
+    return eval.reward.hasAnyReward ? eval.reward : null;
   }
 
   Future<void> deleteTodo(Todo todo) async {
@@ -262,22 +409,18 @@ class TodoViewModel extends ChangeNotifier {
     await reload();
   }
 
-  /// Helper: lấy ngày lễ của 1 ngày cụ thể
-  List<String> getHolidaysForDay(DateTime day) {
-    final key = '${day.year}-'
-        '${day.month.toString().padLeft(2, '0')}-'
-        '${day.day.toString().padLeft(2, '0')}';
-    return _holidays[key] ?? [];
-  }
+  // ---- Helpers ----
+  List<String> getHolidaysForDay(DateTime day) =>
+      _holidays[Todo.formatDateOnly(day)] ?? [];
 
-  /// Helper: ngày này có todo không (dùng vẽ marker lịch)
-  bool hasTodoOnDate(DateTime day) {
-    final key = '${day.year}-'
-        '${day.month.toString().padLeft(2, '0')}-'
-        '${day.day.toString().padLeft(2, '0')}';
-    return _todoDatesInMonth.contains(key);
-  }
+  bool hasTodoOnDate(DateTime day) =>
+      _todoDatesInMonth.contains(Todo.formatDateOnly(day));
 
-  /// Helper: ngày này có ngày lễ không (dùng vẽ marker lịch)
+  bool hasOverdueTodoOnDate(DateTime day) =>
+      _overdueTodoDates.contains(Todo.formatDateOnly(day));
+
   bool hasHolidayOnDate(DateTime day) => getHolidaysForDay(day).isNotEmpty;
+
+  bool isAchievementUnlocked(String id) =>
+      _unlockedAchievements.containsKey(id);
 }
