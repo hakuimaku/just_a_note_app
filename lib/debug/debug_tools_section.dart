@@ -37,12 +37,15 @@ class _DebugToolsSectionState extends State<DebugToolsSection> {
       await DebugDataSeeder.seedSampleData();
       await widget.noteViewModel.loadNotes();
       await widget.tagViewModel.loadTags();
+      await widget.todoViewModel.reload();
       if (!messenger.mounted) return;
       messenger
         ..clearSnackBars()
         ..showSnackBar(
           const SnackBar(
-            content: Text('Đã tạo 20 ghi chú và 5 nhãn mẫu để test!'),
+            content: Text(
+              'Đã tạo 20 ghi chú, 5 nhãn và 20 công việc mẫu để test!',
+            ),
             duration: Duration(seconds: 3),
           ),
         );
@@ -53,39 +56,6 @@ class _DebugToolsSectionState extends State<DebugToolsSection> {
         ..showSnackBar(
           const SnackBar(
             content: Text('Không thể tạo dữ liệu mẫu. Vui lòng thử lại.'),
-            duration: Duration(seconds: 3),
-          ),
-        );
-    } finally {
-      if (mounted) {
-        setState(() => _isSeeding = false);
-      }
-    }
-  }
-
-  Future<void> _handleSeedTodos() async {
-    if (_isSeeding) return;
-    setState(() => _isSeeding = true);
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await DebugDataSeeder.seedSampleTodos();
-      await widget.todoViewModel.reload();
-      if (!messenger.mounted) return;
-      messenger
-        ..clearSnackBars()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Đã tạo 20 công việc mẫu để test!'),
-            duration: Duration(seconds: 3),
-          ),
-        );
-    } catch (_) {
-      if (!messenger.mounted) return;
-      messenger
-        ..clearSnackBars()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Không thể tạo công việc mẫu. Vui lòng thử lại.'),
             duration: Duration(seconds: 3),
           ),
         );
@@ -114,11 +84,11 @@ class _DebugToolsSectionState extends State<DebugToolsSection> {
               enabled: !_isSeeding,
               leading: Icon(Icons.science_outlined, color: primary),
               title: Text(
-                'Tạo 20 ghi chú và 5 nhãn mẫu',
+                'Tạo dữ liệu mẫu (Note, Nhãn & To-do)',
                 style: textTheme.bodyLarge,
               ),
               subtitle: Text(
-                'Phủ đủ case Chính, Lưu trữ, Thùng rác, nhãn và sắp xếp tiếng Việt',
+                'Chèn 20 ghi chú, 5 nhãn và 20 công việc (có liên kết Note–To-do) để test',
                 style: textTheme.bodySmall,
               ),
               trailing: Icon(
@@ -126,24 +96,6 @@ class _DebugToolsSectionState extends State<DebugToolsSection> {
                 color: semantic.textMuted,
               ),
               onTap: _handleSeedData,
-            ),
-            const Divider(),
-            ListTile(
-              enabled: !_isSeeding,
-              leading: Icon(Icons.checklist_rounded, color: primary),
-              title: Text(
-                'Tạo 20 công việc mẫu',
-                style: textTheme.bodyLarge,
-              ),
-              subtitle: Text(
-                'Phủ đủ case hôm nay, quá khứ, tương lai, tháng khác và trạng thái hoàn thành',
-                style: textTheme.bodySmall,
-              ),
-              trailing: Icon(
-                Icons.chevron_right_rounded,
-                color: semantic.textMuted,
-              ),
-              onTap: _handleSeedTodos,
             ),
           ],
         ),
