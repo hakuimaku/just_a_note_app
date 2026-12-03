@@ -88,6 +88,8 @@ class Note {
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
       archivedAt: clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
+      isPinned: isPinned ?? this.isPinned,
+      imagePath: clearImagePath ? null : (imagePath ?? this.imagePath),
       tags: tags ?? this.tags,
     );
   }
