@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/todo.dart';
+import 'package:just_a_note_app/services/todo_notification_service.dart';
 import 'package:just_a_note_app/ui/views/todo/todo_actions.dart';
 
 class TodoEditorResult {
@@ -13,6 +14,7 @@ class TodoEditorResult {
   final String? startTime;
   final String? endTime;
   final String? noteId;
+  final List<int> reminderMinutes;
 
   const TodoEditorResult({
     required this.title,
@@ -22,6 +24,7 @@ class TodoEditorResult {
     this.startTime,
     this.endTime,
     this.noteId,
+    this.reminderMinutes = const [],
   });
 }
 
@@ -84,6 +87,7 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
   TimeOfDay? _startTime;
   TimeOfDay? _endTime;
   String? _selectedNoteId;
+  late List<int> _reminderMinutes;
   String? _validationError;
 
   bool get _hasEndDate => _endDate != _startDate;
@@ -103,6 +107,7 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
     _startTime = _parseTime(todo?.startTime);
     _endTime = _parseTime(todo?.endTime);
     _selectedNoteId = todo?.noteId ?? widget.initialNoteId;
+    _reminderMinutes = List.of(todo?.reminderMinutes ?? const [])..sort();
   }
 
   @override
@@ -529,8 +534,62 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
         startTime: _startTime != null ? _formatTime(_startTime!) : null,
         endTime: _endTime != null ? _formatTime(_endTime!) : null,
         noteId: _selectedNoteId,
+        reminderMinutes: List.unmodifiable(_reminderMinutes),
       ),
     );
+  }
+
+  Future<void> _openReminderPickerDialog() async {
+    final selected = Set<int>.of(_reminderMinutes);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Nhắc nhở'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final preset in TodoNotificationService.presets)
+                      CheckboxListTile(
+                        value: selected.contains(preset.minutes),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(preset.label),
+                        onChanged: (checked) {
+                          setDialogState(() {
+                            if (checked == true) {
+                              selected.add(preset.minutes);
+                            } else {
+                              selected.remove(preset.minutes);
+                            }
+                          });
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Huỷ'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: const Text('Xong'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (!mounted || confirmed != true) return;
+    setState(() {
+      _reminderMinutes = selected.toList()..sort();
+    });
   }
 
   @override
@@ -636,6 +695,22 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                         ? () => setState(() => _selectedNoteId = null)
                         : null,
                   ),
+                for (final minutes in _reminderMinutes)
+                  _ScheduleChip(
+                    icon: Icons.notifications_active_outlined,
+                    label: TodoNotificationService.formatOffsetLabel(minutes),
+                    isActive: true,
+                    onTap: _openReminderPickerDialog,
+                    onClear: () => setState(() {
+                      _reminderMinutes.remove(minutes);
+                    }),
+                  ),
+                _ScheduleChip(
+                  icon: Icons.notifications_none_rounded,
+                  label: _reminderMinutes.isEmpty ? 'Nhắc nhở' : 'Thêm nhắc nhở',
+                  isActive: false,
+                  onTap: _openReminderPickerDialog,
+                ),
               ],
             ),
             if (_validationError != null) ...[

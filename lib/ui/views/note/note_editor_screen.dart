@@ -155,6 +155,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       startTime: result.startTime,
       endTime: result.endTime,
       noteId: noteId,
+      reminderMinutes: result.reminderMinutes,
     );
   }
 
@@ -181,6 +182,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       clearEndTime: result.endTime == null,
       noteId: result.noteId,
       clearNoteId: result.noteId == null,
+      reminderMinutes: result.reminderMinutes,
     );
   }
 

@@ -9,6 +9,7 @@ import 'package:just_a_note_app/repositories/settings_repository.dart';
 import 'package:just_a_note_app/repositories/tag_repository.dart';
 import 'package:just_a_note_app/repositories/todo_gamification_repository.dart';
 import 'package:just_a_note_app/repositories/todo_repository.dart';
+import 'package:just_a_note_app/services/todo_notification_service.dart';
 import 'package:just_a_note_app/ui/app_drawer.dart';
 import 'package:just_a_note_app/ui/viewModels/navigation_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
@@ -38,6 +39,7 @@ class _AppState extends State<App> {
   late final TagViewModel _tagViewModel;
   late final TodoViewModel _todoViewModel;
   late final SettingsViewModel _settingsViewModel;
+  late final TodoNotificationService _todoNotificationService;
 
   AppAccentColor? _cachedAccentColor;
   ThemeData? _cachedTheme;
@@ -61,11 +63,16 @@ class _AppState extends State<App> {
       repository: SettingsRepository(dbHelper: dbHelper),
     );
 
+    _todoNotificationService = TodoNotificationService();
+
     _todoViewModel = TodoViewModel(
       settingsViewModel: _settingsViewModel,
       repository: TodoRepository(dbHelper: dbHelper),
       gamificationRepository: TodoGamificationRepository(dbHelper: dbHelper),
+      notificationService: _todoNotificationService,
     );
+
+    _initNotifications();
 
     // Khởi tạo NoteViewModel lắng nghe SettingsViewModel và báo lại TodoViewModel khi xóa vĩnh viễn Note
     _noteViewModel = NoteViewModel(
@@ -79,6 +86,12 @@ class _AppState extends State<App> {
       noteViewModel: _noteViewModel,
       repository: TagRepository(dbHelper: dbHelper),
     );
+  }
+
+  Future<void> _initNotifications() async {
+    await _todoNotificationService.init();
+    if (!mounted) return;
+    await _todoViewModel.syncAllNotifications();
   }
 
   @override

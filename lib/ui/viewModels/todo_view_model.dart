@@ -6,12 +6,14 @@ import 'package:just_a_note_app/models/todo_gamification.dart';
 import 'package:just_a_note_app/models/todo_overview.dart';
 import 'package:just_a_note_app/repositories/todo_gamification_repository.dart';
 import 'package:just_a_note_app/repositories/todo_repository.dart';
+import 'package:just_a_note_app/services/todo_notification_service.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 
 class TodoViewModel extends ChangeNotifier {
   final TodoRepository _repository;
   final TodoGamificationRepository? _gamificationRepository;
   final SettingsViewModel? _settingsViewModel;
+  final TodoNotificationService? _notificationService;
   final http.Client? _httpClient;
   final String? _holidayApiKey;
 
@@ -71,6 +73,7 @@ class TodoViewModel extends ChangeNotifier {
     TodoRepository? repository,
     this._gamificationRepository,
     this._settingsViewModel,
+    this._notificationService,
     this._httpClient,
     this._holidayApiKey,
   }) : _repository = repository ?? TodoRepository() {
@@ -340,6 +343,7 @@ class TodoViewModel extends ChangeNotifier {
     String? startTime,
     String? endTime,
     String? noteId,
+    List<int> reminderMinutes = const [],
   }) async {
     if (title.trim().isEmpty) return;
     final startOnly = DateTime(dueDate.year, dueDate.month, dueDate.day);
@@ -354,8 +358,10 @@ class TodoViewModel extends ChangeNotifier {
       endTime: endTime,
       createdAt: DateTime.now(),
       noteId: noteId,
+      reminderMinutes: reminderMinutes,
     );
     await _repository.insertTodo(todo);
+    await _notificationService?.syncTodo(todo);
     if (_disposed) return;
     await reload();
   }
@@ -373,6 +379,7 @@ class TodoViewModel extends ChangeNotifier {
     bool? isDone,
     String? noteId,
     bool clearNoteId = false,
+    List<int>? reminderMinutes,
   }) async {
     final nextStart = dueDate ?? todo.dueDate;
     final nextEnd = _normalizeEndDate(nextStart, endDate ?? todo.endDate);
@@ -388,8 +395,10 @@ class TodoViewModel extends ChangeNotifier {
       isDone: isDone,
       noteId: noteId,
       clearNoteId: clearNoteId,
+      reminderMinutes: reminderMinutes,
     );
     await _repository.updateTodo(updated);
+    await _notificationService?.syncTodo(updated);
     if (_disposed) return;
     await reload();
   }
@@ -405,6 +414,7 @@ class TodoViewModel extends ChangeNotifier {
         clearCompletedAt: true,
       );
       await _repository.updateTodo(updated);
+      await _notificationService?.syncTodo(updated);
       if (_disposed) return null;
       await reload();
       return null;
@@ -416,6 +426,7 @@ class TodoViewModel extends ChangeNotifier {
       xpAwarded: true,
     );
     await _repository.updateTodo(updated);
+    await _notificationService?.cancelTodo(todo.id);
     if (_disposed) return null;
 
     final nextOverview = await _repository.getOverview(now);
@@ -449,8 +460,17 @@ class TodoViewModel extends ChangeNotifier {
 
   Future<void> deleteTodo(Todo todo) async {
     await _repository.deleteTodo(todo.id);
+    await _notificationService?.cancelTodo(todo.id);
     if (_disposed) return;
     await reload();
+  }
+
+  Future<void> syncAllNotifications() async {
+    final service = _notificationService;
+    if (service == null) return;
+    final data = await _repository.getOverview();
+    if (_disposed) return;
+    await service.rescheduleAll(data.pendingTodos);
   }
 
   Future<List<Todo>> getTodosByNoteId(String noteId) {
@@ -467,6 +487,15 @@ class TodoViewModel extends ChangeNotifier {
   Future<void> deleteTodosByNoteIds(Iterable<String> noteIds) async {
     final ids = noteIds.toList();
     if (ids.isEmpty) return;
+    final service = _notificationService;
+    if (service != null) {
+      for (final noteId in ids) {
+        final linkedTodos = await _repository.getTodosByNoteId(noteId);
+        for (final todo in linkedTodos) {
+          await service.cancelTodo(todo.id);
+        }
+      }
+    }
     await _repository.deleteTodosByNoteIds(ids);
     if (_disposed) return;
     await reload();

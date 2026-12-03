@@ -11,6 +11,8 @@ class Todo {
   final bool xpAwarded;
   final DateTime createdAt;
   final String? noteId;
+  // Danh sách số phút báo trước (vd: 10080 = 7 ngày, 4320 = 3 ngày, 1440 = 1 ngày, 0 = đúng giờ)
+  final List<int> reminderMinutes;
 
   Todo({
     required this.id,
@@ -25,6 +27,7 @@ class Todo {
     this.xpAwarded = false,
     required this.createdAt,
     this.noteId,
+    this.reminderMinutes = const [],
   }) : endDate = endDate ?? dueDate;
 
   DateTime get startDate => dueDate;
@@ -68,6 +71,7 @@ class Todo {
       'xpAwarded': xpAwarded ? 1 : 0,
       'createdAt': createdAt.toIso8601String(),
       'noteId': noteId,
+      'reminderMinutes': reminderMinutes.join(','),
     };
   }
 
@@ -75,6 +79,14 @@ class Todo {
     final startStr = map['dueDate'] as String;
     final endStr = (map['endDate'] as String?) ?? startStr;
     final completedAtStr = map['completedAt'] as String?;
+    final reminderStr = (map['reminderMinutes'] as String?) ?? '';
+    final reminderMinutes = reminderStr.trim().isEmpty
+        ? const <int>[]
+        : reminderStr
+              .split(',')
+              .map((e) => int.tryParse(e.trim()))
+              .whereType<int>()
+              .toList();
     return Todo(
       id: map['id'] as String,
       title: map['title'] as String,
@@ -89,6 +101,7 @@ class Todo {
       xpAwarded: ((map['xpAwarded'] as int?) ?? 0) == 1,
       createdAt: DateTime.parse(map['createdAt'] as String),
       noteId: map['noteId'] as String?,
+      reminderMinutes: reminderMinutes,
     );
   }
 
@@ -109,6 +122,7 @@ class Todo {
     DateTime? createdAt,
     String? noteId,
     bool clearNoteId = false,
+    List<int>? reminderMinutes,
   }) {
     return Todo(
       id: id ?? this.id,
@@ -124,6 +138,7 @@ class Todo {
       xpAwarded: xpAwarded ?? this.xpAwarded,
       createdAt: createdAt ?? this.createdAt,
       noteId: clearNoteId ? null : (noteId ?? this.noteId),
+      reminderMinutes: reminderMinutes ?? this.reminderMinutes,
     );
   }
 }

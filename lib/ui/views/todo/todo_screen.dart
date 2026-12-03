@@ -167,6 +167,7 @@ class _TodoScreenState extends State<TodoScreen> {
       clearEndTime: result.endTime == null,
       noteId: result.noteId,
       clearNoteId: result.noteId == null,
+      reminderMinutes: result.reminderMinutes,
     );
   }
 
@@ -614,6 +615,7 @@ class _TodoScreenState extends State<TodoScreen> {
       startTime: result.startTime,
       endTime: result.endTime,
       noteId: result.noteId,
+      reminderMinutes: result.reminderMinutes,
     );
   }
 }
