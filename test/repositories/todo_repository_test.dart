@@ -31,9 +31,22 @@ class _FakeDatabase implements Database {
   bool? lastDistinct;
   Map<String, Object?>? lastValues;
   ConflictAlgorithm? lastConflictAlgorithm;
+  String? lastRawQuerySql;
+  List<Object?>? lastRawQueryArgs;
 
   final _FakeTransaction fakeTxn = _FakeTransaction();
   List<Map<String, Object?>> queryResult = const [];
+  List<Map<String, Object?>> rawQueryResult = const [];
+
+  @override
+  Future<List<Map<String, Object?>>> rawQuery(
+    String sql, [
+    List<Object?>? arguments,
+  ]) async {
+    lastRawQuerySql = sql;
+    lastRawQueryArgs = arguments;
+    return rawQueryResult;
+  }
 
   @override
   Future<T> transaction<T>(
@@ -265,6 +278,41 @@ void main() {
       await repository.deleteTodo('t1');
       expect(fakeDb.lastWhere, 'id = ?');
       expect(fakeDb.lastWhereArgs, ['t1']);
+    });
+
+    test('getTodosByNoteId, countTodosByNoteIds và deleteTodosByNoteIds truy vấn đúng theo noteId', () async {
+      fakeDb.queryResult = [
+        {
+          'id': 't-note-1',
+          'title': 'Việc thuộc ghi chú',
+          'description': '',
+          'dueDate': '2026-06-15',
+          'endDate': '2026-06-15',
+          'isDone': 0,
+          'xpAwarded': 0,
+          'createdAt': '2026-06-15T09:00:00.000',
+          'noteId': 'note-1',
+        },
+      ];
+
+      final todos = await repository.getTodosByNoteId('note-1');
+      expect(fakeDb.lastWhere, 'noteId = ?');
+      expect(fakeDb.lastWhereArgs, ['note-1']);
+      expect(todos.single.noteId, 'note-1');
+
+      fakeDb.rawQueryResult = [
+        {'count': 3},
+      ];
+      final count = await repository.countTodosByNoteIds(['note-1', 'note-2']);
+      expect(count, 3);
+      expect(fakeDb.lastRawQuerySql, contains('WHERE noteId IN (?, ?)'));
+      expect(fakeDb.lastRawQueryArgs, ['note-1', 'note-2']);
+
+      expect(await repository.countTodosByNoteIds(const []), 0);
+
+      await repository.deleteTodosByNoteIds(['note-1', 'note-2']);
+      expect(fakeDb.lastWhere, 'noteId IN (?, ?)');
+      expect(fakeDb.lastWhereArgs, ['note-1', 'note-2']);
     });
   });
 }

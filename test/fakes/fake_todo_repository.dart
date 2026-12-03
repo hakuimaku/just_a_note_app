@@ -137,6 +137,46 @@ class FakeTodoRepository implements TodoRepository {
   }
 
   @override
+  Future<List<Todo>> getTodosByNoteId(
+    String noteId, {
+    bool moveCheckedToBottom = true,
+  }) async {
+    final result = _todos.where((t) => t.noteId == noteId).toList();
+    result.sort((a, b) {
+      if (moveCheckedToBottom && a.isDone != b.isDone) {
+        return a.isDone ? 1 : -1;
+      }
+      final dateCmp = _dateKey(a.dueDate).compareTo(_dateKey(b.dueDate));
+      if (dateCmp != 0) return dateCmp;
+      final aHasTime = a.startTime != null ? 0 : 1;
+      final bHasTime = b.startTime != null ? 0 : 1;
+      if (aHasTime != bHasTime) return aHasTime.compareTo(bHasTime);
+      if (a.startTime != null && b.startTime != null) {
+        final cmp = a.startTime!.compareTo(b.startTime!);
+        if (cmp != 0) return cmp;
+      }
+      return a.createdAt.compareTo(b.createdAt);
+    });
+    return result;
+  }
+
+  @override
+  Future<int> countTodosByNoteIds(Iterable<String> noteIds) async {
+    final idSet = noteIds.toSet();
+    if (idSet.isEmpty) return 0;
+    return _todos
+        .where((t) => t.noteId != null && idSet.contains(t.noteId))
+        .length;
+  }
+
+  @override
+  Future<void> deleteTodosByNoteIds(Iterable<String> noteIds) async {
+    final idSet = noteIds.toSet();
+    if (idSet.isEmpty) return;
+    _todos.removeWhere((t) => t.noteId != null && idSet.contains(t.noteId));
+  }
+
+  @override
   Future<void> deleteTodo(String id) async {
     _todos.removeWhere((t) => t.id == id);
   }

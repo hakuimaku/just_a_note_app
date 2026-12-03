@@ -123,4 +123,51 @@ void main() {
     expect(vm.selectedDay.day, now.day);
     expect(find.text('Hôm nay'), findsNothing);
   });
+
+  testWidgets('Tab Tổng quan bấm vào todo sẽ chuyển sang tab Lịch và focus đúng todo đó', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final targetDate = DateTime(now.year, now.month, now.day).add(
+      const Duration(days: 2),
+    );
+    final vm = TodoViewModel(
+      repository: FakeTodoRepository(
+        initialTodos: [
+          Todo(
+            id: 't-overview',
+            title: 'Việc từ tab tổng quan',
+            dueDate: targetDate,
+            createdAt: now,
+          ),
+        ],
+      ),
+      holidayApiKey: '',
+    );
+    addTearDown(vm.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(body: TodoScreen(viewModel: vm)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tổng quan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Việc từ tab tổng quan'), findsOneWidget);
+
+    await tester.tap(find.text('Việc từ tab tổng quan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(vm.selectedDay.year, targetDate.year);
+    expect(vm.selectedDay.month, targetDate.month);
+    expect(vm.selectedDay.day, targetDate.day);
+    expect(vm.focusedTodoId, 't-overview');
+
+    await tester.pump(const Duration(milliseconds: 1900));
+    expect(vm.focusedTodoId, isNull);
+  });
 }
