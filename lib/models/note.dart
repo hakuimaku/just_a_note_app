@@ -9,6 +9,9 @@ class Note {
   final DateTime? deletedAt;
   final List<Tag>? tags;
   final DateTime? archivedAt;
+  final bool isPinned;
+  // Ảnh có thể null khi khởi tạo một note mới
+  final String? imagePath;
 
   Note({
     required this.id,
@@ -19,6 +22,8 @@ class Note {
     this.deletedAt,
     this.tags,
     this.archivedAt,
+    this.isPinned = false,
+    this.imagePath,
   });
   //Chuyển đối tượng Note thành Map để lưu vào SQLite
   Map<String, Object?> toMap() {
@@ -31,6 +36,9 @@ class Note {
       'updatedAt': updatedAt?.toIso8601String(),
       'deletedAt': deletedAt?.toIso8601String(),
       'archivedAt': archivedAt?.toIso8601String(),
+      // 1 là đang ghim 0 là chưa ghim
+      'isPinned': isPinned ? 1 : 0,
+      'imagePath': imagePath,
     };
   }
 
@@ -50,6 +58,8 @@ class Note {
       archivedAt: map['archivedAt'] != null
           ? DateTime.parse(map['archivedAt'] as String)
           : null,
+      isPinned: (map['isPinned'] as int? ?? 0) == 1,
+      imagePath: map['imagePath'] as String?,
       tags: tags,
     );
   }
@@ -65,6 +75,9 @@ class Note {
     bool clearDeletedAt = false,
     DateTime? archivedAt,
     bool clearArchivedAt = false,
+    bool? isPinned,
+    String? imagePath,
+    bool clearImagePath = false,
     List<Tag>? tags,
   }) {
     return Note(
