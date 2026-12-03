@@ -1,17 +1,34 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
+import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/todo.dart';
-import 'package:just_a_note_app/models/todo_gamification.dart';
+import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
+import 'package:just_a_note_app/ui/views/note/note_editor_screen.dart';
+import 'package:just_a_note_app/ui/views/todo/todo_actions.dart';
+import 'package:just_a_note_app/ui/views/todo/todo_card.dart';
 import 'package:just_a_note_app/ui/views/todo/todo_edit_dialog.dart';
 import 'package:just_a_note_app/ui/views/todo/todo_overview_tab.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 class TodoScreen extends StatefulWidget {
   final TodoViewModel viewModel;
+  final NoteViewModel? noteViewModel;
+  final TagViewModel? tagViewModel;
+  final SettingsViewModel? settingsViewModel;
 
-  const TodoScreen({super.key, required this.viewModel});
+  const TodoScreen({
+    super.key,
+    required this.viewModel,
+    this.noteViewModel,
+    this.tagViewModel,
+    this.settingsViewModel,
+  });
 
   @override
   State<TodoScreen> createState() => _TodoScreenState();
@@ -19,126 +36,159 @@ class TodoScreen extends StatefulWidget {
 
 class _TodoScreenState extends State<TodoScreen> {
   int _selectedTab = 0;
+  int _lastHandledFocusSeq = 0;
+  Timer? _highlightTimer;
+  final ScrollController _calendarScrollController = ScrollController();
+  final Map<String, GlobalKey> _todoItemKeys = {};
 
   TodoViewModel get viewModel => widget.viewModel;
 
-  Future<void> _handleToggleDone(Todo todo) async {
-    final reward = await viewModel.toggleDone(todo);
-    if (!mounted || reward == null || !reward.hasAnyReward) return;
-    await _showRewardFeedback(reward);
+  @override
+  void initState() {
+    super.initState();
+    widget.viewModel.addListener(_syncFocusRequest);
+    _syncFocusRequest();
   }
 
-  // Lên cấp hoặc mở khóa huy hiệu hiện dialog nổi bật; chỉ cộng XP thường thì hiện SnackBar ngắn gọn
-  Future<void> _showRewardFeedback(CompletionReward reward) async {
-    if (reward.leveledUp || reward.unlockedAchievements.isNotEmpty) {
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) {
-          final primary = dialogContext.colorScheme.primary;
-          return AlertDialog(
-            title: Row(
-              children: [
-                Icon(
-                  reward.leveledUp
-                      ? Icons.workspace_premium_rounded
-                      : Icons.emoji_events_rounded,
-                  color: primary,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    reward.leveledUp
-                        ? 'Lên cấp ${reward.newLevel}!'
-                        : 'Mở khóa huy hiệu!',
-                  ),
-                ),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (reward.xpGained > 0)
-                  Text(
-                    '+${reward.xpGained} XP',
-                    style: TextStyle(
-                      color: primary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: AppTypography.titleMedium,
-                    ),
-                  ),
-                if (reward.unlockedAchievements.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  ...reward.unlockedAchievements.map(
-                    (a) => Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: Row(
-                        children: [
-                          Icon(a.icon, color: primary, size: 20),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  a.title,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  a.description,
-                                  style: TextStyle(
-                                    fontSize: AppTypography.bodySmall,
-                                    color:
-                                        dialogContext.semanticColors.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            actions: [
-              FilledButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Tuyệt vời'),
-              ),
-            ],
-          );
-        },
+  @override
+  void didUpdateWidget(covariant TodoScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.viewModel != widget.viewModel) {
+      oldWidget.viewModel.removeListener(_syncFocusRequest);
+      widget.viewModel.addListener(_syncFocusRequest);
+      _syncFocusRequest();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.viewModel.removeListener(_syncFocusRequest);
+    _highlightTimer?.cancel();
+    _calendarScrollController.dispose();
+    super.dispose();
+  }
+
+  void _syncFocusRequest() {
+    final focusedId = viewModel.focusedTodoId;
+    final seq = viewModel.focusRequestSeq;
+    if (focusedId == null || seq == _lastHandledFocusSeq) return;
+
+    if (_selectedTab != 0 && mounted) {
+      setState(() => _selectedTab = 0);
+    }
+
+    final index =
+        viewModel.todosForSelectedDay.indexWhere((t) => t.id == focusedId);
+    if (index == -1) return;
+
+    _lastHandledFocusSeq = seq;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollToFocusedTodo(focusedId, index);
+    });
+    _highlightTimer?.cancel();
+    _highlightTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted) viewModel.clearFocusedTodo();
+    });
+  }
+
+  void _scrollToFocusedTodo(String todoId, int index) {
+    if (!mounted) return;
+    final targetContext = _todoItemKeys[todoId]?.currentContext;
+    if (targetContext != null) {
+      Scrollable.ensureVisible(
+        targetContext,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+        alignment: 0.3,
       );
       return;
     }
-
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            '+${reward.xpGained} XP • Cấp ${viewModel.progress.level} '
-            '(Chuỗi ${viewModel.progress.currentStreak} ngày)',
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+    if (!_calendarScrollController.hasClients) return;
+    final estimatedOffset = (360.0 + index * 84.0).clamp(
+      0.0,
+      _calendarScrollController.position.maxScrollExtent,
+    );
+    _calendarScrollController.jumpTo(estimatedOffset);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final retryContext = _todoItemKeys[todoId]?.currentContext;
+      if (retryContext != null) {
+        Scrollable.ensureVisible(
+          retryContext,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+          alignment: 0.3,
+        );
+      }
+    });
   }
 
-  void _jumpToDate(DateTime date) {
+  void _openLinkedNote(Note note) {
+    final noteVm = widget.noteViewModel;
+    final tagVm = widget.tagViewModel;
+    final settingsVm = widget.settingsViewModel;
+    if (noteVm == null || tagVm == null || settingsVm == null) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => NoteEditorScreen(
+          viewModel: noteVm,
+          tagViewModel: tagVm,
+          settingsViewModel: settingsVm,
+          todoViewModel: viewModel,
+          note: note,
+          onOpenTodoScreen: (targetTodo) {
+            if (targetTodo != null) {
+              viewModel.focusTodo(targetTodo);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editTodo(Todo todo) async {
+    final result = await TodoEditorDialog.show(
+      context,
+      initialDate: todo.dueDate,
+      initialTodo: todo,
+      availableNotes: widget.noteViewModel?.notes,
+    );
+    if (!mounted || result == null) return;
+    await viewModel.updateTodo(
+      todo,
+      title: result.title,
+      description: result.description,
+      dueDate: result.startDate,
+      endDate: result.endDate,
+      startTime: result.startTime,
+      clearStartTime: result.startTime == null,
+      endTime: result.endTime,
+      clearEndTime: result.endTime == null,
+      noteId: result.noteId,
+      clearNoteId: result.noteId == null,
+    );
+  }
+
+  Future<void> _deleteTodo(Todo todo) async {
+    final confirmed = await confirmDeleteTodo(context, todo);
+    if (!mounted || !confirmed) return;
+    await viewModel.deleteTodo(todo);
+  }
+
+  void _focusTodoFromOverview(Todo todo) {
     setState(() => _selectedTab = 0);
-    viewModel.selectDay(date);
+    viewModel.focusTodo(todo);
   }
 
   @override
   Widget build(BuildContext context) {
+    final listenable = widget.noteViewModel != null
+        ? Listenable.merge([viewModel, widget.noteViewModel!])
+        : viewModel;
+
     return ListenableBuilder(
-      listenable: viewModel,
+      listenable: listenable,
       builder: (context, _) {
         final overdueCount = viewModel.overview.overdueCount;
         return Column(
@@ -189,7 +239,7 @@ class _TodoScreenState extends State<TodoScreen> {
                   ? _buildCalendarTab(context)
                   : TodoOverviewTab(
                       viewModel: viewModel,
-                      onJumpToDate: _jumpToDate,
+                      onFocusTodo: _focusTodoFromOverview,
                     ),
             ),
           ],
@@ -211,6 +261,7 @@ class _TodoScreenState extends State<TodoScreen> {
         viewModel.focusedMonth.month == now.month;
 
     return CustomScrollView(
+      controller: _calendarScrollController,
       slivers: [
         SliverToBoxAdapter(child: _buildCalendar(context)),
         SliverToBoxAdapter(
@@ -516,174 +567,23 @@ class _TodoScreenState extends State<TodoScreen> {
     );
   }
 
-  (String?, String?) _buildScheduleParts(Todo todo) {
-    final String? datePart = todo.isMultiDay
-        ? '${DateFormat('dd/MM').format(todo.dueDate)} → ${DateFormat('dd/MM').format(todo.endDate)}'
-        : null;
-    final String? timePart;
-    if (todo.startTime != null && todo.endTime != null) {
-      timePart = '${todo.startTime} - ${todo.endTime}';
-    } else if (todo.startTime != null) {
-      timePart = todo.startTime;
-    } else if (todo.endTime != null) {
-      timePart = 'Đến ${todo.endTime}';
-    } else {
-      timePart = null;
-    }
-    return (datePart, timePart);
-  }
-
   Widget _buildTodoCard(BuildContext context, Todo todo) {
-    final semantic = context.semanticColors;
-    final (datePart, timePart) = _buildScheduleParts(todo);
-    final hasSchedule = datePart != null || timePart != null;
-    final isOverdue = todo.isOverdue();
-
-    return Card(
-      key: ValueKey(todo.id),
-      margin: const EdgeInsets.only(bottom: AppSpacing.md),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: isOverdue
-            ? BorderSide(color: semantic.danger.withAlpha(140), width: 2.0)
-            : BorderSide.none,
-      ),
-      elevation: 0,
-      child: ListTile(
-        leading: Checkbox(
-          value: todo.isDone,
-          activeColor: context.colorScheme.primary,
-          onChanged: (_) => _handleToggleDone(todo),
-        ),
-        title: Text(
-          todo.title,
-          style: TextStyle(
-            decoration: todo.isDone ? TextDecoration.lineThrough : null,
-            color: todo.isDone ? semantic.textMuted : AppColors.textPrimary,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        subtitle: (todo.description.isNotEmpty || hasSchedule || isOverdue)
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (todo.description.isNotEmpty)
-                    Text(
-                      todo.description,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: semantic.textSecondary),
-                    ),
-                  if (hasSchedule || isOverdue)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text.rich(
-                        TextSpan(
-                          style: TextStyle(
-                            fontSize: AppTypography.bodySmall,
-                            color: semantic.textMuted,
-                          ),
-                          children: [
-                            if (datePart != null) ...[
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(right: 3),
-                                  child: Icon(
-                                    Icons.date_range_rounded,
-                                    size: 13,
-                                    color: semantic.textMuted,
-                                  ),
-                                ),
-                              ),
-                              TextSpan(text: datePart),
-                              if (timePart != null || isOverdue)
-                                const TextSpan(text: '  '),
-                            ],
-                            if (timePart != null) ...[
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(right: 3),
-                                  child: Icon(
-                                    Icons.schedule_rounded,
-                                    size: 13,
-                                    color: semantic.textMuted,
-                                  ),
-                                ),
-                              ),
-                              TextSpan(text: timePart),
-                              if (isOverdue) const TextSpan(text: '  '),
-                            ],
-                            if (isOverdue)
-                              TextSpan(
-                                text: 'Quá hạn',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: semantic.danger,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              )
-            : null,
-        trailing: PopupMenuButton<String>(
-          onSelected: (val) async {
-            if (val == 'edit') {
-              final result = await TodoEditorDialog.show(
-                context,
-                initialDate: todo.dueDate,
-                initialTodo: todo,
-              );
-              if (result == null) return;
-              await viewModel.updateTodo(
-                todo,
-                title: result.title,
-                description: result.description,
-                dueDate: result.startDate,
-                endDate: result.endDate,
-                startTime: result.startTime,
-                clearStartTime: result.startTime == null,
-                endTime: result.endTime,
-                clearEndTime: result.endTime == null,
-              );
-            } else if (val == 'delete') {
-              final confirmed = await showDialog<bool>(
-                context: context,
-                builder: (dialogContext) => AlertDialog(
-                  title: const Text('Xoá công việc'),
-                  content: Text('Xoá "${todo.title}"?'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(dialogContext, false),
-                      child: const Text('Huỷ'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(dialogContext, true),
-                      child: const Text(
-                        'Xoá',
-                        style: TextStyle(color: AppColors.danger),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-              if (confirmed == true) await viewModel.deleteTodo(todo);
-            }
-          },
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'edit', child: Text('Chỉnh sửa')),
-            PopupMenuItem(
-              value: 'delete',
-              child: Text('Xoá', style: TextStyle(color: AppColors.danger)),
-            ),
-          ],
-        ),
-        onTap: () => _handleToggleDone(todo),
+    final linkedNote = todo.noteId != null
+        ? widget.noteViewModel?.getNoteById(todo.noteId!)
+        : null;
+    final itemKey = _todoItemKeys.putIfAbsent(todo.id, GlobalKey.new);
+    return KeyedSubtree(
+      key: itemKey,
+      child: TodoCard(
+        todo: todo,
+        linkedNoteTitle:
+            linkedNote != null ? noteDisplayTitle(linkedNote) : null,
+        onTapLinkedNote:
+            linkedNote != null ? () => _openLinkedNote(linkedNote) : null,
+        isHighlighted: viewModel.focusedTodoId == todo.id,
+        onToggleDone: () => toggleTodoWithFeedback(context, viewModel, todo),
+        onEdit: () => _editTodo(todo),
+        onDelete: () => _deleteTodo(todo),
       ),
     );
   }
@@ -703,6 +603,7 @@ class _TodoScreenState extends State<TodoScreen> {
     final result = await TodoEditorDialog.show(
       context,
       initialDate: viewModel.selectedDay,
+      availableNotes: widget.noteViewModel?.notes,
     );
     if (result == null) return;
     await viewModel.addTodo(
@@ -712,6 +613,7 @@ class _TodoScreenState extends State<TodoScreen> {
       endDate: result.endDate,
       startTime: result.startTime,
       endTime: result.endTime,
+      noteId: result.noteId,
     );
   }
 }

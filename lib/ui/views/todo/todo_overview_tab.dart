@@ -7,12 +7,12 @@ import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
 
 class TodoOverviewTab extends StatelessWidget {
   final TodoViewModel viewModel;
-  final void Function(DateTime date) onJumpToDate;
+  final void Function(Todo todo) onFocusTodo;
 
   const TodoOverviewTab({
     super.key,
     required this.viewModel,
-    required this.onJumpToDate,
+    required this.onFocusTodo,
   });
 
   void _showAchievementsDrawer(BuildContext context) {
@@ -549,7 +549,7 @@ class TodoOverviewTab extends StatelessWidget {
                   size: 18,
                   color: semantic.textMuted,
                 ),
-                onTap: () => onJumpToDate(todo.dueDate),
+                onTap: () => onFocusTodo(todo),
               ),
             );
           },

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/app_screen.dart';
 import 'package:just_a_note_app/models/tag.dart';
+import 'package:just_a_note_app/models/todo.dart';
 import 'package:just_a_note_app/repositories/database_helper.dart';
 import 'package:just_a_note_app/repositories/note_repository.dart';
 import 'package:just_a_note_app/repositories/settings_repository.dart';
@@ -66,10 +67,11 @@ class _AppState extends State<App> {
       gamificationRepository: TodoGamificationRepository(dbHelper: dbHelper),
     );
 
-    // Khởi tạo NoteViewModel lắng nghe SettingsViewModel
+    // Khởi tạo NoteViewModel lắng nghe SettingsViewModel và báo lại TodoViewModel khi xóa vĩnh viễn Note
     _noteViewModel = NoteViewModel(
       settingsViewModel: _settingsViewModel,
       repository: NoteRepository(dbHelper: dbHelper),
+      onNotesPermanentlyDeleted: _todoViewModel.reload,
     );
 
     // Khởi tạo TagViewModel, truyền vào NoteViewModel để TagViewModel có thể truy cập danh sách note
@@ -110,6 +112,13 @@ class _AppState extends State<App> {
     }
   }
 
+  void _openTodoScreen([Todo? todo]) {
+    _navigationViewModel.navigateTo(AppScreen.todo);
+    if (todo != null) {
+      _todoViewModel.focusTodo(todo);
+    }
+  }
+
   // Xây dựng màn hình dựa trên AppScreen
   // Làm screen nào thì return screen đó, chưa làm thì return placeholder
   Widget _buildScreen(AppScreen screen, {Tag? selectedTag}) {
@@ -119,22 +128,30 @@ class _AppState extends State<App> {
           viewModel: _noteViewModel,
           tagViewModel: _tagViewModel,
           settingsViewModel: _settingsViewModel,
+          todoViewModel: _todoViewModel,
+          onOpenTodoScreen: _openTodoScreen,
           selectedTag: selectedTag,
         );
       case AppScreen.todo:
         return TodoScreen(
-          viewModel: _todoViewModel
+          viewModel: _todoViewModel,
+          noteViewModel: _noteViewModel,
+          tagViewModel: _tagViewModel,
+          settingsViewModel: _settingsViewModel,
         );
       case AppScreen.archive:
         return ArchiveScreen(
           viewModel: _noteViewModel,
           tagViewModel: _tagViewModel,
           settingsViewModel: _settingsViewModel,
+          todoViewModel: _todoViewModel,
+          onOpenTodoScreen: _openTodoScreen,
         );
       case AppScreen.trash:
         return TrashScreen(
           viewModel: _noteViewModel,
           settingsViewModel: _settingsViewModel,
+          todoViewModel: _todoViewModel,
         );
 
       case AppScreen.settings:
@@ -158,6 +175,8 @@ class _AppState extends State<App> {
           viewModel: _noteViewModel,
           tagViewModel: _tagViewModel,
           settingsViewModel: _settingsViewModel,
+          todoViewModel: _todoViewModel,
+          onOpenTodoScreen: _openTodoScreen,
         );
       default:
         return null;

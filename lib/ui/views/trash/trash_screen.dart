@@ -4,17 +4,20 @@ import 'package:just_a_note_app/core/date_time_ext.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
 import 'package:just_a_note_app/ui/views/note/note_card.dart';
 
 class TrashScreen extends StatefulWidget {
   final NoteViewModel viewModel;
   final SettingsViewModel settingsViewModel;
+  final TodoViewModel? todoViewModel;
 
   const TrashScreen({
     super.key,
     required this.viewModel,
     required this.settingsViewModel,
+    this.todoViewModel,
   });
 
   @override
@@ -79,11 +82,27 @@ class _TrashScreenState extends State<TrashScreen> {
                     ),
                     onPressed: () async {
                       final messenger = ScaffoldMessenger.of(context);
-                      final shouldEmpty = await ConfirmDelete.show(
-                        context,
-                        message: 'Bạn có chắc chắn muốn xóa vĩnh viễn tất cả ghi chú trong thùng rác không?',
-                      );
-                      if (shouldEmpty == true) {
+                      final trashIds =
+                          trashNotes.map((n) => n.id).toList();
+                      final linkedCount =
+                          await widget.todoViewModel?.countTodosByNoteIds(
+                            trashIds,
+                          ) ??
+                          0;
+                      if (!context.mounted) return;
+                      final deleteResult =
+                          await ConfirmDelete.showWithTodoOption(
+                            context,
+                            message:
+                                'Bạn có chắc chắn muốn xóa vĩnh viễn tất cả ghi chú trong thùng rác không?',
+                            linkedTodoCount: linkedCount,
+                          );
+                      if (deleteResult?.confirmed == true) {
+                        if (deleteResult!.deleteLinkedTodos) {
+                          await widget.todoViewModel?.deleteTodosByNoteIds(
+                            trashIds,
+                          );
+                        }
                         await viewModel.emptyTrash();
                         if (!messenger.mounted) return;
                         messenger
@@ -155,13 +174,25 @@ class _TrashScreenState extends State<TrashScreen> {
                         CustomSlidableAction(
                           onPressed: (context) async {
                             final messenger = ScaffoldMessenger.of(context);
-                            final shouldDelete = await ConfirmDelete.show(
-                              context,
-                              message: note.title.trim().isNotEmpty
-                                  ? 'Bạn có chắc chắn muốn xóa vĩnh viễn ghi chú "${note.title}" không?'
-                                  : 'Bạn có chắc chắn muốn xóa vĩnh viễn ghi chú này không?',
-                            );
-                            if (shouldDelete == true) {
+                            final linkedCount =
+                                await widget.todoViewModel?.countTodosByNoteIds([
+                                  note.id,
+                                ]) ??
+                                0;
+                            if (!context.mounted) return;
+                            final deleteResult =
+                                await ConfirmDelete.showWithTodoOption(
+                                  context,
+                                  message: note.title.trim().isNotEmpty
+                                      ? 'Bạn có chắc chắn muốn xóa vĩnh viễn ghi chú "${note.title}" không?'
+                                      : 'Bạn có chắc chắn muốn xóa vĩnh viễn ghi chú này không?',
+                                  linkedTodoCount: linkedCount,
+                                );
+                            if (deleteResult?.confirmed == true) {
+                              if (deleteResult!.deleteLinkedTodos) {
+                                await widget.todoViewModel
+                                    ?.deleteTodosByNoteIds([note.id]);
+                              }
                               await viewModel.deleteNotePermanently(note.id);
                               if (!messenger.mounted) return;
                               messenger

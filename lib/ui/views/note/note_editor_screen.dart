@@ -3,16 +3,23 @@ import 'package:just_a_note_app/core/date_time_ext.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/tag.dart';
+import 'package:just_a_note_app/models/todo.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_sheet.dart';
+import 'package:just_a_note_app/ui/views/todo/todo_actions.dart';
+import 'package:just_a_note_app/ui/views/todo/todo_card.dart';
+import 'package:just_a_note_app/ui/views/todo/todo_edit_dialog.dart';
 
 class NoteEditorScreen extends StatefulWidget {
   final NoteViewModel viewModel;
   final TagViewModel tagViewModel;
   final SettingsViewModel settingsViewModel;
+  final TodoViewModel? todoViewModel;
+  final void Function(Todo? todo)? onOpenTodoScreen;
 
   final Note? note; // null là thêm mới, có giá trị là xem/sửa
   const NoteEditorScreen({
@@ -21,6 +28,8 @@ class NoteEditorScreen extends StatefulWidget {
     this.note,
     required this.tagViewModel,
     required this.settingsViewModel,
+    this.todoViewModel,
+    this.onOpenTodoScreen,
   });
 
   @override
@@ -33,7 +42,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   // Dùng để nhảy từ ô tiêu đề xuống ô nội dung khi bấm Enter
   final FocusNode _contentFocusNode = FocusNode();
-  bool get _isEditing => widget.note != null;
+  final ValueNotifier<List<Todo>> _noteTodosNotifier = ValueNotifier(const []);
+
+  String? _noteId;
+  int _todoLoadSeq = 0;
+
+  bool get _isEditing => _noteId != null;
 
   late final DateTime _displayTime;
   late List<Tag> _selectedTags;
@@ -41,29 +55,274 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   @override
   void initState() {
     super.initState();
+    _noteId = widget.note?.id;
     _displayTime =
         widget.note?.updatedAt ?? widget.note?.createdAt ?? DateTime.now();
-    if (_isEditing) {
+    if (widget.note != null) {
       _titleController.text = widget.note!.title;
       _contentController.text = widget.note!.content;
       _selectedTags = List.of(widget.note?.tags ?? []);
     } else {
       _selectedTags = [];
     }
+    widget.todoViewModel?.addListener(_onTodosChanged);
+    if (_noteId != null) {
+      _loadNoteTodos();
+    }
   }
 
   @override
   void dispose() {
+    widget.todoViewModel?.removeListener(_onTodosChanged);
+    _noteTodosNotifier.dispose();
     _titleController.dispose();
     _contentController.dispose();
     _contentFocusNode.dispose();
     super.dispose();
   }
 
+  void _onTodosChanged() {
+    if (_noteId != null) {
+      _loadNoteTodos();
+    }
+  }
+
+  Future<void> _loadNoteTodos() async {
+    final todoVm = widget.todoViewModel;
+    final noteId = _noteId;
+    if (todoVm == null || noteId == null) return;
+    final seq = ++_todoLoadSeq;
+    final todos = await todoVm.getTodosByNoteId(noteId);
+    if (!mounted || seq != _todoLoadSeq) return;
+    _noteTodosNotifier.value = todos;
+  }
+
+  String _currentNoteDisplayTitle() {
+    final title = _titleController.text.trim();
+    if (title.isNotEmpty) return title;
+    final firstLine = _contentController.text
+        .split('\n')
+        .map((line) => line.trim())
+        .firstWhere((line) => line.isNotEmpty, orElse: () => '');
+    return firstLine.isNotEmpty ? firstLine : 'Ghi chú không tiêu đề';
+  }
+
+  // Đảm bảo Note đã tồn tại trong SQLite trước khi gắn khóa ngoại todos.noteId
+  Future<String?> _ensureNoteSaved() async {
+    if (_noteId != null) return _noteId;
+    final created = await widget.viewModel.addNote(
+      _titleController.text,
+      _contentController.text,
+      tags: _selectedTags,
+    );
+    if (!mounted) return null;
+    if (created == null) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Nhập tiêu đề hoặc nội dung ghi chú trước khi thêm công việc.',
+            ),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      return null;
+    }
+    setState(() => _noteId = created.id);
+    return created.id;
+  }
+
+  Future<void> _addTodoForNote() async {
+    final todoVm = widget.todoViewModel;
+    if (todoVm == null) return;
+    final noteId = await _ensureNoteSaved();
+    if (!mounted || noteId == null) return;
+
+    final result = await TodoEditorDialog.show(
+      context,
+      initialDate: DateTime.now(),
+      initialNoteId: noteId,
+      lockedNoteTitle: _currentNoteDisplayTitle(),
+    );
+    if (!mounted || result == null) return;
+
+    await todoVm.addTodo(
+      title: result.title,
+      description: result.description,
+      dueDate: result.startDate,
+      endDate: result.endDate,
+      startTime: result.startTime,
+      endTime: result.endTime,
+      noteId: noteId,
+    );
+  }
+
+  Future<void> _editTodoFromNote(Todo todo) async {
+    final todoVm = widget.todoViewModel;
+    if (todoVm == null) return;
+    final result = await TodoEditorDialog.show(
+      context,
+      initialDate: todo.dueDate,
+      initialTodo: todo,
+      availableNotes: widget.viewModel.notes,
+    );
+    if (!mounted || result == null) return;
+
+    await todoVm.updateTodo(
+      todo,
+      title: result.title,
+      description: result.description,
+      dueDate: result.startDate,
+      endDate: result.endDate,
+      startTime: result.startTime,
+      clearStartTime: result.startTime == null,
+      endTime: result.endTime,
+      clearEndTime: result.endTime == null,
+      noteId: result.noteId,
+      clearNoteId: result.noteId == null,
+    );
+  }
+
+  Future<void> _deleteTodoFromNote(Todo todo) async {
+    final todoVm = widget.todoViewModel;
+    if (todoVm == null) return;
+    final confirmed = await confirmDeleteTodo(context, todo);
+    if (!mounted || !confirmed) return;
+    await todoVm.deleteTodo(todo);
+  }
+
+  void _openInTodoScreen(BuildContext sheetContext, Todo? targetTodo) {
+    final onOpen = widget.onOpenTodoScreen;
+    if (onOpen == null) return;
+    Navigator.pop(sheetContext);
+    Navigator.pop(context);
+    onOpen(targetTodo);
+  }
+
+  void _showNoteTodosSheet() {
+    final todoVm = widget.todoViewModel;
+    if (todoVm == null) return;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: context.colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
+      builder: (sheetContext) {
+        final primary = sheetContext.colorScheme.primary;
+        final semantic = sheetContext.semanticColors;
+
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.72,
+            ),
+            child: ValueListenableBuilder<List<Todo>>(
+              valueListenable: _noteTodosNotifier,
+              builder: (context, todos, _) {
+                final doneCount = todos.where((t) => t.isDone).length;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.xl,
+                        0,
+                        AppSpacing.lg,
+                        AppSpacing.sm,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              todos.isEmpty
+                                  ? 'Việc cần làm'
+                                  : 'Việc cần làm ($doneCount/${todos.length})',
+                              style: context.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          if (widget.onOpenTodoScreen != null) ...[
+                            IconButton.outlined(
+                              icon: const Icon(Icons.calendar_month_rounded),
+                              style: IconButton.styleFrom(
+                                foregroundColor: primary,
+                                side: BorderSide(color: semantic.border),
+                              ),
+                              tooltip: 'Mở màn hình To-do',
+                              onPressed: () => _openInTodoScreen(
+                                sheetContext,
+                                todos.isNotEmpty ? todos.first : null,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                          ],
+                          IconButton.filled(
+                            icon: const Icon(Icons.add),
+                            style: IconButton.styleFrom(
+                              backgroundColor: primary,
+                              foregroundColor: context.colorScheme.onPrimary,
+                            ),
+                            tooltip: 'Thêm công việc',
+                            onPressed: _addTodoForNote,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    if (todos.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(AppSpacing.xxxl),
+                        child: Text(
+                          'Chưa có công việc nào cho ghi chú này.\nBấm + để thêm mới.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: semantic.textMuted),
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          padding: AppInsets.page,
+                          itemCount: todos.length,
+                          itemBuilder: (_, index) {
+                            final todo = todos[index];
+                            return TodoCard(
+                              todo: todo,
+                              showSingleDayDate: true,
+                              onFocusInCalendar: widget.onOpenTodoScreen != null
+                                  ? () => _openInTodoScreen(sheetContext, todo)
+                                  : null,
+                              onToggleDone: () =>
+                                  toggleTodoWithFeedback(context, todoVm, todo),
+                              onEdit: () => _editTodoFromNote(todo),
+                              onDelete: () => _deleteTodoFromNote(todo),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _saveNote() {
-    if (_isEditing) {
+    if (_noteId != null) {
       widget.viewModel.updateNote(
-        widget.note!.id,
+        _noteId!,
         _titleController.text,
         _contentController.text,
         tags: _selectedTags,
@@ -107,7 +366,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 });
               },
             ),
-            if (_isEditing)
+            if (_isEditing && widget.note != null)
               ListTile(
                 title: Text(
                   widget.note!.archivedAt != null ? 'Bỏ lưu trữ' : 'Lưu trữ',
@@ -266,10 +525,106 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           color: context.semanticColors.bodyBackground,
           child: SafeArea(
             child: Padding(
-              padding: AppInsets.page,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.sm,
+              ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  if (widget.todoViewModel != null)
+                    Expanded(
+                      child: ValueListenableBuilder<List<Todo>>(
+                        valueListenable: _noteTodosNotifier,
+                        builder: (context, todos, _) {
+                          final primary = context.colorScheme.primary;
+                          final semantic = context.semanticColors;
+                          final doneCount = todos.where((t) => t.isDone).length;
+                          final overdueCount =
+                              todos.where((t) => t.isOverdue()).length;
+                          final hasTodos = todos.isNotEmpty;
+
+                          return InkWell(
+                            onTap: _showNoteTodosSheet,
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.md,
+                                vertical: AppSpacing.sm,
+                              ),
+                              decoration: BoxDecoration(
+                                color: semantic.subtleSurface,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.md),
+                                border: Border.all(
+                                  color: overdueCount > 0
+                                      ? semantic.danger.withAlpha(110)
+                                      : semantic.border,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.checklist_rounded,
+                                    size: AppIconSize.sm,
+                                    color: hasTodos
+                                        ? primary
+                                        : semantic.textSecondary,
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(
+                                    child: Text.rich(
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      TextSpan(
+                                        style: TextStyle(
+                                          fontSize: AppTypography.bodySmall,
+                                          fontWeight: hasTodos
+                                              ? FontWeight.w600
+                                              : FontWeight.normal,
+                                          color: hasTodos
+                                              ? AppColors.textPrimary
+                                              : semantic.textSecondary,
+                                        ),
+                                        children: [
+                                          TextSpan(
+                                            text: hasTodos
+                                                ? 'Việc cần làm ($doneCount/${todos.length})'
+                                                : 'Việc cần làm',
+                                          ),
+                                          if (overdueCount > 0)
+                                            TextSpan(
+                                              text: ' • $overdueCount quá hạn',
+                                              style: TextStyle(
+                                                color: semantic.danger,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.keyboard_arrow_up_rounded,
+                                    size: AppIconSize.md,
+                                    color: semantic.textSecondary,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    )
+                  else
+                    const Spacer(),
+                  if (widget.todoViewModel != null) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    IconButton(
+                      icon: const Icon(Icons.add_task_rounded),
+                      tooltip: 'Thêm công việc',
+                      onPressed: _addTodoForNote,
+                    ),
+                  ],
                   IconButton(
                     icon: const Icon(Icons.more_vert_outlined),
                     onPressed: _showMoreOptionsSheet,
