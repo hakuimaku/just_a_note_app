@@ -170,6 +170,49 @@ class TodoRepository {
     );
   }
 
+  Future<List<Todo>> getTodosByNoteId(
+    String noteId, {
+    bool moveCheckedToBottom = true,
+  }) async {
+    final db = await _database;
+    final dateOrder =
+        'dueDate ASC, CASE WHEN startTime IS NULL THEN 1 ELSE 0 END, startTime ASC, createdAt ASC';
+    final orderBy =
+        moveCheckedToBottom ? 'isDone ASC, $dateOrder' : dateOrder;
+    final maps = await db.query(
+      DatabaseHelper.todoTable,
+      where: 'noteId = ?',
+      whereArgs: [noteId],
+      orderBy: orderBy,
+    );
+    return maps.map((m) => Todo.fromMap(m)).toList();
+  }
+
+  Future<int> countTodosByNoteIds(Iterable<String> noteIds) async {
+    final ids = noteIds.toSet().toList();
+    if (ids.isEmpty) return 0;
+    final db = await _database;
+    final placeholders = List.filled(ids.length, '?').join(', ');
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) AS count FROM ${DatabaseHelper.todoTable} '
+      'WHERE noteId IN ($placeholders)',
+      ids,
+    );
+    return Sqflite.firstIntValue(result) ?? 0;
+  }
+
+  Future<void> deleteTodosByNoteIds(Iterable<String> noteIds) async {
+    final ids = noteIds.toSet().toList();
+    if (ids.isEmpty) return;
+    final db = await _database;
+    final placeholders = List.filled(ids.length, '?').join(', ');
+    await db.delete(
+      DatabaseHelper.todoTable,
+      where: 'noteId IN ($placeholders)',
+      whereArgs: ids,
+    );
+  }
+
   Future<void> deleteTodo(String id) async {
     final db = await _database;
     await db.delete(

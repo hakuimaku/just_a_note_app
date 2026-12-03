@@ -8,7 +8,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _dbName = 'just_a_note.db';
-  static const int _dbVersion = 6;
+  static const int _dbVersion = 7;
 
   // Tên các bảng dùng chung cho các Repository
   static const String noteTable = 'notes';
@@ -94,9 +94,13 @@ class DatabaseHelper {
         isDone INTEGER NOT NULL DEFAULT 0,
         completedAt TEXT,
         xpAwarded INTEGER NOT NULL DEFAULT 0,
-        createdAt TEXT NOT NULL
+        createdAt TEXT NOT NULL,
+        noteId TEXT REFERENCES $noteTable(id) ON DELETE SET NULL
       )
     ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_todos_noteId ON $todoTable(noteId)',
+    );
   }
 
   Future<void> _createTodoGamificationTables(Database db) async {
@@ -166,6 +170,18 @@ class DatabaseHelper {
         );
       }
       await _createTodoGamificationTables(db);
+    }
+    if (oldVersion < 7) {
+      final columns = await db.rawQuery('PRAGMA table_info($todoTable)');
+      final columnNames = columns.map((c) => c['name'] as String).toSet();
+      if (!columnNames.contains('noteId')) {
+        await db.execute(
+          'ALTER TABLE $todoTable ADD COLUMN noteId TEXT REFERENCES $noteTable(id) ON DELETE SET NULL',
+        );
+      }
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_todos_noteId ON $todoTable(noteId)',
+      );
     }
   }
 

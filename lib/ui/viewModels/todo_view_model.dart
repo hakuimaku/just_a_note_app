@@ -50,6 +50,11 @@ class TodoViewModel extends ChangeNotifier {
   Map<String, DateTime> get unlockedAchievements =>
       Map.unmodifiable(_unlockedAchievements);
 
+  String? _focusedTodoId;
+  String? get focusedTodoId => _focusedTodoId;
+  int _focusRequestSeq = 0;
+  int get focusRequestSeq => _focusRequestSeq;
+
   // ---- Holidays (Google Calendar API) ----
   Map<String, List<String>> _holidays = {};
   Map<String, List<String>> get holidays => _holidays;
@@ -141,6 +146,19 @@ class TodoViewModel extends ChangeNotifier {
     if (yearChanged) {
       await fetchHolidaysForYear(focusedDay.year);
     }
+  }
+
+  // Hàm dùng chung để nhảy đúng ngày và đánh dấu focus một Todo cụ thể trên TodoScreen
+  Future<void> focusTodo(Todo todo) async {
+    _focusedTodoId = todo.id;
+    _focusRequestSeq++;
+    await selectDay(todo.dueDate);
+  }
+
+  void clearFocusedTodo() {
+    if (_focusedTodoId == null) return;
+    _focusedTodoId = null;
+    _safeNotifyListeners();
   }
 
   // ---- Nội bộ: load dữ liệu ----
@@ -306,6 +324,7 @@ class TodoViewModel extends ChangeNotifier {
     DateTime? endDate,
     String? startTime,
     String? endTime,
+    String? noteId,
   }) async {
     if (title.trim().isEmpty) return;
     final startOnly = DateTime(dueDate.year, dueDate.month, dueDate.day);
@@ -319,6 +338,7 @@ class TodoViewModel extends ChangeNotifier {
       startTime: startTime,
       endTime: endTime,
       createdAt: DateTime.now(),
+      noteId: noteId,
     );
     await _repository.insertTodo(todo);
     if (_disposed) return;
@@ -336,6 +356,8 @@ class TodoViewModel extends ChangeNotifier {
     String? endTime,
     bool clearEndTime = false,
     bool? isDone,
+    String? noteId,
+    bool clearNoteId = false,
   }) async {
     final nextStart = dueDate ?? todo.dueDate;
     final nextEnd = _normalizeEndDate(nextStart, endDate ?? todo.endDate);
@@ -349,6 +371,8 @@ class TodoViewModel extends ChangeNotifier {
       endTime: endTime,
       clearEndTime: clearEndTime,
       isDone: isDone,
+      noteId: noteId,
+      clearNoteId: clearNoteId,
     );
     await _repository.updateTodo(updated);
     if (_disposed) return;
@@ -410,6 +434,25 @@ class TodoViewModel extends ChangeNotifier {
 
   Future<void> deleteTodo(Todo todo) async {
     await _repository.deleteTodo(todo.id);
+    if (_disposed) return;
+    await reload();
+  }
+
+  Future<List<Todo>> getTodosByNoteId(String noteId) {
+    return _repository.getTodosByNoteId(
+      noteId,
+      moveCheckedToBottom: _moveCheckedToBottom,
+    );
+  }
+
+  Future<int> countTodosByNoteIds(Iterable<String> noteIds) {
+    return _repository.countTodosByNoteIds(noteIds);
+  }
+
+  Future<void> deleteTodosByNoteIds(Iterable<String> noteIds) async {
+    final ids = noteIds.toList();
+    if (ids.isEmpty) return;
+    await _repository.deleteTodosByNoteIds(ids);
     if (_disposed) return;
     await reload();
   }

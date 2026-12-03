@@ -10,6 +10,7 @@ class Todo {
   final DateTime? completedAt;
   final bool xpAwarded;
   final DateTime createdAt;
+  final String? noteId;
 
   Todo({
     required this.id,
@@ -23,6 +24,7 @@ class Todo {
     this.completedAt,
     this.xpAwarded = false,
     required this.createdAt,
+    this.noteId,
   }) : endDate = endDate ?? dueDate;
 
   DateTime get startDate => dueDate;
@@ -65,6 +67,7 @@ class Todo {
       'completedAt': completedAt?.toIso8601String(),
       'xpAwarded': xpAwarded ? 1 : 0,
       'createdAt': createdAt.toIso8601String(),
+      'noteId': noteId,
     };
   }
 
@@ -85,6 +88,7 @@ class Todo {
           completedAtStr != null ? DateTime.parse(completedAtStr) : null,
       xpAwarded: ((map['xpAwarded'] as int?) ?? 0) == 1,
       createdAt: DateTime.parse(map['createdAt'] as String),
+      noteId: map['noteId'] as String?,
     );
   }
 
@@ -103,6 +107,8 @@ class Todo {
     bool clearCompletedAt = false,
     bool? xpAwarded,
     DateTime? createdAt,
+    String? noteId,
+    bool clearNoteId = false,
   }) {
     return Todo(
       id: id ?? this.id,
@@ -117,6 +123,7 @@ class Todo {
           clearCompletedAt ? null : (completedAt ?? this.completedAt),
       xpAwarded: xpAwarded ?? this.xpAwarded,
       createdAt: createdAt ?? this.createdAt,
+      noteId: clearNoteId ? null : (noteId ?? this.noteId),
     );
   }
 }
