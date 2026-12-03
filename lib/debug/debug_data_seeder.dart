@@ -288,8 +288,8 @@ abstract final class DebugDataSeeder {
     });
   }
 
-  /// Chèn bộ 20 công việc mẫu trong 1 transaction.
-  /// Dùng id cố định để bấm lại không bị nhân đôi bản ghi.
+  // Chèn bộ 20 công việc mẫu trong 1 transaction.
+  // Dùng id cố định để bấm lại không bị nhân đôi bản ghi.
   static Future<void> seedSampleTodos({DatabaseHelper? dbHelper}) async {
     if (!kDebugMode) return;
 

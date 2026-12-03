@@ -16,6 +16,7 @@ class TodoRepository {
   Future<Database> get _database =>
       _databaseProvider != null ? _databaseProvider() : _dbHelper.database;
 
+  // Todo nhiều ngày vẫn hiển thị ở mọi ngày nằm trong [dueDate, endDate]; ưu tiên việc có giờ cụ thể lên trước
   Future<List<Todo>> getTodosByDate(
     DateTime date, {
     bool moveCheckedToBottom = true,
@@ -35,7 +36,7 @@ class TodoRepository {
     return maps.map((m) => Todo.fromMap(m)).toList();
   }
 
-  /// Trả về tập ngày ("yyyy-MM-dd") có todo trong tháng, trải đủ các ngày cho todo nhiều ngày.
+  // Trả về tập ngày ("yyyy-MM-dd") có todo trong tháng, trải đủ các ngày cho todo nhiều ngày
   Future<Set<String>> getTodoDatesInMonth(int year, int month) async {
     final db = await _database;
     final monthStart = DateTime(year, month, 1);
@@ -58,6 +59,7 @@ class TodoRepository {
       final start = DateTime.parse(startStr);
       final end = DateTime.parse(endStr);
 
+      // Cắt khoảng [dueDate, endDate] về phạm vi tháng đang xem để không trải thừa ngày ngoài tháng
       final clampedStart = start.isBefore(monthStart) ? monthStart : start;
       final clampedEnd = end.isAfter(monthEnd) ? monthEnd : end;
       var cursor = clampedStart;

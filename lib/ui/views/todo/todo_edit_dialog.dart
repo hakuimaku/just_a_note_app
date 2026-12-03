@@ -22,6 +22,7 @@ class TodoEditorResult {
 }
 
 class TodoEditorDialog extends StatefulWidget {
+  // initialDate: ngày mặc định khi tạo mới; initialTodo != null: chế độ chỉnh sửa
   final DateTime initialDate;
   final Todo? initialTodo;
 
@@ -179,6 +180,7 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                       final norm =
                           DateTime(picked.year, picked.month, picked.day);
                       setDialogState(() {
+                        // Nếu đang là việc 1 ngày thì dời luôn endDate theo startDate mới để giữ nguyên dạng 1 ngày
                         final wasSingle = tempEnd == tempStart;
                         tempStart = norm;
                         if (wasSingle || tempEnd.isBefore(tempStart)) {
@@ -342,6 +344,7 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                 ),
                 FilledButton(
                   onPressed: () {
+                    // Chỉ ràng buộc giờ kết thúc >= giờ bắt đầu khi công việc diễn ra trong cùng 1 ngày
                     if (_startDate == _endDate &&
                         tempStart != null &&
                         tempEnd != null) {
@@ -375,6 +378,7 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
   }
 
   void _submit() {
+    // Chỉ ràng buộc giờ kết thúc >= giờ bắt đầu khi công việc diễn ra trong cùng 1 ngày
     if (_startDate == _endDate && _startTime != null && _endTime != null) {
       final startMins = _startTime!.hour * 60 + _startTime!.minute;
       final endMins = _endTime!.hour * 60 + _endTime!.minute;
@@ -607,7 +611,7 @@ class _ScheduleChip extends StatelessWidget {
   }
 }
 
-/// Tách riêng việc lắng nghe bàn phím để chỉ cập nhật padding mà không rebuild toàn bộ form bên trong.
+// Tách riêng việc lắng nghe bàn phím để chỉ cập nhật padding mà không rebuild toàn bộ form bên trong.
 class _KeyboardInsetPadding extends StatelessWidget {
   final Widget child;
 
@@ -623,7 +627,7 @@ class _KeyboardInsetPadding extends StatelessWidget {
   }
 }
 
-/// Ép showDatePicker hiển thị và parse ngày nhập tay theo chuẩn dd/MM/yyyy
+// Ép showDatePicker hiển thị và parse ngày nhập tay theo chuẩn dd/MM/yyyy
 class _DdMmYyyyCalendarDelegate extends GregorianCalendarDelegate {
   const _DdMmYyyyCalendarDelegate();
 

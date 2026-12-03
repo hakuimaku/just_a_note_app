@@ -257,6 +257,7 @@ class TodoOverviewTab extends StatelessWidget {
     return null;
   }
 
+  // Phân nhóm công việc sắp tới theo mốc thời gian gần nhất để dễ quét theo mức độ ưu tiên
   Map<String, List<Todo>> _groupUpcomingByTime(
     List<Todo> upcoming,
     DateTime todayDate,

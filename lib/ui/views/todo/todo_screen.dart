@@ -28,6 +28,7 @@ class _TodoScreenState extends State<TodoScreen> {
     await _showRewardFeedback(reward);
   }
 
+  // Lên cấp hoặc mở khóa huy hiệu hiện dialog nổi bật; chỉ cộng XP thường thì hiện SnackBar ngắn gọn
   Future<void> _showRewardFeedback(CompletionReward reward) async {
     if (reward.leveledUp || reward.unlockedAchievements.isNotEmpty) {
       await showDialog<void>(
@@ -293,6 +294,7 @@ class _TodoScreenState extends State<TodoScreen> {
         viewModel.onPageChanged(focusedDay);
       },
       calendarFormat: CalendarFormat.month,
+      // Chừa khoảng trống đáy ô lịch cho hàng chấm marker không đè lên số ngày
       rowHeight: 56,
       headerStyle: const HeaderStyle(
         formatButtonVisible: false,
@@ -321,6 +323,7 @@ class _TodoScreenState extends State<TodoScreen> {
           fontWeight: FontWeight.bold,
         ),
       ),
+      // Chấm màu holiday = ngày lễ; chấm màu danger = có công việc quá hạn; chấm màu primary = có công việc
       calendarBuilders: CalendarBuilders(
         markerBuilder: (context, day, _) {
           final hasTodo = viewModel.hasTodoOnDate(day);

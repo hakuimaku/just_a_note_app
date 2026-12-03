@@ -20,7 +20,7 @@ class TodoProgress {
   static const int baseXpPerTodo = 10;
   static const int onTimeBonusXp = 5;
 
-  /// Ngưỡng XP cần để lên từ cấp [level] sang [level + 1]: 100 * level.
+  // Ngưỡng XP cần để lên từ cấp [level] sang [level + 1]: 100 * level.
   static int xpForLevel(int level) => 100 * level;
 
   int get level {
@@ -49,6 +49,7 @@ class TodoProgress {
 
   Map<String, Object?> toMap() {
     return {
+      // Bảng todo_progress chỉ giữ duy nhất 1 bản ghi tổng hợp với id = 1
       'id': 1,
       'totalXp': totalXp,
       'currentStreak': currentStreak,
@@ -248,6 +249,7 @@ abstract final class TodoGamificationEngine {
     required int completedTodayCount,
     required DateTime now,
   }) {
+    // Mỗi công việc chỉ cộng XP tối đa 1 lần để tránh bỏ tick rồi tick lại cày điểm
     if (alreadyAwardedXp) {
       return GamificationEvaluation(
         nextProgress: currentProgress,

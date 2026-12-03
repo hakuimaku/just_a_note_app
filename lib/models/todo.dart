@@ -36,6 +36,7 @@ class Todo {
       (startTime != null && startTime!.isNotEmpty) ||
       (endTime != null && endTime!.isNotEmpty);
 
+  // Chỉ tính quá hạn khi ngày kết thúc đã qua ngày hiện tại (so sánh theo ngày thuần, bỏ phần giờ)
   bool isOverdue([DateTime? reference]) {
     if (isDone) return false;
     final now = reference ?? DateTime.now();
@@ -55,6 +56,7 @@ class Todo {
       'id': id,
       'title': title,
       'description': description,
+      // Lưu dueDate và endDate dạng "yyyy-MM-dd" (ngày thuần, không giờ) để so sánh khoảng ngày trong SQLite
       'dueDate': formatDateOnly(dueDate),
       'endDate': formatDateOnly(endDate),
       'startTime': startTime,

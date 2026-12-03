@@ -71,6 +71,7 @@ class TodoViewModel extends ChangeNotifier {
     _init();
   }
 
+  // Kết hợp microsecond và bộ đếm tăng dần để tránh trùng id khi tạo liên tiếp trong cùng khung thời gian
   String _nextTodoId([int offset = 0]) {
     _idCounter++;
     return '${DateTime.now().microsecondsSinceEpoch}_${_idCounter}_$offset';
@@ -170,6 +171,7 @@ class TodoViewModel extends ChangeNotifier {
     final data = await _repository.getOverview();
     if (_disposed || seq != _overviewLoadSeq) return;
     _overview = data;
+    // Trải đủ các ngày trong [dueDate, endDate] của todo quá hạn để lịch tô đỏ đúng mọi ngày liên quan
     final overdueDates = <String>{};
     for (final todo in data.overdueTodos) {
       var cursor = DateTime(
@@ -215,6 +217,7 @@ class TodoViewModel extends ChangeNotifier {
   }
 
   // ---- Holidays (Google Calendar API) ----
+  // API key đọc từ --dart-define-from-file=secrets.json; bỏ qua nếu chưa cấu hình
   Future<void> fetchHolidaysForYear(int year) async {
     final apiKey =
         _holidayApiKey ?? const String.fromEnvironment('HOLIDAY_API_KEY');
@@ -288,6 +291,7 @@ class TodoViewModel extends ChangeNotifier {
 
   // ---- CRUD Todo ----
 
+  // Đảm bảo endDate luôn >= startDate theo ngày thuần (bỏ phần giờ)
   DateTime _normalizeEndDate(DateTime startDate, DateTime? endDate) {
     final startOnly = DateTime(startDate.year, startDate.month, startDate.day);
     if (endDate == null) return startOnly;
@@ -355,6 +359,7 @@ class TodoViewModel extends ChangeNotifier {
     final markingDone = !todo.isDone;
     final now = DateTime.now();
 
+    // Bỏ hoàn thành không thu hồi XP đã cộng; giữ xpAwarded = true để chống cộng trùng khi tick lại
     if (!markingDone) {
       final updated = todo.copyWith(
         isDone: false,

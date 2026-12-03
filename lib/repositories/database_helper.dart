@@ -142,6 +142,7 @@ class DatabaseHelper {
       await _createTodoTable(db);
     }
     if (oldVersion < 6) {
+      // Kiểm tra từng cột trước khi ALTER để tránh lỗi trùng cột nếu schema v6 đã được tạo ở bước nâng cấp trước
       final columns = await db.rawQuery('PRAGMA table_info($todoTable)');
       final columnNames = columns.map((c) => c['name'] as String).toSet();
       if (!columnNames.contains('endDate')) {
