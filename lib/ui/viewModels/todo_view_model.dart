@@ -50,6 +50,10 @@ class TodoViewModel extends ChangeNotifier {
   Map<String, DateTime> get unlockedAchievements =>
       Map.unmodifiable(_unlockedAchievements);
 
+  Map<String, ({int done, int total})> _noteTodoProgress = {};
+  ({int done, int total})? todoProgressForNote(String noteId) =>
+      _noteTodoProgress[noteId];
+
   String? _focusedTodoId;
   String? get focusedTodoId => _focusedTodoId;
   int _focusRequestSeq = 0;
@@ -110,6 +114,8 @@ class TodoViewModel extends ChangeNotifier {
     await _loadTodoMarkers();
     if (_disposed) return;
     await _loadOverview();
+    if (_disposed) return;
+    await _loadNoteTodoProgress();
     if (_disposed) return;
     await _loadGamification();
     if (_disposed) return;
@@ -224,12 +230,21 @@ class TodoViewModel extends ChangeNotifier {
     _safeNotifyListeners();
   }
 
+  Future<void> _loadNoteTodoProgress() async {
+    final progressByNote = await _repository.getTodoProgressByNote();
+    if (_disposed) return;
+    _noteTodoProgress = progressByNote;
+    _safeNotifyListeners();
+  }
+
   Future<void> reload() async {
     await _loadTodosForSelectedDay();
     if (_disposed) return;
     await _loadTodoMarkers();
     if (_disposed) return;
     await _loadOverview();
+    if (_disposed) return;
+    await _loadNoteTodoProgress();
     if (_disposed) return;
     await _loadGamification();
   }

@@ -9,6 +9,7 @@ import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
+import 'package:just_a_note_app/ui/views/note/note_card.dart';
 import 'package:just_a_note_app/ui/views/note/note_editor_screen.dart';
 import 'package:just_a_note_app/ui/views/todo/todo_screen.dart';
 
@@ -331,5 +332,49 @@ void main() {
     // Sau 1.8s highlight tự động tắt
     await tester.pump(const Duration(milliseconds: 1900));
     expect(todoVm.focusedTodoId, isNull);
+  });
+
+  testWidgets('NoteCard hiển thị tiến độ todo dạng done/total ở bên phải ngày', (
+    tester,
+  ) async {
+    final note = Note(
+      id: 'n-card',
+      title: 'Ghi chú có todo',
+      content: 'Nội dung',
+      createdAt: DateTime(2026, 12, 3),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: Column(
+            children: [
+              NoteCard(
+                note: note,
+                timeText: '03/12/2026',
+                todoProgress: (done: 2, total: 5),
+                onTap: () {},
+              ),
+              NoteCard(
+                note: note,
+                timeText: '02/12/2026',
+                onTap: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final timeFinder = find.text('03/12/2026');
+    final badgeFinder = find.text('2/5');
+    expect(timeFinder, findsOneWidget);
+    expect(badgeFinder, findsOneWidget);
+    expect(
+      tester.getTopLeft(badgeFinder).dx,
+      greaterThan(tester.getTopLeft(timeFinder).dx),
+    );
+    expect(find.byIcon(Icons.checklist_rounded), findsOneWidget);
   });
 }

@@ -313,6 +313,14 @@ void main() {
       await repository.deleteTodosByNoteIds(['note-1', 'note-2']);
       expect(fakeDb.lastWhere, 'noteId IN (?, ?)');
       expect(fakeDb.lastWhereArgs, ['note-1', 'note-2']);
+
+      fakeDb.rawQueryResult = [
+        {'noteId': 'note-1', 'done': 2, 'total': 5},
+        {'noteId': 'note-2', 'done': 1, 'total': 1},
+      ];
+      final progress = await repository.getTodoProgressByNote();
+      expect(progress['note-1'], (done: 2, total: 5));
+      expect(progress['note-2'], (done: 1, total: 1));
     });
   });
 }

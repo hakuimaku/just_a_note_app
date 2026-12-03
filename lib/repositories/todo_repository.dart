@@ -188,6 +188,27 @@ class TodoRepository {
     return maps.map((m) => Todo.fromMap(m)).toList();
   }
 
+  Future<Map<String, ({int done, int total})>> getTodoProgressByNote() async {
+    final db = await _database;
+    final rows = await db.rawQuery(
+      'SELECT noteId, COUNT(*) AS total, '
+      'SUM(CASE WHEN isDone = 1 THEN 1 ELSE 0 END) AS done '
+      'FROM ${DatabaseHelper.todoTable} '
+      'WHERE noteId IS NOT NULL '
+      'GROUP BY noteId',
+    );
+    final result = <String, ({int done, int total})>{};
+    for (final row in rows) {
+      final noteId = row['noteId'] as String?;
+      if (noteId == null) continue;
+      result[noteId] = (
+        done: (row['done'] as num?)?.toInt() ?? 0,
+        total: (row['total'] as num?)?.toInt() ?? 0,
+      );
+    }
+    return result;
+  }
+
   Future<int> countTodosByNoteIds(Iterable<String> noteIds) async {
     final ids = noteIds.toSet().toList();
     if (ids.isEmpty) return 0;

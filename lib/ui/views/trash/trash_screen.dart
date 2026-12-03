@@ -38,7 +38,11 @@ class _TrashScreenState extends State<TrashScreen> {
     final semantic = context.semanticColors;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([viewModel, widget.settingsViewModel]),
+      listenable: Listenable.merge([
+        viewModel,
+        widget.settingsViewModel,
+        if (widget.todoViewModel != null) widget.todoViewModel!,
+      ]),
       builder: (context, child) {
         final trashNotes = viewModel.trashNotes;
 
@@ -223,6 +227,9 @@ class _TrashScreenState extends State<TrashScreen> {
                           widget.settingsViewModel.settings.maxPreviewLines,
                       timeText:
                           'Đã xóa: ${deletedAt.toRelativeString()}  •  $remainingText',
+                      todoProgress: widget.todoViewModel?.todoProgressForNote(
+                        note.id,
+                      ),
                       onTap: () {
                         ScaffoldMessenger.of(context)
                           ..clearSnackBars()

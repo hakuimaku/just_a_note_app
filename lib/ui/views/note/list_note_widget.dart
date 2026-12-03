@@ -35,7 +35,11 @@ class ListNoteWidget extends StatelessWidget {
     final semantic = context.semanticColors;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([viewModel, settingsViewModel]),
+      listenable: Listenable.merge([
+        viewModel,
+        settingsViewModel,
+        ?todoViewModel,
+      ]),
       builder: (context, child) {
         // Lọc ra các ghi chú có tag được chọn (nếu có)
         final allNotes = viewModel.notes;
@@ -189,6 +193,7 @@ class ListNoteWidget extends StatelessWidget {
                 note: note,
                 maxLines: settingsViewModel.settings.maxPreviewLines,
                 timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
+                todoProgress: todoViewModel?.todoProgressForNote(note.id),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(

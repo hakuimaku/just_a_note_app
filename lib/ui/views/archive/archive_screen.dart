@@ -32,7 +32,11 @@ class ArchiveScreen extends StatelessWidget {
     final semantic = context.semanticColors;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([viewModel, settingsViewModel]),
+      listenable: Listenable.merge([
+        viewModel,
+        settingsViewModel,
+        ?todoViewModel,
+      ]),
       builder: (context, child) {
         final archiveNotes = viewModel.archiveNotes;
 
@@ -144,6 +148,7 @@ class ArchiveScreen extends StatelessWidget {
                 note: note,
                 maxLines: settingsViewModel.settings.maxPreviewLines,
                 timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
+                todoProgress: todoViewModel?.todoProgressForNote(note.id),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(

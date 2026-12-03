@@ -161,6 +161,21 @@ class FakeTodoRepository implements TodoRepository {
   }
 
   @override
+  Future<Map<String, ({int done, int total})>> getTodoProgressByNote() async {
+    final result = <String, ({int done, int total})>{};
+    for (final todo in _todos) {
+      final noteId = todo.noteId;
+      if (noteId == null) continue;
+      final current = result[noteId] ?? (done: 0, total: 0);
+      result[noteId] = (
+        done: current.done + (todo.isDone ? 1 : 0),
+        total: current.total + 1,
+      );
+    }
+    return result;
+  }
+
+  @override
   Future<int> countTodosByNoteIds(Iterable<String> noteIds) async {
     final idSet = noteIds.toSet();
     if (idSet.isEmpty) return 0;
