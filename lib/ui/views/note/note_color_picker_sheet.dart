@@ -61,21 +61,22 @@ class NoteColorPickerSheet extends StatelessWidget {
                           color: semantic.textMuted,
                         ),
                 ),
-                // 8 màu nền sáng dịu mắt
-                for (final item in AppColors.noteBackgroundColors)
+                // 8 scheme màu đồng bộ sắc độ
+                for (final scheme in AppColors.noteBackgroundColors)
                   _ColorCircle(
-                    color: item.color,
-                    label: item.label,
-                    isSelected: selectedColor == item.color.toARGB32(),
-                    borderColor: selectedColor == item.color.toARGB32()
-                        ? colorScheme.onSurface
-                        : Colors.black.withValues(alpha: 0.12),
-                    onTap: () => Navigator.pop(context, item.color.toARGB32()),
-                    child: selectedColor == item.color.toARGB32()
+                    color: scheme.base,
+                    label: scheme.label,
+                    isSelected: selectedColor == scheme.base.toARGB32(),
+                    borderColor: selectedColor == scheme.base.toARGB32()
+                        ? scheme.accent
+                        : scheme.border,
+                    onTap: () =>
+                        Navigator.pop(context, scheme.base.toARGB32()),
+                    child: selectedColor == scheme.base.toARGB32()
                         ? Icon(
                             Icons.check,
                             size: AppIconSize.sm,
-                            color: AppColors.onColor(item.color),
+                            color: scheme.accent,
                           )
                         : null,
                   ),

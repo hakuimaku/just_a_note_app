@@ -29,6 +29,30 @@ enum AppAccentColor {
   }
 }
 
+/// Bộ 4 sắc độ đồng bộ cho một theme màu của ghi chú:
+/// - [chrome]: sắc độ đậm hơn dùng cho AppBar & Scaffold
+/// - [base]: sắc độ chính dùng cho thân Note & NoteCard (giá trị lưu vào DB)
+/// - [surface]: sắc độ nhạt hơn dùng cho pill Todo, card phụ & modal
+/// - [border]: màu viền / divider hài hòa với scheme
+/// - [accent]: sắc độ nhấn cho icon & điểm nổi bật
+class NoteColorScheme {
+  final String label;
+  final Color base;
+  final Color chrome;
+  final Color surface;
+  final Color border;
+  final Color accent;
+
+  const NoteColorScheme({
+    required this.label,
+    required this.base,
+    required this.chrome,
+    required this.surface,
+    required this.border,
+    required this.accent,
+  });
+}
+
 /// `abstract final class` (Dart 3) ngăn việc khởi tạo object (`AppColors()`) và
 /// ngăn kế thừa (`extends AppColors`), biến class thành namespace thuần chứa
 /// hằng số `static const` dùng chung toàn app.
@@ -62,18 +86,89 @@ abstract final class AppColors {
     Color(0xFF6B3FA0),
     Color(0xFF4A5568),
   ];
-  // Bảng 8 màu nền sáng dịu mắt (tươi rõ hơn nhưng không chói), đồng bộ với
-  // 12 màu nhấn trầm trong Settings (null = dùng màu surface mặc định).
-  static const List<({Color color, String label})> noteBackgroundColors = [
-    (color: Color(0xFFFDF0B8), label: 'Vàng kem'),
-    (color: Color(0xFFFBD9C4), label: 'Cam đào'),
-    (color: Color(0xFFF7D6DF), label: 'Hồng phấn'),
-    (color: Color(0xFFE4D9F7), label: 'Tím oải hương'),
-    (color: Color(0xFFD4E7FA), label: 'Xanh trời'),
-    (color: Color(0xFFD1EFE0), label: 'Xanh bạc hà'),
-    (color: Color(0xFFE2EECF), label: 'Xanh rêu nhạt'),
-    (color: Color(0xFFE4E6EB), label: 'Xám đá nhạt'),
+  // Bảng 8 scheme màu cho từng ghi chú (null = dùng theme mặc định của app).
+  static const List<NoteColorScheme> noteBackgroundColors = [
+    NoteColorScheme(
+      label: 'Vàng kem',
+      base: Color(0xFFFDF0B8),
+      chrome: Color(0xFFF3DE8A),
+      surface: Color(0xFFFEF7DC),
+      border: Color(0xFFE8CE72),
+      accent: Color(0xFF8A6D1B),
+    ),
+    NoteColorScheme(
+      label: 'Cam đào',
+      base: Color(0xFFFBD9C4),
+      chrome: Color(0xFFF2BC9B),
+      surface: Color(0xFFFEECE0),
+      border: Color(0xFFE8AD89),
+      accent: Color(0xFF9A4D24),
+    ),
+    NoteColorScheme(
+      label: 'Hồng phấn',
+      base: Color(0xFFF7D6DF),
+      chrome: Color(0xFFEBB6C6),
+      surface: Color(0xFFFCEBF0),
+      border: Color(0xFFE2A2B6),
+      accent: Color(0xFF8F3557),
+    ),
+    NoteColorScheme(
+      label: 'Tím oải hương',
+      base: Color(0xFFE4D9F7),
+      chrome: Color(0xFFCDBBEE),
+      surface: Color(0xFFF2ECFC),
+      border: Color(0xFFBBA6E2),
+      accent: Color(0xFF5A3D94),
+    ),
+    NoteColorScheme(
+      label: 'Xanh trời',
+      base: Color(0xFFD4E7FA),
+      chrome: Color(0xFFB4D3F2),
+      surface: Color(0xFFEAF3FD),
+      border: Color(0xFF9EC3E8),
+      accent: Color(0xFF235B8C),
+    ),
+    NoteColorScheme(
+      label: 'Xanh bạc hà',
+      base: Color(0xFFD1EFE0),
+      chrome: Color(0xFFB0DFC8),
+      surface: Color(0xFFE8F7EF),
+      border: Color(0xFF97D0B5),
+      accent: Color(0xFF1E6647),
+    ),
+    NoteColorScheme(
+      label: 'Xanh rêu nhạt',
+      base: Color(0xFFE2EECF),
+      chrome: Color(0xFFC9DCAB),
+      surface: Color(0xFFF1F7E7),
+      border: Color(0xFFB5CC93),
+      accent: Color(0xFF475E24),
+    ),
+    NoteColorScheme(
+      label: 'Xám đá nhạt',
+      base: Color(0xFFE4E6EB),
+      chrome: Color(0xFFCFD3DC),
+      surface: Color(0xFFF2F3F6),
+      border: Color(0xFFBFC4CF),
+      accent: Color(0xFF475569),
+    ),
   ];
+
+  static NoteColorScheme? noteSchemeOf(int? argb) {
+    if (argb == null) return null;
+    for (final scheme in noteBackgroundColors) {
+      if (scheme.base.toARGB32() == argb) return scheme;
+    }
+    final base = Color(argb);
+    return NoteColorScheme(
+      label: 'Tùy chỉnh',
+      base: base,
+      chrome: Color.lerp(base, Colors.black, 0.08)!,
+      surface: Color.lerp(base, Colors.white, 0.45)!,
+      border: Color.lerp(base, Colors.black, 0.14)!,
+      accent: textPrimary,
+    );
+  }
 
   static const Color defaultTagColor = Color(0xFF2B5B7A);
 

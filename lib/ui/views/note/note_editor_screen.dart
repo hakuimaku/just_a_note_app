@@ -207,25 +207,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     onOpen(targetTodo);
   }
 
+  NoteColorScheme? get _colorScheme => AppColors.noteSchemeOf(_backgroundColor);
+
   Color _resolveBodyColor(BuildContext context) {
-    return _backgroundColor != null
-        ? Color(_backgroundColor!)
-        : context.semanticColors.bodyBackground;
+    return _colorScheme?.base ?? context.semanticColors.bodyBackground;
   }
 
   void _showNoteTodosSheet() {
     final todoVm = widget.todoViewModel;
     if (todoVm == null) return;
-    final sheetBg = _backgroundColor != null
-        ? Color(_backgroundColor!)
-        : context.colorScheme.surface;
+    final scheme = _colorScheme;
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: sheetBg,
+      backgroundColor: scheme?.base ?? context.colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
@@ -270,8 +268,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                             IconButton.outlined(
                               icon: const Icon(Icons.calendar_month_rounded),
                               style: IconButton.styleFrom(
-                                foregroundColor: primary,
-                                side: BorderSide(color: semantic.border),
+                                foregroundColor: scheme?.accent ?? primary,
+                                side: BorderSide(
+                                  color: scheme?.border ?? semantic.border,
+                                ),
                               ),
                               tooltip: 'Mở màn hình To-do',
                               onPressed: () => _openInTodoScreen(
@@ -284,7 +284,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                           IconButton.filled(
                             icon: const Icon(Icons.add),
                             style: IconButton.styleFrom(
-                              backgroundColor: primary,
+                              backgroundColor: scheme?.accent ?? primary,
                               foregroundColor: context.colorScheme.onPrimary,
                             ),
                             tooltip: 'Thêm công việc',
@@ -295,9 +295,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     ),
                     Divider(
                       height: 1,
-                      color: _backgroundColor != null
-                          ? Colors.black.withValues(alpha: 0.08)
-                          : null,
+                      color: scheme?.border,
                     ),
                     if (todos.isEmpty)
                       Padding(
@@ -310,24 +308,34 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       )
                     else
                       Flexible(
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          padding: AppInsets.page,
-                          itemCount: todos.length,
-                          itemBuilder: (_, index) {
-                            final todo = todos[index];
-                            return TodoCard(
-                              todo: todo,
-                              showSingleDayDate: true,
-                              onFocusInCalendar: widget.onOpenTodoScreen != null
-                                  ? () => _openInTodoScreen(sheetContext, todo)
-                                  : null,
-                              onToggleDone: () =>
-                                  toggleTodoWithFeedback(context, todoVm, todo),
-                              onEdit: () => _editTodoFromNote(todo),
-                              onDelete: () => _deleteTodoFromNote(todo),
-                            );
-                          },
+                        child: Theme(
+                          data: scheme == null
+                              ? Theme.of(context)
+                              : Theme.of(context).copyWith(
+                                  cardTheme: Theme.of(context).cardTheme
+                                      .copyWith(color: scheme.surface),
+                                ),
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            padding: AppInsets.page,
+                            itemCount: todos.length,
+                            itemBuilder: (_, index) {
+                              final todo = todos[index];
+                              return TodoCard(
+                                todo: todo,
+                                showSingleDayDate: true,
+                                onFocusInCalendar:
+                                    widget.onOpenTodoScreen != null
+                                    ? () =>
+                                          _openInTodoScreen(sheetContext, todo)
+                                    : null,
+                                onToggleDone: () =>
+                                    toggleTodoWithFeedback(context, todoVm, todo),
+                                onEdit: () => _editTodoFromNote(todo),
+                                onDelete: () => _deleteTodoFromNote(todo),
+                              );
+                            },
+                          ),
                         ),
                       ),
                   ],
@@ -362,12 +370,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   Future<void> _showMoreOptionsSheet() async {
+    final scheme = _colorScheme;
     // Màu nền, bo góc và thanh kéo kế thừa từ `bottomSheetTheme` trong AppTheme.
     showModalBottomSheet(
       context: context,
-      backgroundColor: _backgroundColor != null
-          ? Color(_backgroundColor!)
-          : null,
+      backgroundColor: scheme?.surface,
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -401,9 +408,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 final picked = await NoteColorPickerSheet.show(
                   context,
                   selectedColor: _backgroundColor,
-                  backgroundColor: _backgroundColor != null
-                      ? Color(_backgroundColor!)
-                      : null,
+                  backgroundColor: _colorScheme?.surface,
                 );
                 if (!mounted || picked == null) return;
                 setState(() {
@@ -457,8 +462,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = _colorScheme;
     final bodyColor = _resolveBodyColor(context);
-    final hasCustomBg = _backgroundColor != null;
 
     // PopScope bắt mọi kiểu thoát màn hình: nút ✓, nút back trên AppBar,
     // nút/cử chỉ back của Android -> chỉ cần lưu ở MỘT chỗ duy nhất
@@ -467,9 +472,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         if (didPop) _saveNote();
       },
       child: Scaffold(
-        backgroundColor: hasCustomBg ? bodyColor : null,
+        backgroundColor: scheme?.chrome,
         appBar: AppBar(
-          backgroundColor: hasCustomBg ? bodyColor : null,
+          backgroundColor: scheme?.chrome,
           actions: [
             IconButton(
               icon: const Icon(Icons.check),
@@ -520,9 +525,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     NoteTagChip(tags: _selectedTags),
                   Divider(
                     height: 1,
-                    color: _backgroundColor != null
-                        ? Colors.black.withValues(alpha: 0.08)
-                        : null,
+                    color: scheme?.border,
                   ),
                   const SizedBox(height: AppSpacing.md),
                   ListenableBuilder(
@@ -609,19 +612,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                 vertical: AppSpacing.sm,
                               ),
                               decoration: BoxDecoration(
-                                color: hasCustomBg
-                                    ? Colors.black.withValues(alpha: 0.05)
-                                    : semantic.subtleSurface,
+                                color: scheme?.surface ?? semantic.subtleSurface,
                                 borderRadius:
                                     BorderRadius.circular(AppRadius.md),
                                 border: Border.all(
                                   color: overdueCount > 0
                                       ? semantic.danger.withAlpha(110)
-                                      : (hasCustomBg
-                                            ? Colors.black.withValues(
-                                                alpha: 0.10,
-                                              )
-                                            : semantic.border),
+                                      : (scheme?.border ?? semantic.border),
                                 ),
                               ),
                               child: Row(
@@ -630,7 +627,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                     Icons.checklist_rounded,
                                     size: AppIconSize.sm,
                                     color: hasTodos
-                                        ? primary
+                                        ? (scheme?.accent ?? primary)
                                         : semantic.textSecondary,
                                   ),
                                   const SizedBox(width: AppSpacing.sm),
