@@ -56,18 +56,25 @@ class TodoCard extends StatelessWidget {
     final semantic = context.semanticColors;
     final primary = context.colorScheme.primary;
     final (datePart, timePart) = _buildScheduleParts();
-    final hasSchedule = datePart != null || timePart != null;
+    final hasReminder = !todo.isDone && todo.reminderMinutes.isNotEmpty;
+    final hasSchedule = datePart != null || timePart != null || hasReminder;
     final isOverdue = todo.isOverdue();
     final noteTitle = linkedNoteTitle?.trim();
     final hasLinkedNote = noteTitle != null && noteTitle.isNotEmpty;
     final hasSubtitle =
-        todo.description.isNotEmpty || hasSchedule || isOverdue || hasLinkedNote;
+        todo.description.isNotEmpty ||
+        hasSchedule ||
+        isOverdue ||
+        hasLinkedNote;
 
     final BorderSide cardBorderSide;
     if (isHighlighted) {
       cardBorderSide = BorderSide(color: primary, width: 2.0);
     } else if (isOverdue) {
-      cardBorderSide = BorderSide(color: semantic.danger.withAlpha(140), width: 2.0);
+      cardBorderSide = BorderSide(
+        color: semantic.danger.withAlpha(140),
+        width: 2.0,
+      );
     } else {
       cardBorderSide = BorderSide.none;
     }
@@ -148,6 +155,28 @@ class TodoCard extends StatelessWidget {
                                 ),
                               ),
                               TextSpan(text: timePart),
+                              if (hasReminder || isOverdue)
+                                const TextSpan(text: '  '),
+                            ],
+                            if (hasReminder) ...[
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(right: 2),
+                                  child: Icon(
+                                    Icons.notifications_active_outlined,
+                                    size: 13,
+                                    color: primary,
+                                  ),
+                                ),
+                              ),
+                              TextSpan(
+                                text: '${todo.reminderMinutes.length}',
+                                style: TextStyle(
+                                  color: primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                               if (isOverdue) const TextSpan(text: '  '),
                             ],
                             if (isOverdue)
@@ -218,10 +247,7 @@ class TodoCard extends StatelessWidget {
           },
           itemBuilder: (_) => [
             if (onFocusInCalendar != null)
-              const PopupMenuItem(
-                value: 'focus',
-                child: Text('Xem trên lịch'),
-              ),
+              const PopupMenuItem(value: 'focus', child: Text('Xem trên lịch')),
             const PopupMenuItem(value: 'edit', child: Text('Chỉnh sửa')),
             const PopupMenuItem(
               value: 'delete',

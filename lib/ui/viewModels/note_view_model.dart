@@ -159,6 +159,7 @@ class NoteViewModel extends ChangeNotifier {
     }
     return null;
   }
+
   // ----- QUẢN LÝ GHI CHÚ (NOTE) -----
   //Đọc toàn bộ ghi chú từ SQLite
   Future<void> loadNotes() async {
@@ -171,9 +172,19 @@ class NoteViewModel extends ChangeNotifier {
   }
 
   // Logic thêm 1 note mới; trả về Note vừa tạo để màn hình editor có thể gắn Todo ngay
-  Future<Note?> addNote(String title, String content, {List<Tag>? tags,bool isPinned = false,String? imagePath}) async {
+  Future<Note?> addNote(
+    String title,
+    String content, {
+    List<Tag>? tags,
+    bool isPinned = false,
+    String? imagePath,
+  }) async {
     // Không có ảnh vẫn lưu được
-    if (title.trim().isEmpty && content.trim().isEmpty && imagePath==null) return null;
+    if (title.trim().isEmpty &&
+        content.trim().isEmpty &&
+        (imagePath == null || imagePath.isEmpty)) {
+      return null;
+    }
 
     final newNote = Note(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -211,15 +222,18 @@ class NoteViewModel extends ChangeNotifier {
     if (oldNote.title == title &&
         oldNote.content == content &&
         _isSameTags(oldNote.tags, tags) &&
-        (isPinned == null || oldNote.isPinned == isPinned) && isSameImage){
-
+        (isPinned == null || oldNote.isPinned == isPinned) &&
+        isSameImage) {
       return;
     }
     final effectiveImagePath = clearImagePath
         ? null
         : (imagePath ?? oldNote.imagePath);
-    if (title.trim().isEmpty && content.trim().isEmpty&&
-        effectiveImagePath == null){ return;}
+    if (title.trim().isEmpty &&
+        content.trim().isEmpty &&
+        effectiveImagePath == null) {
+      return;
+    }
     final updatedNote = oldNote.copyWith(
       title: title,
       content: content,
@@ -239,6 +253,7 @@ class NoteViewModel extends ChangeNotifier {
       await NoteImageHelper.deleteLocalImage(oldNote.imagePath);
     }
   }
+
   Future<void> togglePinNote(String id) async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
@@ -249,6 +264,7 @@ class NoteViewModel extends ChangeNotifier {
     notifyListeners();
     await _repository.updateNote(updatedNote);
   }
+
   // Chuyển ghi chú vào Thùng rác (Xóa mềm - lưu tối đa 30 ngày)
   Future<void> moveToTrash(String id) async {
     final index = _notes.indexWhere((note) => note.id == id);

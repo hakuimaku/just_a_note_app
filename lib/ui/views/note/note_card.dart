@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/note.dart';
@@ -112,6 +113,7 @@ class NoteCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.sm,
                             vertical: AppSpacing.xxs,
+
                           ),
                           decoration: BoxDecoration(
                             color: context.semanticColors.subtleSurface,
