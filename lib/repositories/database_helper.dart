@@ -16,6 +16,8 @@ class DatabaseHelper {
   static const String noteTagTable = 'note_tags';
   static const String settingsTable = 'settings';
   static const String todoTable = 'todos';
+  static const String todoProgressTable = 'todo_progress';
+  static const String todoAchievementTable = 'todo_achievements';
 
   Future<Database>? _openingDatabase;
 
@@ -77,6 +79,7 @@ class DatabaseHelper {
     await seedSampleNotes(db);
     await _createSettingsTable(db);
     await _createTodoTable(db);
+    await _createTodoGamificationTables(db);
   }
 
   Future<void> _createTodoTable(Database db) async {
@@ -86,8 +89,38 @@ class DatabaseHelper {
         title TEXT NOT NULL,
         description TEXT NOT NULL DEFAULT '',
         dueDate TEXT NOT NULL,
+        endDate TEXT NOT NULL,
+        startTime TEXT,
+        endTime TEXT,
         isDone INTEGER NOT NULL DEFAULT 0,
-        createdAt TEXT NOT NULL
+        completedAt TEXT,
+        xpAwarded INTEGER NOT NULL DEFAULT 0,
+        createdAt TEXT NOT NULL,
+        noteId TEXT REFERENCES $noteTable(id) ON DELETE SET NULL,
+        reminderMinutes TEXT NOT NULL DEFAULT ''
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_todos_noteId ON $todoTable(noteId)',
+    );
+  }
+
+  Future<void> _createTodoGamificationTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $todoProgressTable(
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        totalXp INTEGER NOT NULL DEFAULT 0,
+        currentStreak INTEGER NOT NULL DEFAULT 0,
+        bestStreak INTEGER NOT NULL DEFAULT 0,
+        lastCompletedDate TEXT,
+        totalCompletedCount INTEGER NOT NULL DEFAULT 0,
+        onTimeCompletedCount INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $todoAchievementTable(
+        id TEXT PRIMARY KEY,
+        unlockedAt TEXT NOT NULL
       )
     ''');
   }
@@ -113,6 +146,53 @@ class DatabaseHelper {
     }
     if (oldVersion < 5) {
       await _createTodoTable(db);
+    }
+    if (oldVersion < 6) {
+      // Kiểm tra từng cột trước khi ALTER để tránh lỗi trùng cột nếu schema v6 đã được tạo ở bước nâng cấp trước
+      final columns = await db.rawQuery('PRAGMA table_info($todoTable)');
+      final columnNames = columns.map((c) => c['name'] as String).toSet();
+      if (!columnNames.contains('endDate')) {
+        await db.execute('ALTER TABLE $todoTable ADD COLUMN endDate TEXT');
+        await db.execute(
+          'UPDATE $todoTable SET endDate = dueDate WHERE endDate IS NULL',
+        );
+      }
+      if (!columnNames.contains('startTime')) {
+        await db.execute('ALTER TABLE $todoTable ADD COLUMN startTime TEXT');
+      }
+      if (!columnNames.contains('endTime')) {
+        await db.execute('ALTER TABLE $todoTable ADD COLUMN endTime TEXT');
+      }
+      if (!columnNames.contains('completedAt')) {
+        await db.execute('ALTER TABLE $todoTable ADD COLUMN completedAt TEXT');
+      }
+      if (!columnNames.contains('xpAwarded')) {
+        await db.execute(
+          'ALTER TABLE $todoTable ADD COLUMN xpAwarded INTEGER NOT NULL DEFAULT 0',
+        );
+      }
+      await _createTodoGamificationTables(db);
+    }
+    if (oldVersion < 7) {
+      final columns = await db.rawQuery('PRAGMA table_info($todoTable)');
+      final columnNames = columns.map((c) => c['name'] as String).toSet();
+      if (!columnNames.contains('noteId')) {
+        await db.execute(
+          'ALTER TABLE $todoTable ADD COLUMN noteId TEXT REFERENCES $noteTable(id) ON DELETE SET NULL',
+        );
+      }
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_todos_noteId ON $todoTable(noteId)',
+      );
+    }
+    if (oldVersion < 8) {
+      final columns = await db.rawQuery('PRAGMA table_info($todoTable)');
+      final columnNames = columns.map((c) => c['name'] as String).toSet();
+      if (!columnNames.contains('reminderMinutes')) {
+        await db.execute(
+          "ALTER TABLE $todoTable ADD COLUMN reminderMinutes TEXT NOT NULL DEFAULT ''",
+        );
+      }
     }
     if (oldVersion < 9) {
       final columns = await db.rawQuery('PRAGMA table_info($noteTable)');

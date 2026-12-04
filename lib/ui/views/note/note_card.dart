@@ -8,6 +8,7 @@ class NoteCard extends StatelessWidget {
   final String timeText;
   final VoidCallback onTap;
   final int maxLines;
+  final ({int done, int total})? todoProgress;
 
   const NoteCard({
     super.key,
@@ -15,6 +16,7 @@ class NoteCard extends StatelessWidget {
     required this.timeText,
     required this.onTap,
     this.maxLines = 3,
+    this.todoProgress,
   });
 
   @override
@@ -68,13 +70,57 @@ class NoteCard extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: AppSpacing.md),
-              Text(
-                timeText,
-                style: context.textTheme.bodySmall?.copyWith(
-                  color: hasCustomColor
-                      ? context.semanticColors.textSecondary
-                      : context.semanticColors.textMuted,
-                ),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      timeText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: hasCustomColor
+                            ? context.semanticColors.textSecondary
+                            : context.semanticColors.textMuted,
+                      ),
+                    ),
+                  ),
+                  if (todoProgress != null && todoProgress!.total > 0) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: AppSpacing.xxs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.semanticColors.subtleSurface,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.checklist_rounded,
+                            size: 13,
+                            color: todoProgress!.done == todoProgress!.total
+                                ? context.colorScheme.primary
+                                : context.semanticColors.textSecondary,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Text(
+                            '${todoProgress!.done}/${todoProgress!.total}',
+                            style: TextStyle(
+                              fontSize: AppTypography.caption,
+                              fontWeight: FontWeight.w600,
+                              color: todoProgress!.done == todoProgress!.total
+                                  ? context.colorScheme.primary
+                                  : context.semanticColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
               ),
               if (tags.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.lg),
