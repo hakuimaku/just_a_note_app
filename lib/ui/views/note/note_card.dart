@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/note.dart';
@@ -108,7 +109,7 @@ class NoteCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
-                  Expanded(
+                  Flexible(
                     child: Text(
                       timeText,
                       maxLines: 1,

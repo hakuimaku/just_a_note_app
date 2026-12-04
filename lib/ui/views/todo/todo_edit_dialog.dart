@@ -101,8 +101,11 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
     _descCtrl = TextEditingController(text: todo?.description ?? '');
     final initialStart = todo?.dueDate ?? widget.initialDate;
     final initialEnd = todo?.endDate ?? initialStart;
-    _startDate =
-        DateTime(initialStart.year, initialStart.month, initialStart.day);
+    _startDate = DateTime(
+      initialStart.year,
+      initialStart.month,
+      initialStart.day,
+    );
     _endDate = DateTime(initialEnd.year, initialEnd.month, initialEnd.day);
     _startTime = _parseTime(todo?.startTime);
     _endTime = _parseTime(todo?.endTime);
@@ -225,7 +228,9 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                         return ListTile(
                           leading: Icon(
                             Icons.description_outlined,
-                            color: isSelected ? primary : semantic.textSecondary,
+                            color: isSelected
+                                ? primary
+                                : semantic.textSecondary,
                           ),
                           title: Text(
                             noteDisplayTitle(note),
@@ -303,8 +308,11 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                         helpText: 'Chọn ngày bắt đầu',
                       );
                       if (picked == null) return;
-                      final norm =
-                          DateTime(picked.year, picked.month, picked.day);
+                      final norm = DateTime(
+                        picked.year,
+                        picked.month,
+                        picked.day,
+                      );
                       setDialogState(() {
                         // Nếu đang là việc 1 ngày thì dời luôn endDate theo startDate mới để giữ nguyên dạng 1 ngày
                         final wasSingle = tempEnd == tempStart;
@@ -340,8 +348,11 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                       );
                       if (picked == null) return;
                       setDialogState(() {
-                        tempEnd =
-                            DateTime(picked.year, picked.month, picked.day);
+                        tempEnd = DateTime(
+                          picked.year,
+                          picked.month,
+                          picked.day,
+                        );
                       });
                     },
                   ),
@@ -438,7 +449,8 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                     onTap: () async {
                       final picked = await showTimePicker(
                         context: context,
-                        initialTime: tempEnd ??
+                        initialTime:
+                            tempEnd ??
                             tempStart ??
                             const TimeOfDay(hour: 10, minute: 0),
                         helpText: 'Chọn giờ kết thúc',
@@ -537,6 +549,14 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
         reminderMinutes: List.unmodifiable(_reminderMinutes),
       ),
     );
+  }
+
+  String _reminderChipLabel() {
+    if (_reminderMinutes.isEmpty) return 'Nhắc nhở';
+    if (_reminderMinutes.length == 1) {
+      return TodoNotificationService.formatOffsetLabel(_reminderMinutes.first);
+    }
+    return '${_reminderMinutes.length} nhắc nhở';
   }
 
   Future<void> _openReminderPickerDialog() async {
@@ -660,9 +680,9 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                   onTap: _openDateRangeDialog,
                   onClear: _hasEndDate
                       ? () => setState(() {
-                            _endDate = _startDate;
-                            _validationError = null;
-                          })
+                          _endDate = _startDate;
+                          _validationError = null;
+                        })
                       : null,
                 ),
                 _ScheduleChip(
@@ -672,10 +692,10 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                   onTap: _openTimeRangeDialog,
                   onClear: _hasTime
                       ? () => setState(() {
-                            _startTime = null;
-                            _endTime = null;
-                            _validationError = null;
-                          })
+                          _startTime = null;
+                          _endTime = null;
+                          _validationError = null;
+                        })
                       : null,
                 ),
                 if (widget.lockedNoteTitle != null)
@@ -695,21 +715,16 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                         ? () => setState(() => _selectedNoteId = null)
                         : null,
                   ),
-                for (final minutes in _reminderMinutes)
-                  _ScheduleChip(
-                    icon: Icons.notifications_active_outlined,
-                    label: TodoNotificationService.formatOffsetLabel(minutes),
-                    isActive: true,
-                    onTap: _openReminderPickerDialog,
-                    onClear: () => setState(() {
-                      _reminderMinutes.remove(minutes);
-                    }),
-                  ),
                 _ScheduleChip(
-                  icon: Icons.notifications_none_rounded,
-                  label: _reminderMinutes.isEmpty ? 'Nhắc nhở' : 'Thêm nhắc nhở',
-                  isActive: false,
+                  icon: _reminderMinutes.isNotEmpty
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_none_rounded,
+                  label: _reminderChipLabel(),
+                  isActive: _reminderMinutes.isNotEmpty,
                   onTap: _openReminderPickerDialog,
+                  onClear: _reminderMinutes.isNotEmpty
+                      ? () => setState(() => _reminderMinutes.clear())
+                      : null,
                 ),
               ],
             ),
@@ -815,11 +830,7 @@ class _ScheduleChip extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.pill),
                 child: Padding(
                   padding: const EdgeInsets.all(2),
-                  child: Icon(
-                    Icons.close_rounded,
-                    size: 15,
-                    color: primary,
-                  ),
+                  child: Icon(Icons.close_rounded, size: 15, color: primary),
                 ),
               ),
             ],
@@ -853,10 +864,7 @@ class _DdMmYyyyCalendarDelegate extends GregorianCalendarDelegate {
   static final DateFormat _format = DateFormat('dd/MM/yyyy');
 
   @override
-  String formatCompactDate(
-    DateTime date,
-    MaterialLocalizations localizations,
-  ) {
+  String formatCompactDate(DateTime date, MaterialLocalizations localizations) {
     return _format.format(date);
   }
 

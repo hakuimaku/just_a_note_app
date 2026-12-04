@@ -6,11 +6,39 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:just_a_note_app/models/app_settings.dart';
 import 'package:just_a_note_app/models/todo.dart';
+import 'package:just_a_note_app/services/todo_notification_service.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
 
 import '../../fakes/fake_settings_repository.dart';
 import '../../fakes/fake_todo_repository.dart';
+
+class _FakeNotificationService extends TodoNotificationService {
+  final List<Todo> syncedTodos = [];
+  final List<String> cancelledTodoIds = [];
+  final List<List<Todo>> rescheduledBatches = [];
+
+  @override
+  Future<void> init({void Function(String todoId)? onSelectTodo}) async {}
+
+  @override
+  Future<void> requestPermissions() async {}
+
+  @override
+  Future<void> syncTodo(Todo todo) async {
+    syncedTodos.add(todo);
+  }
+
+  @override
+  Future<void> cancelTodo(String todoId) async {
+    cancelledTodoIds.add(todoId);
+  }
+
+  @override
+  Future<void> rescheduleAll(List<Todo> todos) async {
+    rescheduledBatches.add(todos);
+  }
+}
 
 void main() {
   Todo makeTodo({
@@ -328,6 +356,71 @@ void main() {
         vm.getHolidaysForDay(DateTime(vm.focusedMonth.year, 9, 2)),
         ['Quốc khánh'],
       );
+    });
+  });
+
+  group('TodoViewModel - đồng bộ thông báo & focusTodoById', () {
+    test('addTodo, updateTodo, toggleDone, deleteTodo và deleteTodosByNoteIds gọi đúng syncTodo/cancelTodo', () async {
+      final repo = FakeTodoRepository();
+      final notif = _FakeNotificationService();
+      final vm = TodoViewModel(
+        repository: repo,
+        notificationService: notif,
+        holidayApiKey: '',
+      );
+      await Future<void>.delayed(Duration.zero);
+      addTearDown(vm.dispose);
+
+      final today = vm.selectedDay;
+      await vm.addTodo(
+        title: 'Họp nhóm',
+        dueDate: today,
+        noteId: 'note-1',
+        reminderMinutes: const [30],
+      );
+      expect(notif.syncedTodos.length, 1);
+      final created = vm.todosForSelectedDay.first;
+      expect(created.reminderMinutes, [30]);
+
+      await vm.updateTodo(created, reminderMinutes: const [60, 0]);
+      expect(notif.syncedTodos.length, 2);
+      expect(notif.syncedTodos.last.reminderMinutes, [60, 0]);
+
+      // Hoàn thành -> hủy nhắc nhở
+      await vm.toggleDone(vm.todosForSelectedDay.first);
+      expect(notif.cancelledTodoIds, [created.id]);
+
+      // Bỏ hoàn thành -> lên lịch lại nhắc nhở
+      await vm.toggleDone(vm.todosForSelectedDay.first);
+      expect(notif.syncedTodos.length, 3);
+
+      // Xóa todo -> hủy nhắc nhở
+      await vm.deleteTodo(vm.todosForSelectedDay.first);
+      expect(notif.cancelledTodoIds.last, created.id);
+
+      // Xóa theo noteId -> hủy nhắc nhở của todo liên kết
+      await vm.addTodo(title: 'Theo Note', dueDate: today, noteId: 'note-2');
+      final linked = vm.todosForSelectedDay.first;
+      await vm.deleteTodosByNoteIds(['note-2']);
+      expect(notif.cancelledTodoIds.last, linked.id);
+    });
+
+    test('focusTodoById chọn đúng ngày của Todo và gán focusedTodoId', () async {
+      final targetDate = DateTime(2026, 12, 25);
+      final target = makeTodo(id: 'target-1', title: 'Giáng sinh', dueDate: targetDate);
+      final repo = FakeTodoRepository(initialTodos: [target]);
+      final vm = TodoViewModel(repository: repo, holidayApiKey: '');
+      await Future<void>.delayed(Duration.zero);
+      addTearDown(vm.dispose);
+
+      await vm.focusTodoById('target-1');
+      expect(vm.focusedTodoId, 'target-1');
+      expect(vm.selectedDay.year, 2026);
+      expect(vm.selectedDay.month, 12);
+      expect(vm.selectedDay.day, 25);
+
+      await vm.focusTodoById('non-existent');
+      expect(vm.focusedTodoId, 'target-1');
     });
   });
 }

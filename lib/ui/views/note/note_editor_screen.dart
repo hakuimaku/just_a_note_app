@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:just_a_note_app/core/date_time_ext.dart';
@@ -121,7 +122,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       _contentController.text,
       tags: _selectedTags,
       isPinned: _isPinned,
-      imagePath: _imagePath
+      imagePath: _imagePath,
     );
     if (!mounted) return null;
     if (created == null) {
@@ -328,12 +329,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       },
     );
   }
+
   Future<void> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
-    final picked = await picker.pickImage(
-      source: source,
-      imageQuality: 85,
-    );
+    final picked = await picker.pickImage(source: source, imageQuality: 85);
     if (picked == null || !mounted) return;
 
     final savedPath = await NoteImageHelper.saveImageLocally(picked);
@@ -371,6 +370,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ),
     );
   }
+
   void _saveNote() {
     if (_noteId != null) {
       widget.viewModel.updateNote(
@@ -479,9 +479,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         appBar: AppBar(
           actions: [
             IconButton(
-              icon: Icon(
-                _isPinned ? Icons.push_pin : Icons.push_pin_outlined,
-              ),
+              icon: Icon(_isPinned ? Icons.push_pin : Icons.push_pin_outlined),
               tooltip: _isPinned ? 'Bỏ ghim' : 'Ghim ghi chú',
               onPressed: () {
                 setState(() {
@@ -654,8 +652,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                           final primary = context.colorScheme.primary;
                           final semantic = context.semanticColors;
                           final doneCount = todos.where((t) => t.isDone).length;
-                          final overdueCount =
-                              todos.where((t) => t.isOverdue()).length;
+                          final overdueCount = todos
+                              .where((t) => t.isOverdue())
+                              .length;
                           final hasTodos = todos.isNotEmpty;
 
                           return InkWell(
@@ -668,8 +667,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: semantic.subtleSurface,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.md),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.md,
+                                ),
                                 border: Border.all(
                                   color: overdueCount > 0
                                       ? semantic.danger.withAlpha(110)

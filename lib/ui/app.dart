@@ -89,9 +89,15 @@ class _AppState extends State<App> {
   }
 
   Future<void> _initNotifications() async {
-    await _todoNotificationService.init();
+    await _todoNotificationService.init(onSelectTodo: _handleNotificationTap);
     if (!mounted) return;
     await _todoViewModel.syncAllNotifications();
+  }
+
+  Future<void> _handleNotificationTap(String todoId) async {
+    if (!mounted) return;
+    _navigationViewModel.navigateTo(AppScreen.todo);
+    await _todoViewModel.focusTodoById(todoId);
   }
 
   @override

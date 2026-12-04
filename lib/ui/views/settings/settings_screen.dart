@@ -246,6 +246,7 @@ class SettingsScreen extends StatelessWidget {
                           await noteViewModel.loadNotes();
                           await tagViewModel.loadTags();
                           await todoViewModel.reload();
+                          await todoViewModel.syncAllNotifications();
                         }
 
                         try {

@@ -30,6 +30,7 @@ class TodoNotificationService {
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
+  bool _permissionsRequested = false;
 
   TodoNotificationService({FlutterLocalNotificationsPlugin? plugin})
     : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
@@ -115,7 +116,7 @@ class TodoNotificationService {
     return hash;
   }
 
-  Future<void> init() async {
+  Future<void> init({void Function(String todoId)? onSelectTodo}) async {
     if (_initialized) return;
     try {
       tz_data.initializeTimeZones();
@@ -130,24 +131,63 @@ class TodoNotificationService {
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: DarwinInitializationSettings(),
       );
-      await _plugin.initialize(settings: initSettings);
+      await _plugin.initialize(
+        settings: initSettings,
+        onDidReceiveNotificationResponse: (response) {
+          final payload = response.payload;
+          if (payload != null && payload.isNotEmpty) {
+            onSelectTodo?.call(payload);
+          }
+        },
+      );
+      _initialized = true;
 
+      if (onSelectTodo != null) {
+        final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+        final launchPayload = launchDetails?.notificationResponse?.payload;
+        if (launchDetails?.didNotificationLaunchApp == true &&
+            launchPayload != null &&
+            launchPayload.isNotEmpty) {
+          onSelectTodo(launchPayload);
+        }
+      }
+    } catch (e) {
+      debugPrint('TodoNotificationService.init skipped: $e');
+    }
+  }
+
+  /// Chỉ xin quyền khi người dùng thực sự đặt nhắc nhở thay vì làm phiền lúc mở app.
+  Future<void> requestPermissions() async {
+    if (!_initialized || _permissionsRequested) return;
+    try {
       final androidImpl = _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
-      await androidImpl?.requestNotificationsPermission();
-      await androidImpl?.requestExactAlarmsPermission();
-
-      _initialized = true;
+      if (androidImpl != null) {
+        final notifEnabled =
+            await androidImpl.areNotificationsEnabled() ?? false;
+        if (!notifEnabled) {
+          await androidImpl.requestNotificationsPermission();
+        }
+        final canExact =
+            await androidImpl.canScheduleExactNotifications() ?? true;
+        if (!canExact) {
+          await androidImpl.requestExactAlarmsPermission();
+        }
+      }
+      _permissionsRequested = true;
     } catch (e) {
-      debugPrint('TodoNotificationService.init skipped: $e');
+      debugPrint('TodoNotificationService.requestPermissions error: $e');
     }
   }
 
   Future<void> syncTodo(Todo todo) async {
     if (!_initialized) return;
     await cancelTodo(todo.id);
+    if (computeReminderSchedule(todo).isNotEmpty) {
+      await requestPermissions();
+    }
     await _scheduleTodo(todo);
   }
 
