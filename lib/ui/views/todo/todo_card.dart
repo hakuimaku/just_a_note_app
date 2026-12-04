@@ -164,7 +164,7 @@ class TodoCard extends StatelessWidget {
                                 child: Padding(
                                   padding: const EdgeInsets.only(right: 2),
                                   child: Icon(
-                                    Icons.notifications_active_outlined,
+                                    Icons.notifications_active_rounded,
                                     size: 13,
                                     color: primary,
                                   ),
@@ -209,11 +209,7 @@ class TodoCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.description_outlined,
-                                size: 13,
-                                color: primary,
-                              ),
+                              Icon(Icons.description, size: 13, color: primary),
                               const SizedBox(width: AppSpacing.xs),
                               Flexible(
                                 child: Text(

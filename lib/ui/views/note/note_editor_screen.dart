@@ -379,7 +379,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(Icons.photo_library),
               title: const Text('Chọn từ thư viện'),
               onTap: () {
                 Navigator.pop(sheetContext);
@@ -387,7 +387,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
+              leading: const Icon(Icons.camera_alt),
               title: const Text('Chụp ảnh mới'),
               onTap: () {
                 Navigator.pop(sheetContext);
@@ -420,7 +420,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         fit: BoxFit.contain,
                         errorBuilder: (_, _, _) => const Center(
                           child: Icon(
-                            Icons.broken_image_outlined,
+                            Icons.broken_image,
                             color: AppColors.onDark,
                             size: AppIconSize.lg,
                           ),
@@ -510,7 +510,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             ),
             ListTile(
               leading: Icon(
-                _isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+                Icons.push_pin,
+                color: _isPinned
+                    ? context.colorScheme.primary
+                    : context.semanticColors.textMuted,
               ),
               title: Text(_isPinned ? 'Bỏ ghim ghi chú' : 'Ghim ghi chú'),
               onTap: () {
@@ -524,7 +527,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.image_outlined),
+              leading: const Icon(Icons.image),
               title: Text(_imagePath == null ? 'Thêm ảnh' : 'Đổi ảnh'),
               onTap: () {
                 Navigator.pop(sheetContext);
@@ -532,7 +535,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.palette_outlined),
+              leading: const Icon(Icons.palette),
               title: const Text('Màu nền ghi chú'),
               onTap: () async {
                 Navigator.pop(sheetContext);
@@ -554,8 +557,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 ),
                 leading: Icon(
                   widget.note!.archivedAt != null
-                      ? Icons.unarchive_outlined
-                      : Icons.archive_outlined,
+                      ? Icons.unarchive
+                      : Icons.archive,
                 ),
                 onTap: () async {
                   final messenger = ScaffoldMessenger.of(context);
@@ -608,7 +611,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           backgroundColor: scheme?.chrome,
           actions: [
             IconButton(
-              icon: Icon(_isPinned ? Icons.push_pin : Icons.push_pin_outlined),
+              icon: const Icon(Icons.push_pin),
+              color: _isPinned
+                  ? context.colorScheme.primary
+                  : context.semanticColors.textMuted,
               tooltip: _isPinned ? 'Bỏ ghim' : 'Ghim ghi chú',
               onPressed: () {
                 setState(() {
@@ -664,7 +670,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                 height: 120,
                                 color: context.semanticColors.subtleSurface,
                                 alignment: Alignment.center,
-                                child: const Icon(Icons.broken_image_outlined),
+                                child: const Icon(Icons.broken_image),
                               ),
                             ),
                           ),
@@ -898,7 +904,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     ),
                   ],
                   IconButton(
-                    icon: const Icon(Icons.more_vert_outlined),
+                    icon: const Icon(Icons.more_vert),
                     onPressed: _showMoreOptionsSheet,
                   ),
                 ],

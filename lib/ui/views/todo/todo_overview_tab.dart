@@ -218,7 +218,7 @@ class TodoOverviewTab extends StatelessWidget {
                                 Icon(
                                   isUnlocked
                                       ? Icons.check_circle_rounded
-                                      : Icons.lock_outline_rounded,
+                                      : Icons.lock_rounded,
                                   size: 16,
                                   color: isUnlocked
                                       ? primary
@@ -382,7 +382,7 @@ class TodoOverviewTab extends StatelessWidget {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.emoji_events_outlined,
+                          Icons.emoji_events_rounded,
                           size: 16,
                           color: primary,
                         ),
@@ -422,7 +422,7 @@ class TodoOverviewTab extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.check_circle_outline_rounded,
+                      Icons.check_circle_rounded,
                       size: 44,
                       color: semantic.textMuted,
                     ),

@@ -98,7 +98,7 @@ class SettingsAccentColorTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.palette_outlined, color: context.colorScheme.primary),
+              Icon(Icons.palette, color: context.colorScheme.primary),
               const SizedBox(width: AppSpacing.xl),
               Expanded(
                 child: Column(

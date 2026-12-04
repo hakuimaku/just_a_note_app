@@ -56,7 +56,7 @@ class NoteColorPickerSheet extends StatelessWidget {
                           color: colorScheme.onSurface,
                         )
                       : Icon(
-                          Icons.format_color_reset_outlined,
+                          Icons.format_color_reset,
                           size: AppIconSize.sm,
                           color: semantic.textMuted,
                         ),

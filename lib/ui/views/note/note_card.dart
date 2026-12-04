@@ -66,7 +66,7 @@ class NoteCard extends StatelessWidget {
                       scheme?.surface ?? context.semanticColors.subtleSurface,
                   alignment: Alignment.center,
                   child: Icon(
-                    Icons.broken_image_outlined,
+                    Icons.broken_image,
                     color: context.semanticColors.textMuted,
                   ),
                 ),
@@ -161,9 +161,7 @@ class NoteCard extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.all(AppSpacing.xs),
                             child: Icon(
-                              note.isPinned
-                                  ? Icons.push_pin
-                                  : Icons.push_pin_outlined,
+                              Icons.push_pin,
                               size: AppIconSize.sm,
                               color: note.isPinned
                                   ? (scheme?.accent ??

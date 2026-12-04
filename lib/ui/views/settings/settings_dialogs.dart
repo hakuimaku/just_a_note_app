@@ -27,9 +27,7 @@ class SettingsDialogs {
             final isSelected = opt.value == currentValue;
             return ListTile(
               leading: Icon(
-                isSelected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
+                isSelected ? Icons.check_circle_rounded : Icons.circle,
                 color: isSelected
                     ? dialogContext.colorScheme.primary
                     : dialogContext.semanticColors.textMuted,

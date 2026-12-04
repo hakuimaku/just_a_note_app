@@ -82,7 +82,7 @@ class ArchiveScreen extends StatelessWidget {
                     backgroundColor: semantic.actionRestore,
                     foregroundColor: semantic.onAction,
                     child: const Icon(
-                      Icons.unarchive_outlined,
+                      Icons.unarchive,
                       size: AppIconSize.swipeAction,
                     ),
                   ),
@@ -138,7 +138,7 @@ class ArchiveScreen extends StatelessWidget {
                       right: Radius.circular(AppRadius.lg),
                     ),
                     child: const Icon(
-                      Icons.delete_outline_rounded,
+                      Icons.delete_rounded,
                       size: AppIconSize.swipeAction,
                     ),
                   ),
@@ -184,7 +184,7 @@ class _EmptyArchiveView extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            Icons.archive_outlined,
+            Icons.archive,
             size: AppIconSize.emptyState,
             color: semantic.textMuted,
           ),

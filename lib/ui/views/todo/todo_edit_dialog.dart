@@ -227,7 +227,7 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                         final isSelected = note.id == _selectedNoteId;
                         return ListTile(
                           leading: Icon(
-                            Icons.description_outlined,
+                            Icons.description,
                             color: isSelected
                                 ? primary
                                 : semantic.textSecondary,
@@ -700,14 +700,14 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                 ),
                 if (widget.lockedNoteTitle != null)
                   _ScheduleChip(
-                    icon: Icons.description_outlined,
+                    icon: Icons.description,
                     label: _noteChipLabel(),
                     isActive: true,
                     onTap: null,
                   )
                 else if (widget.availableNotes != null)
                   _ScheduleChip(
-                    icon: Icons.description_outlined,
+                    icon: Icons.description,
                     label: _noteChipLabel(),
                     isActive: _selectedNoteId != null,
                     onTap: _openNotePickerDialog,
@@ -717,8 +717,8 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                   ),
                 _ScheduleChip(
                   icon: _reminderMinutes.isNotEmpty
-                      ? Icons.notifications_active_outlined
-                      : Icons.notifications_none_rounded,
+                      ? Icons.notifications_active_rounded
+                      : Icons.notifications_off_rounded,
                   label: _reminderChipLabel(),
                   isActive: _reminderMinutes.isNotEmpty,
                   onTap: _openReminderPickerDialog,

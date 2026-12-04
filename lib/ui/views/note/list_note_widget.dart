@@ -110,7 +110,7 @@ class ListNoteWidget extends StatelessWidget {
                     backgroundColor: semantic.actionArchive,
                     foregroundColor: semantic.onAction,
                     child: const Icon(
-                      Icons.archive_outlined,
+                      Icons.archive,
                       size: AppIconSize.swipeAction,
                     ),
                   ),
@@ -168,7 +168,7 @@ class ListNoteWidget extends StatelessWidget {
                       right: Radius.circular(AppRadius.lg),
                     ),
                     child: const Icon(
-                      Icons.delete_outline_rounded,
+                      Icons.delete_rounded,
                       size: AppIconSize.swipeAction,
                     ),
                   ),
@@ -215,7 +215,7 @@ class _EmptyView extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            Icons.note_alt_outlined,
+            Icons.note_alt,
             size: AppIconSize.emptyState,
             color: semantic.textMuted,
           ),

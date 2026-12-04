@@ -69,7 +69,7 @@ class _TrashScreenState extends State<TrashScreen> {
               child: Row(
                 children: [
                   Icon(
-                    Icons.info_outline,
+                    Icons.info,
                     size: AppIconSize.sm,
                     color: semantic.textSecondary,
                   ),
@@ -266,7 +266,7 @@ class _EmptyTrashView extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            Icons.delete_outline_rounded,
+            Icons.delete_rounded,
             size: AppIconSize.emptyState,
             color: semantic.textMuted,
           ),
