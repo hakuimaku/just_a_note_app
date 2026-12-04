@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/app_screen.dart';
 import 'package:just_a_note_app/models/tag.dart';
+import 'package:just_a_note_app/models/todo.dart';
 import 'package:just_a_note_app/repositories/database_helper.dart';
 import 'package:just_a_note_app/repositories/note_repository.dart';
 import 'package:just_a_note_app/repositories/settings_repository.dart';
 import 'package:just_a_note_app/repositories/tag_repository.dart';
+import 'package:just_a_note_app/repositories/todo_gamification_repository.dart';
 import 'package:just_a_note_app/repositories/todo_repository.dart';
+import 'package:just_a_note_app/services/todo_notification_service.dart';
 import 'package:just_a_note_app/ui/app_drawer.dart';
 import 'package:just_a_note_app/ui/viewModels/navigation_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
@@ -36,6 +39,7 @@ class _AppState extends State<App> {
   late final TagViewModel _tagViewModel;
   late final TodoViewModel _todoViewModel;
   late final SettingsViewModel _settingsViewModel;
+  late final TodoNotificationService _todoNotificationService;
 
   AppAccentColor? _cachedAccentColor;
   ThemeData? _cachedTheme;
@@ -59,15 +63,22 @@ class _AppState extends State<App> {
       repository: SettingsRepository(dbHelper: dbHelper),
     );
 
+    _todoNotificationService = TodoNotificationService();
+
     _todoViewModel = TodoViewModel(
       settingsViewModel: _settingsViewModel,
       repository: TodoRepository(dbHelper: dbHelper),
+      gamificationRepository: TodoGamificationRepository(dbHelper: dbHelper),
+      notificationService: _todoNotificationService,
     );
 
-    // Khởi tạo NoteViewModel lắng nghe SettingsViewModel
+    _initNotifications();
+
+    // Khởi tạo NoteViewModel lắng nghe SettingsViewModel và báo lại TodoViewModel khi xóa vĩnh viễn Note
     _noteViewModel = NoteViewModel(
       settingsViewModel: _settingsViewModel,
       repository: NoteRepository(dbHelper: dbHelper),
+      onNotesPermanentlyDeleted: _todoViewModel.reload,
     );
 
     // Khởi tạo TagViewModel, truyền vào NoteViewModel để TagViewModel có thể truy cập danh sách note
@@ -75,6 +86,18 @@ class _AppState extends State<App> {
       noteViewModel: _noteViewModel,
       repository: TagRepository(dbHelper: dbHelper),
     );
+  }
+
+  Future<void> _initNotifications() async {
+    await _todoNotificationService.init(onSelectTodo: _handleNotificationTap);
+    if (!mounted) return;
+    await _todoViewModel.syncAllNotifications();
+  }
+
+  Future<void> _handleNotificationTap(String todoId) async {
+    if (!mounted) return;
+    _navigationViewModel.navigateTo(AppScreen.todo);
+    await _todoViewModel.focusTodoById(todoId);
   }
 
   @override
@@ -108,6 +131,13 @@ class _AppState extends State<App> {
     }
   }
 
+  void _openTodoScreen([Todo? todo]) {
+    _navigationViewModel.navigateTo(AppScreen.todo);
+    if (todo != null) {
+      _todoViewModel.focusTodo(todo);
+    }
+  }
+
   // Xây dựng màn hình dựa trên AppScreen
   // Làm screen nào thì return screen đó, chưa làm thì return placeholder
   Widget _buildScreen(AppScreen screen, {Tag? selectedTag}) {
@@ -117,22 +147,30 @@ class _AppState extends State<App> {
           viewModel: _noteViewModel,
           tagViewModel: _tagViewModel,
           settingsViewModel: _settingsViewModel,
+          todoViewModel: _todoViewModel,
+          onOpenTodoScreen: _openTodoScreen,
           selectedTag: selectedTag,
         );
       case AppScreen.todo:
         return TodoScreen(
-          viewModel: _todoViewModel
+          viewModel: _todoViewModel,
+          noteViewModel: _noteViewModel,
+          tagViewModel: _tagViewModel,
+          settingsViewModel: _settingsViewModel,
         );
       case AppScreen.archive:
         return ArchiveScreen(
           viewModel: _noteViewModel,
           tagViewModel: _tagViewModel,
           settingsViewModel: _settingsViewModel,
+          todoViewModel: _todoViewModel,
+          onOpenTodoScreen: _openTodoScreen,
         );
       case AppScreen.trash:
         return TrashScreen(
           viewModel: _noteViewModel,
           settingsViewModel: _settingsViewModel,
+          todoViewModel: _todoViewModel,
         );
 
       case AppScreen.settings:
@@ -156,6 +194,8 @@ class _AppState extends State<App> {
           viewModel: _noteViewModel,
           tagViewModel: _tagViewModel,
           settingsViewModel: _settingsViewModel,
+          todoViewModel: _todoViewModel,
+          onOpenTodoScreen: _openTodoScreen,
         );
       default:
         return null;
@@ -188,6 +228,8 @@ class _AppState extends State<App> {
                     .firstOrNull;
 
           return Scaffold(
+            // TodoScreen không có TextField trực tiếp; tắt resize để TableCalendar không bị relayout khi bàn phím mở trên modal
+            resizeToAvoidBottomInset: currentScreen != AppScreen.todo,
             appBar: AppBar(
               title: Text(
                 _getScreenTitle(currentScreen, selectedTag: selectedTag),

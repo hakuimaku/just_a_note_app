@@ -3,9 +3,11 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/core/date_time_ext.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/tag.dart';
+import 'package:just_a_note_app/models/todo.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
 import 'package:just_a_note_app/ui/views/note/note_card.dart';
 import 'package:just_a_note_app/ui/views/note/note_editor_screen.dart';
@@ -14,6 +16,8 @@ class ListNoteWidget extends StatelessWidget {
   final NoteViewModel viewModel;
   final TagViewModel tagViewModel;
   final SettingsViewModel settingsViewModel;
+  final TodoViewModel? todoViewModel;
+  final void Function(Todo? todo)? onOpenTodoScreen;
   final Tag? selectedTag;
 
   const ListNoteWidget({
@@ -21,6 +25,8 @@ class ListNoteWidget extends StatelessWidget {
     required this.viewModel,
     required this.tagViewModel,
     required this.settingsViewModel,
+    this.todoViewModel,
+    this.onOpenTodoScreen,
     required this.selectedTag,
   });
 
@@ -29,7 +35,11 @@ class ListNoteWidget extends StatelessWidget {
     final semantic = context.semanticColors;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([viewModel, settingsViewModel]),
+      listenable: Listenable.merge([
+        viewModel,
+        settingsViewModel,
+        ?todoViewModel,
+      ]),
       builder: (context, child) {
         // Lọc ra các ghi chú có tag được chọn (nếu có)
         final allNotes = viewModel.notes;
@@ -124,11 +134,28 @@ class ListNoteWidget extends StatelessWidget {
                       // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu (khi nút còn đang mở)
                       final messenger = ScaffoldMessenger.of(context);
                       // 2. Mở hộp thoại xác nhận (nếu người dùng đang bật cài đặt hỏi trước khi xóa)
-                      final shouldDelete =
-                          settingsViewModel.settings.confirmBeforeDelete
-                          ? await ConfirmDelete.show(context, title: note.title)
-                          : true;
-                      if (shouldDelete == true) {
+                      ConfirmDeleteResult? deleteResult;
+                      if (settingsViewModel.settings.confirmBeforeDelete) {
+                        final linkedCount =
+                            await todoViewModel?.countTodosByNoteIds([
+                              note.id,
+                            ]) ??
+                            0;
+                        if (!context.mounted) return;
+                        deleteResult = await ConfirmDelete.showWithTodoOption(
+                          context,
+                          title: note.title,
+                          linkedTodoCount: linkedCount,
+                        );
+                      } else {
+                        deleteResult = const ConfirmDeleteResult(
+                          confirmed: true,
+                        );
+                      }
+                      if (deleteResult?.confirmed == true) {
+                        if (deleteResult!.deleteLinkedTodos) {
+                          await todoViewModel?.deleteTodosByNoteIds([note.id]);
+                        }
                         await viewModel.moveToTrash(note.id);
                         if (!messenger.mounted) return;
                         messenger
@@ -166,6 +193,7 @@ class ListNoteWidget extends StatelessWidget {
                 note: note,
                 maxLines: settingsViewModel.settings.maxPreviewLines,
                 timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
+                todoProgress: todoViewModel?.todoProgressForNote(note.id),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
@@ -174,6 +202,8 @@ class ListNoteWidget extends StatelessWidget {
                         note: note,
                         tagViewModel: tagViewModel,
                         settingsViewModel: settingsViewModel,
+                        todoViewModel: todoViewModel,
+                        onOpenTodoScreen: onOpenTodoScreen,
                       ),
                     ),
                   );

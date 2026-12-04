@@ -246,6 +246,7 @@ class SettingsScreen extends StatelessWidget {
                           await noteViewModel.loadNotes();
                           await tagViewModel.loadTags();
                           await todoViewModel.reload();
+                          await todoViewModel.syncAllNotifications();
                         }
 
                         try {
@@ -309,6 +310,7 @@ class SettingsScreen extends StatelessWidget {
                 DebugToolsSection(
                   noteViewModel: noteViewModel,
                   tagViewModel: tagViewModel,
+                  todoViewModel: todoViewModel,
                 ),
               const SizedBox(height: AppSpacing.xxxl),
             ],

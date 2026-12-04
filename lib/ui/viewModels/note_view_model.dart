@@ -11,13 +11,17 @@ class NoteViewModel extends ChangeNotifier {
   final List<Note> _notes = [];
   final NoteRepository _repository;
   final SettingsViewModel? settingsViewModel;
+  final VoidCallback? onNotesPermanentlyDeleted;
 
   // Lưu lại kiểu sắp xếp hiện tại để chỉ rebuild danh sách Note khi sortOrder thực sự đổi
   late NoteSortOrder _sortOrder;
 
   // Khi khởi tạo ViewModel ở app.dart -> tự động tải dữ liệu và lắng nghe SettingsViewModel
-  NoteViewModel({this.settingsViewModel, NoteRepository? repository})
-    : _repository = repository ?? NoteRepository() {
+  NoteViewModel({
+    this.settingsViewModel,
+    NoteRepository? repository,
+    this.onNotesPermanentlyDeleted,
+  }) : _repository = repository ?? NoteRepository() {
     _sortOrder =
         settingsViewModel?.settings.sortOrder ?? NoteSortOrder.updatedDesc;
     settingsViewModel?.addListener(_onSettingsChanged);
@@ -139,6 +143,16 @@ class NoteViewModel extends ChangeNotifier {
         (note) => note.deletedAt != null && !note.deletedAt!.isTrashExpired,
       )
       .length;
+
+  // Tìm ghi chú chưa nằm trong thùng rác theo id (dùng để hiển thị/mở Note liên kết từ Todo)
+  Note? getNoteById(String id) {
+    for (final note in _notes) {
+      if (note.id == id && note.deletedAt == null) {
+        return note;
+      }
+    }
+    return null;
+  }
   // ----- QUẢN LÝ GHI CHÚ (NOTE) -----
   //Đọc toàn bộ ghi chú từ SQLite
   Future<void> loadNotes() async {
@@ -150,9 +164,9 @@ class NoteViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Logic thêm 1 note mới
-  Future<void> addNote(String title, String content, {List<Tag>? tags}) async {
-    if (title.trim().isEmpty && content.trim().isEmpty) return;
+  // Logic thêm 1 note mới; trả về Note vừa tạo để màn hình editor có thể gắn Todo ngay
+  Future<Note?> addNote(String title, String content, {List<Tag>? tags}) async {
+    if (title.trim().isEmpty && content.trim().isEmpty) return null;
 
     final newNote = Note(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -165,6 +179,7 @@ class NoteViewModel extends ChangeNotifier {
     // Báo hiệu cho các View đang lắng nghe vẽ lại giao diện
     notifyListeners();
     await _repository.insertNote(newNote);
+    return newNote;
   }
 
   // Cập nhật ghi chú trên RAM (đưa lên đầu danh sách) rồi lưu xuống SQLite
@@ -220,6 +235,7 @@ class NoteViewModel extends ChangeNotifier {
     await _repository.deleteNote(id);
     _notes.removeWhere((note) => note.id == id);
     notifyListeners();
+    onNotesPermanentlyDeleted?.call();
   }
 
   // Dọn sạch toàn bộ ghi chú trong Thùng rác
@@ -227,6 +243,7 @@ class NoteViewModel extends ChangeNotifier {
     await _repository.emptyTrash();
     _notes.removeWhere((note) => note.deletedAt != null);
     notifyListeners();
+    onNotesPermanentlyDeleted?.call();
   }
 
   // Dọn dẹp các ghi chú đã quá hạn 30 ngày trên cả RAM và SQLite (gọi khi mở app hoặc khi vào Thùng rác)
@@ -238,6 +255,7 @@ class NoteViewModel extends ChangeNotifier {
     );
     if (_notes.length != beforeCount) {
       notifyListeners();
+      onNotesPermanentlyDeleted?.call();
     }
   }
 

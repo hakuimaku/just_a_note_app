@@ -6,17 +6,20 @@ import 'package:flutter/material.dart';
 import '../core/theme/theme.dart';
 import '../ui/viewModels/note_view_model.dart';
 import '../ui/viewModels/tag_view_model.dart';
+import '../ui/viewModels/todo_view_model.dart';
 import '../ui/views/settings/settings_widgets.dart';
 import 'debug_data_seeder.dart';
 
 class DebugToolsSection extends StatefulWidget {
   final NoteViewModel noteViewModel;
   final TagViewModel tagViewModel;
+  final TodoViewModel todoViewModel;
 
   const DebugToolsSection({
     super.key,
     required this.noteViewModel,
     required this.tagViewModel,
+    required this.todoViewModel,
   });
 
   @override
@@ -34,12 +37,15 @@ class _DebugToolsSectionState extends State<DebugToolsSection> {
       await DebugDataSeeder.seedSampleData();
       await widget.noteViewModel.loadNotes();
       await widget.tagViewModel.loadTags();
+      await widget.todoViewModel.reload();
       if (!messenger.mounted) return;
       messenger
         ..clearSnackBars()
         ..showSnackBar(
           const SnackBar(
-            content: Text('Đã tạo 20 ghi chú và 5 nhãn mẫu để test!'),
+            content: Text(
+              'Đã tạo 20 ghi chú, 5 nhãn và 20 công việc mẫu để test!',
+            ),
             duration: Duration(seconds: 3),
           ),
         );
@@ -78,11 +84,11 @@ class _DebugToolsSectionState extends State<DebugToolsSection> {
               enabled: !_isSeeding,
               leading: Icon(Icons.science_outlined, color: primary),
               title: Text(
-                'Tạo 20 ghi chú và 5 nhãn mẫu',
+                'Tạo dữ liệu mẫu (Note, Nhãn & To-do)',
                 style: textTheme.bodyLarge,
               ),
               subtitle: Text(
-                'Phủ đủ case Chính, Lưu trữ, Thùng rác, nhãn và sắp xếp tiếng Việt',
+                'Chèn 20 ghi chú, 5 nhãn và 20 công việc (có liên kết Note–To-do) để test',
                 style: textTheme.bodySmall,
               ),
               trailing: Icon(

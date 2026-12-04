@@ -21,6 +21,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   final Color textSecondary;
   final Color textMuted;
   final Color danger;
+  final Color holiday;
   final Color actionShare;
   final Color actionArchive;
   final Color actionRestore;
@@ -34,6 +35,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     required this.textSecondary,
     required this.textMuted,
     required this.danger,
+    required this.holiday,
     required this.actionShare,
     required this.actionArchive,
     required this.actionRestore,
@@ -48,6 +50,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     textSecondary: AppColors.textSecondary,
     textMuted: AppColors.textMuted,
     danger: AppColors.danger,
+    holiday: AppColors.holiday,
     actionShare: AppColors.actionShare,
     actionArchive: AppColors.actionArchive,
     actionRestore: AppColors.actionRestore,
@@ -65,6 +68,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     Color? textSecondary,
     Color? textMuted,
     Color? danger,
+    Color? holiday,
     Color? actionShare,
     Color? actionArchive,
     Color? actionRestore,
@@ -78,6 +82,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       textSecondary: textSecondary ?? this.textSecondary,
       textMuted: textMuted ?? this.textMuted,
       danger: danger ?? this.danger,
+      holiday: holiday ?? this.holiday,
       actionShare: actionShare ?? this.actionShare,
       actionArchive: actionArchive ?? this.actionArchive,
       actionRestore: actionRestore ?? this.actionRestore,
@@ -99,6 +104,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       textMuted: Color.lerp(textMuted, other.textMuted, t)!,
       danger: Color.lerp(danger, other.danger, t)!,
+      holiday: Color.lerp(holiday, other.holiday, t)!,
       actionShare: Color.lerp(actionShare, other.actionShare, t)!,
       actionArchive: Color.lerp(actionArchive, other.actionArchive, t)!,
       actionRestore: Color.lerp(actionRestore, other.actionRestore, t)!,
