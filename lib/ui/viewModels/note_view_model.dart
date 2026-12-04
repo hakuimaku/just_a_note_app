@@ -176,22 +176,29 @@ class NoteViewModel extends ChangeNotifier {
     String title,
     String content, {
     List<Tag>? tags,
+    int? backgroundColor,
     bool isPinned = false,
     String? imagePath,
   }) async {
-    // Không có ảnh vẫn lưu được
+    // Cho phép tạo ghi chú chỉ chứa ảnh.
     if (title.trim().isEmpty &&
         content.trim().isEmpty &&
         (imagePath == null || imagePath.isEmpty)) {
       return null;
     }
 
+    var nextId = DateTime.now().microsecondsSinceEpoch;
+    while (_notes.any((n) => n.id == nextId.toString())) {
+      nextId++;
+    }
+
     final newNote = Note(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: nextId.toString(),
       title: title,
       content: content,
       createdAt: DateTime.now(),
       tags: tags,
+      backgroundColor: backgroundColor,
       isPinned: isPinned,
       imagePath: imagePath,
     );
@@ -208,6 +215,8 @@ class NoteViewModel extends ChangeNotifier {
     String title,
     String content, {
     List<Tag>? tags,
+    int? backgroundColor,
+    bool clearBackgroundColor = false,
     bool? isPinned,
     String? imagePath,
     bool clearImagePath = false,
@@ -215,23 +224,24 @@ class NoteViewModel extends ChangeNotifier {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
     final oldNote = _notes[index];
-    // Kiểm tra ảnh có thay đổi không
-    final isSameImage = clearImagePath
-        ? oldNote.imagePath == null
-        : (imagePath == null || oldNote.imagePath == imagePath);
+    final nextBackgroundColor = clearBackgroundColor
+        ? null
+        : (backgroundColor ?? oldNote.backgroundColor);
+    final nextImagePath = clearImagePath
+        ? null
+        : (imagePath ?? oldNote.imagePath);
+    final isSameImage = oldNote.imagePath == nextImagePath;
     if (oldNote.title == title &&
         oldNote.content == content &&
         _isSameTags(oldNote.tags, tags) &&
+        oldNote.backgroundColor == nextBackgroundColor &&
         (isPinned == null || oldNote.isPinned == isPinned) &&
         isSameImage) {
       return;
     }
-    final effectiveImagePath = clearImagePath
-        ? null
-        : (imagePath ?? oldNote.imagePath);
     if (title.trim().isEmpty &&
         content.trim().isEmpty &&
-        effectiveImagePath == null) {
+        nextImagePath == null) {
       return;
     }
     final updatedNote = oldNote.copyWith(
@@ -239,6 +249,8 @@ class NoteViewModel extends ChangeNotifier {
       content: content,
       updatedAt: DateTime.now(),
       tags: tags,
+      backgroundColor: backgroundColor,
+      clearBackgroundColor: clearBackgroundColor,
       isPinned: isPinned,
       imagePath: imagePath,
       clearImagePath: clearImagePath,

@@ -43,7 +43,11 @@ class NoteCard extends StatelessWidget {
             0,
           );
 
+    final scheme = AppColors.noteSchemeOf(note.backgroundColor);
+    final hasCustomColor = scheme != null;
+
     return Card(
+      color: scheme?.base,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -115,7 +119,9 @@ class NoteCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.textTheme.bodySmall?.copyWith(
-                        color: context.semanticColors.textMuted,
+                        color: hasCustomColor
+                            ? context.semanticColors.textSecondary
+                            : context.semanticColors.textMuted,
                       ),
                     ),
                   ),
@@ -127,7 +133,8 @@ class NoteCard extends StatelessWidget {
                         vertical: AppSpacing.xxs,
                       ),
                       decoration: BoxDecoration(
-                        color: context.semanticColors.subtleSurface,
+                        color: scheme?.surface ??
+                            context.semanticColors.subtleSurface,
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: Row(
@@ -137,7 +144,7 @@ class NoteCard extends StatelessWidget {
                             Icons.checklist_rounded,
                             size: 13,
                             color: todoProgress!.done == todoProgress!.total
-                                ? context.colorScheme.primary
+                                ? (scheme?.accent ?? context.colorScheme.primary)
                                 : context.semanticColors.textSecondary,
                           ),
                           const SizedBox(width: AppSpacing.xs),
@@ -147,7 +154,8 @@ class NoteCard extends StatelessWidget {
                               fontSize: AppTypography.caption,
                               fontWeight: FontWeight.w600,
                               color: todoProgress!.done == todoProgress!.total
-                                  ? context.colorScheme.primary
+                                  ? (scheme?.accent ??
+                                        context.colorScheme.primary)
                                   : context.semanticColors.textSecondary,
                             ),
                           ),

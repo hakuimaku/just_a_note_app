@@ -81,24 +81,9 @@ class ListNoteWidget extends StatelessWidget {
               key: ValueKey(note.id),
               endActionPane: ActionPane(
                 motion: const DrawerMotion(),
-                // Khoảng trống sau khi kéo đủ chứa 3 button
-                extentRatio: 0.75,
+                // Khoảng trống sau khi kéo đủ chứa 2 button
+                extentRatio: 0.5,
                 children: [
-                  CustomSlidableAction(
-                    onPressed: (context) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Chia sẻ ${note.title} thành công'),
-                        ),
-                      );
-                    },
-                    backgroundColor: semantic.actionShare,
-                    foregroundColor: semantic.onAction,
-                    child: const Icon(
-                      Icons.ios_share_rounded,
-                      size: AppIconSize.swipeAction,
-                    ),
-                  ),
                   CustomSlidableAction(
                     onPressed: (context) async {
                       final messenger = ScaffoldMessenger.of(context);

@@ -12,7 +12,7 @@ class Note {
   final bool isPinned;
   // Ảnh có thể null khi khởi tạo một note mới
   final String? imagePath;
-
+  final int? backgroundColor;
   Note({
     required this.id,
     required this.title,
@@ -24,6 +24,7 @@ class Note {
     this.archivedAt,
     this.isPinned = false,
     this.imagePath,
+    this.backgroundColor,
   });
   //Chuyển đối tượng Note thành Map để lưu vào SQLite
   Map<String, Object?> toMap() {
@@ -39,6 +40,7 @@ class Note {
       // 1 là đang ghim 0 là chưa ghim
       'isPinned': isPinned ? 1 : 0,
       'imagePath': imagePath,
+      'backgroundColor': backgroundColor,
     };
   }
 
@@ -61,6 +63,7 @@ class Note {
       isPinned: (map['isPinned'] as int? ?? 0) == 1,
       imagePath: map['imagePath'] as String?,
       tags: tags,
+      backgroundColor: map['backgroundColor'] as int?,
     );
   }
   //Tạo bản sao mới khi cần chỉnh sửa Note
@@ -79,6 +82,8 @@ class Note {
     String? imagePath,
     bool clearImagePath = false,
     List<Tag>? tags,
+    int? backgroundColor,
+    bool clearBackgroundColor = false,
   }) {
     return Note(
       id: id ?? this.id,
@@ -91,6 +96,9 @@ class Note {
       isPinned: isPinned ?? this.isPinned,
       imagePath: clearImagePath ? null : (imagePath ?? this.imagePath),
       tags: tags ?? this.tags,
+      backgroundColor: clearBackgroundColor
+          ? null
+          : (backgroundColor ?? this.backgroundColor),
     );
   }
 }
