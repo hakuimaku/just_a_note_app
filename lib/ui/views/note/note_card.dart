@@ -43,144 +43,135 @@ class NoteCard extends StatelessWidget {
           );
 
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: cardPadding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (hasTitle)
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.textTheme.titleMedium,
-                          ),
-                        if (hasTitle && hasContent)
-                          const SizedBox(height: AppSpacing.xs),
-                        if (hasContent)
-                          Text(
-                            content,
-                            maxLines: maxLines,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.textTheme.bodyMedium?.copyWith(
-                              height: 1.4,
-                              // Không có tiêu đề thì nội dung đóng vai trò tiêu đề -> màu đậm
-                              color: hasTitle
-                                  ? context.semanticColors.textSecondary
-                                  : context.colorScheme.onSurface,
-                            ),
-                          ),
-                      ],
-                    ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (hasImage)
+              Image.file(
+                File(imagePath),
+                width: double.infinity,
+                height: 150,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Container(
+                  height: 100,
+                  color: context.semanticColors.subtleSurface,
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.broken_image_outlined,
+                    color: context.semanticColors.textMuted,
                   ),
-                  if (hasImage) ...[
-                    const SizedBox(width: AppSpacing.md),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      child: Image.file(
-                        File(imagePath),
-                        width: 68,
-                        height: 68,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          width: 68,
-                          height: 68,
-                          color: context.semanticColors.subtleSurface,
-                          child: Icon(
-                            Icons.broken_image_outlined,
+                ),
+              ),
+            Padding(
+              padding: cardPadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (hasTitle)
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.titleMedium,
+                    ),
+                  if (hasTitle && hasContent)
+                    const SizedBox(height: AppSpacing.xs),
+                  if (hasContent)
+                    Text(
+                      content,
+                      maxLines: maxLines,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        height: 1.4,
+                        // Không có tiêu đề thì nội dung đóng vai trò tiêu đề -> màu đậm
+                        color: hasTitle
+                            ? context.semanticColors.textSecondary
+                            : context.colorScheme.onSurface,
+                      ),
+                    ),
+                  if (hasTitle || hasContent)
+                    const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          timeText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.bodySmall?.copyWith(
                             color: context.semanticColors.textMuted,
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      timeText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.bodySmall?.copyWith(
-                        color: context.semanticColors.textMuted,
-                      ),
-                    ),
-                  ),
-                  if (todoProgress != null && todoProgress!.total > 0) ...[
-                    const SizedBox(width: AppSpacing.md),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: AppSpacing.xxs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.semanticColors.subtleSurface,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.checklist_rounded,
-                            size: 13,
-                            color: todoProgress!.done == todoProgress!.total
-                                ? context.colorScheme.primary
-                                : context.semanticColors.textSecondary,
+                      if (todoProgress != null && todoProgress!.total > 0) ...[
+                        const SizedBox(width: AppSpacing.md),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xxs,
                           ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            '${todoProgress!.done}/${todoProgress!.total}',
-                            style: TextStyle(
-                              fontSize: AppTypography.caption,
-                              fontWeight: FontWeight.w600,
-                              color: todoProgress!.done == todoProgress!.total
+                          decoration: BoxDecoration(
+                            color: context.semanticColors.subtleSurface,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.checklist_rounded,
+                                size: 13,
+                                color: todoProgress!.done == todoProgress!.total
+                                    ? context.colorScheme.primary
+                                    : context.semanticColors.textSecondary,
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Text(
+                                '${todoProgress!.done}/${todoProgress!.total}',
+                                style: TextStyle(
+                                  fontSize: AppTypography.caption,
+                                  fontWeight: FontWeight.w600,
+                                  color:
+                                  todoProgress!.done == todoProgress!.total
+                                      ? context.colorScheme.primary
+                                      : context.semanticColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (onTogglePin != null || note.isPinned) ...[
+                        const SizedBox(width: AppSpacing.sm),
+                        InkWell(
+                          onTap: onTogglePin,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.xs),
+                            child: Icon(
+                              note.isPinned
+                                  ? Icons.push_pin
+                                  : Icons.push_pin_outlined,
+                              size: AppIconSize.sm,
+                              color: note.isPinned
                                   ? context.colorScheme.primary
-                                  : context.semanticColors.textSecondary,
+                                  : context.semanticColors.textMuted,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  if (onTogglePin != null || note.isPinned) ...[
-                    const SizedBox(width: AppSpacing.sm),
-                    InkWell(
-                      onTap: onTogglePin,
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xs),
-                        child: Icon(
-                          note.isPinned
-                              ? Icons.push_pin
-                              : Icons.push_pin_outlined,
-                          size: AppIconSize.sm,
-                          color: note.isPinned
-                              ? context.colorScheme.primary
-                              : context.semanticColors.textMuted,
                         ),
-                      ),
-                    ),
+                      ],
+                    ],
+                  ),
+                  if (tags.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    NoteTagChip(tags: tags),
                   ],
                 ],
               ),
-              if (tags.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.lg),
-                NoteTagChip(tags: tags),
-              ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
