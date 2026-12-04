@@ -180,7 +180,6 @@ class NoteViewModel extends ChangeNotifier {
     bool isPinned = false,
     String? imagePath,
   }) async {
-    // Cho phép tạo ghi chú chỉ chứa ảnh.
     if (title.trim().isEmpty &&
         content.trim().isEmpty &&
         (imagePath == null || imagePath.isEmpty)) {

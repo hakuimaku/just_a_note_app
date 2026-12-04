@@ -24,7 +24,6 @@ class AddButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Màu nền, màu icon và bo góc kế thừa từ `floatingActionButtonTheme` trong AppTheme.
     return FloatingActionButton(
       onPressed: () {
         Navigator.of(context).push(
