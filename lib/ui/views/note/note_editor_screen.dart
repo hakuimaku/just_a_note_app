@@ -400,6 +400,57 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
+  void _openImageViewer(String imagePath) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          backgroundColor: Colors.black,
+          body: SafeArea(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => InteractiveViewer(
+                      minScale: 1,
+                      maxScale: 4,
+                      child: Image.file(
+                        File(imagePath),
+                        width: constraints.maxWidth,
+                        height: constraints.maxHeight,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Center(
+                          child: Icon(
+                            Icons.broken_image_outlined,
+                            color: AppColors.onDark,
+                            size: AppIconSize.lg,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: AppSpacing.md,
+                  right: AppSpacing.md,
+                  child: Material(
+                    color: Colors.black54,
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      tooltip: 'Đóng ảnh',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close),
+                      color: AppColors.onDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _saveNote() {
     if (_noteId != null) {
       widget.viewModel.updateNote(
@@ -591,21 +642,30 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               children: [
                 if (_imagePath != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.xl,
+                      AppSpacing.xl,
+                      AppSpacing.md,
+                    ),
                     child: Stack(
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          child: Image.file(
-                            File(_imagePath!),
-                            width: double.infinity,
-                            height: 220,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Container(
-                              height: 120,
-                              color: context.semanticColors.subtleSurface,
-                              alignment: Alignment.center,
-                              child: const Icon(Icons.broken_image_outlined),
+                        GestureDetector(
+                          key: const ValueKey('note_image_preview'),
+                          onTap: () => _openImageViewer(_imagePath!),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
+                            child: Image.file(
+                              File(_imagePath!),
+                              width: double.infinity,
+                              height: 220,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Container(
+                                height: 120,
+                                color: context.semanticColors.subtleSurface,
+                                alignment: Alignment.center,
+                                child: const Icon(Icons.broken_image_outlined),
+                              ),
                             ),
                           ),
                         ),
@@ -837,11 +897,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       onPressed: _addTodoForNote,
                     ),
                   ],
-                  IconButton(
-                    icon: const Icon(Icons.image_outlined),
-                    tooltip: 'Chèn ảnh',
-                    onPressed: _showImageSourceSheet,
-                  ),
                   IconButton(
                     icon: const Icon(Icons.more_vert_outlined),
                     onPressed: _showMoreOptionsSheet,
