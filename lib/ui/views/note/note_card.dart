@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/note.dart';
@@ -9,6 +11,7 @@ class NoteCard extends StatelessWidget {
   final VoidCallback onTap;
   final int maxLines;
   final ({int done, int total})? todoProgress;
+  final VoidCallback? onTogglePin;
 
   const NoteCard({
     super.key,
@@ -17,6 +20,7 @@ class NoteCard extends StatelessWidget {
     required this.onTap,
     this.maxLines = 3,
     this.todoProgress,
+    this.onTogglePin,
   });
 
   @override
@@ -25,6 +29,8 @@ class NoteCard extends StatelessWidget {
     final content = note.content.trim();
     final hasTitle = title.isNotEmpty;
     final hasContent = content.isNotEmpty;
+    final imagePath = note.imagePath;
+    final hasImage = imagePath != null && imagePath.isNotEmpty;
     final tags = note.tags ?? const [];
 
     // Khi có nhãn, bỏ padding đáy để các hình chữ nhật bookmark dính sát mép dưới thẻ.
@@ -49,27 +55,61 @@ class NoteCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (hasTitle)
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.titleMedium,
-                ),
-              if (hasTitle && hasContent) const SizedBox(height: AppSpacing.xs),
-              if (hasContent)
-                Text(
-                  content,
-                  maxLines: maxLines,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.bodyMedium?.copyWith(
-                    height: 1.4,
-                    // Không có tiêu đề thì nội dung đóng vai trò tiêu đề -> màu đậm
-                    color: hasTitle
-                        ? context.semanticColors.textSecondary
-                        : context.colorScheme.onSurface,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (hasTitle)
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textTheme.titleMedium,
+                          ),
+                        if (hasTitle && hasContent)
+                          const SizedBox(height: AppSpacing.xs),
+                        if (hasContent)
+                          Text(
+                            content,
+                            maxLines: maxLines,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textTheme.bodyMedium?.copyWith(
+                              height: 1.4,
+                              // Không có tiêu đề thì nội dung đóng vai trò tiêu đề -> màu đậm
+                              color: hasTitle
+                                  ? context.semanticColors.textSecondary
+                                  : context.colorScheme.onSurface,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
+                  if (hasImage) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      child: Image.file(
+                        File(imagePath),
+                        width: 68,
+                        height: 68,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          width: 68,
+                          height: 68,
+                          color: context.semanticColors.subtleSurface,
+                          child: Icon(
+                            Icons.broken_image_outlined,
+                            color: context.semanticColors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
               const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
@@ -120,6 +160,25 @@ class NoteCard extends StatelessWidget {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ],
+                  if (onTogglePin != null || note.isPinned) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    InkWell(
+                      onTap: onTogglePin,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.xs),
+                        child: Icon(
+                          note.isPinned
+                              ? Icons.push_pin
+                              : Icons.push_pin_outlined,
+                          size: AppIconSize.sm,
+                          color: note.isPinned
+                              ? context.colorScheme.primary
+                              : context.semanticColors.textMuted,
+                        ),
                       ),
                     ),
                   ],

@@ -6,6 +6,7 @@ import 'package:just_a_note_app/repositories/note_repository.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 
 import '../../core/date_time_ext.dart';
+import '../../core/note_image_helper.dart';
 
 class NoteViewModel extends ChangeNotifier {
   final List<Note> _notes = [];
@@ -44,6 +45,11 @@ class NoteViewModel extends ChangeNotifier {
 
   // Hàm sắp xếp dùng chung theo cài đặt của người dùng
   int _compareNotes(Note a, Note b) {
+    // Hàm này có ý nghĩa khi trả về -1 là a đứng trước b trả về 1 là b đứng trước a
+    // thì ghi chú ghim luôn nằm trên cùng
+    if (a.isPinned != b.isPinned) {
+      return a.isPinned ? -1 : 1;
+    }
     switch (_sortOrder) {
       case NoteSortOrder.updatedDesc:
         final timeA = a.updatedAt ?? a.createdAt;
@@ -153,6 +159,7 @@ class NoteViewModel extends ChangeNotifier {
     }
     return null;
   }
+
   // ----- QUẢN LÝ GHI CHÚ (NOTE) -----
   //Đọc toàn bộ ghi chú từ SQLite
   Future<void> loadNotes() async {
@@ -170,8 +177,15 @@ class NoteViewModel extends ChangeNotifier {
     String content, {
     List<Tag>? tags,
     int? backgroundColor,
+    bool isPinned = false,
+    String? imagePath,
   }) async {
-    if (title.trim().isEmpty && content.trim().isEmpty) return null;
+    // Cho phép tạo ghi chú chỉ chứa ảnh.
+    if (title.trim().isEmpty &&
+        content.trim().isEmpty &&
+        (imagePath == null || imagePath.isEmpty)) {
+      return null;
+    }
 
     var nextId = DateTime.now().microsecondsSinceEpoch;
     while (_notes.any((n) => n.id == nextId.toString())) {
@@ -185,6 +199,8 @@ class NoteViewModel extends ChangeNotifier {
       createdAt: DateTime.now(),
       tags: tags,
       backgroundColor: backgroundColor,
+      isPinned: isPinned,
+      imagePath: imagePath,
     );
     _notes.insert(0, newNote);
     // Báo hiệu cho các View đang lắng nghe vẽ lại giao diện
@@ -201,28 +217,62 @@ class NoteViewModel extends ChangeNotifier {
     List<Tag>? tags,
     int? backgroundColor,
     bool clearBackgroundColor = false,
+    bool? isPinned,
+    String? imagePath,
+    bool clearImagePath = false,
   }) async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
     final oldNote = _notes[index];
-    final nextBg=clearBackgroundColor? null : (backgroundColor ?? oldNote.backgroundColor);
+    final nextBackgroundColor = clearBackgroundColor
+        ? null
+        : (backgroundColor ?? oldNote.backgroundColor);
+    final nextImagePath = clearImagePath
+        ? null
+        : (imagePath ?? oldNote.imagePath);
+    final isSameImage = oldNote.imagePath == nextImagePath;
     if (oldNote.title == title &&
         oldNote.content == content &&
         _isSameTags(oldNote.tags, tags) &&
-        oldNote.backgroundColor == nextBg) {
+        oldNote.backgroundColor == nextBackgroundColor &&
+        (isPinned == null || oldNote.isPinned == isPinned) &&
+        isSameImage) {
       return;
     }
-    if (title.trim().isEmpty && content.trim().isEmpty) return;
+    if (title.trim().isEmpty &&
+        content.trim().isEmpty &&
+        nextImagePath == null) {
+      return;
+    }
     final updatedNote = oldNote.copyWith(
       title: title,
       content: content,
       updatedAt: DateTime.now(),
       tags: tags,
-      backgroundColor:backgroundColor,
+      backgroundColor: backgroundColor,
       clearBackgroundColor: clearBackgroundColor,
+      isPinned: isPinned,
+      imagePath: imagePath,
+      clearImagePath: clearImagePath,
     );
     _notes.removeAt(index);
     _notes.insert(0, updatedNote);
+    notifyListeners();
+    await _repository.updateNote(updatedNote);
+    // Điều kiện nếu ảnh cũ bị xóa hoặc bị thay bằng ảnh mới -> dọn file cũ ra khỏi bộ nhớ
+    if (oldNote.imagePath != null &&
+        oldNote.imagePath != updatedNote.imagePath) {
+      await NoteImageHelper.deleteLocalImage(oldNote.imagePath);
+    }
+  }
+
+  Future<void> togglePinNote(String id) async {
+    final index = _notes.indexWhere((note) => note.id == id);
+    if (index == -1) return;
+    final updatedNote = _notes[index].copyWith(
+      isPinned: !_notes[index].isPinned,
+    );
+    _notes[index] = updatedNote;
     notifyListeners();
     await _repository.updateNote(updatedNote);
   }

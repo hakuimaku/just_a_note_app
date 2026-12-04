@@ -8,10 +8,8 @@ class TodoRepository {
   final DatabaseHelper _dbHelper;
   final Future<Database> Function()? _databaseProvider;
 
-  TodoRepository({
-    DatabaseHelper? dbHelper,
-    this._databaseProvider,
-  }) : _dbHelper = dbHelper ?? DatabaseHelper.instance;
+  TodoRepository({DatabaseHelper? dbHelper, this._databaseProvider})
+    : _dbHelper = dbHelper ?? DatabaseHelper.instance;
 
   Future<Database> get _database =>
       _databaseProvider != null ? _databaseProvider() : _dbHelper.database;
@@ -25,8 +23,7 @@ class TodoRepository {
     final dateStr = Todo.formatDateOnly(date);
     final timeOrder =
         'CASE WHEN startTime IS NULL THEN 1 ELSE 0 END, startTime ASC, createdAt ASC';
-    final orderBy =
-        moveCheckedToBottom ? 'isDone ASC, $timeOrder' : timeOrder;
+    final orderBy = moveCheckedToBottom ? 'isDone ASC, $timeOrder' : timeOrder;
     final maps = await db.query(
       DatabaseHelper.todoTable,
       where: 'dueDate <= ? AND endDate >= ?',
@@ -189,8 +186,7 @@ class TodoRepository {
     final db = await _database;
     final dateOrder =
         'dueDate ASC, CASE WHEN startTime IS NULL THEN 1 ELSE 0 END, startTime ASC, createdAt ASC';
-    final orderBy =
-        moveCheckedToBottom ? 'isDone ASC, $dateOrder' : dateOrder;
+    final orderBy = moveCheckedToBottom ? 'isDone ASC, $dateOrder' : dateOrder;
     final maps = await db.query(
       DatabaseHelper.todoTable,
       where: 'noteId = ?',
@@ -248,10 +244,6 @@ class TodoRepository {
 
   Future<void> deleteTodo(String id) async {
     final db = await _database;
-    await db.delete(
-      DatabaseHelper.todoTable,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    await db.delete(DatabaseHelper.todoTable, where: 'id = ?', whereArgs: [id]);
   }
 }

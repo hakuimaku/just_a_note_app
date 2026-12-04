@@ -159,7 +159,6 @@ class TodoNotificationService {
   /// Chỉ xin quyền khi người dùng thực sự đặt nhắc nhở thay vì làm phiền lúc mở app.
   Future<void> requestPermissions() async {
     if (!_initialized || _permissionsRequested) return;
-    _permissionsRequested = true;
     try {
       final androidImpl = _plugin
           .resolvePlatformSpecificImplementation<
@@ -177,6 +176,7 @@ class TodoNotificationService {
           await androidImpl.requestExactAlarmsPermission();
         }
       }
+      _permissionsRequested = true;
     } catch (e) {
       debugPrint('TodoNotificationService.requestPermissions error: $e');
     }

@@ -179,6 +179,7 @@ class ListNoteWidget extends StatelessWidget {
                 maxLines: settingsViewModel.settings.maxPreviewLines,
                 timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
                 todoProgress: todoViewModel?.todoProgressForNote(note.id),
+                onTogglePin: () => viewModel.togglePinNote(note.id),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(

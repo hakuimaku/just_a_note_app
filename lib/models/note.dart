@@ -9,7 +9,10 @@ class Note {
   final DateTime? deletedAt;
   final List<Tag>? tags;
   final DateTime? archivedAt;
-  final int? backgroundColor; 
+  final bool isPinned;
+  // Ảnh có thể null khi khởi tạo một note mới
+  final String? imagePath;
+  final int? backgroundColor;
   Note({
     required this.id,
     required this.title,
@@ -19,6 +22,8 @@ class Note {
     this.deletedAt,
     this.tags,
     this.archivedAt,
+    this.isPinned = false,
+    this.imagePath,
     this.backgroundColor,
   });
   //Chuyển đối tượng Note thành Map để lưu vào SQLite
@@ -32,6 +37,9 @@ class Note {
       'updatedAt': updatedAt?.toIso8601String(),
       'deletedAt': deletedAt?.toIso8601String(),
       'archivedAt': archivedAt?.toIso8601String(),
+      // 1 là đang ghim 0 là chưa ghim
+      'isPinned': isPinned ? 1 : 0,
+      'imagePath': imagePath,
       'backgroundColor': backgroundColor,
     };
   }
@@ -52,6 +60,8 @@ class Note {
       archivedAt: map['archivedAt'] != null
           ? DateTime.parse(map['archivedAt'] as String)
           : null,
+      isPinned: (map['isPinned'] as int? ?? 0) == 1,
+      imagePath: map['imagePath'] as String?,
       tags: tags,
       backgroundColor: map['backgroundColor'] as int?,
     );
@@ -68,6 +78,9 @@ class Note {
     bool clearDeletedAt = false,
     DateTime? archivedAt,
     bool clearArchivedAt = false,
+    bool? isPinned,
+    String? imagePath,
+    bool clearImagePath = false,
     List<Tag>? tags,
     int? backgroundColor,
     bool clearBackgroundColor = false,
@@ -80,8 +93,12 @@ class Note {
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
       archivedAt: clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
+      isPinned: isPinned ?? this.isPinned,
+      imagePath: clearImagePath ? null : (imagePath ?? this.imagePath),
       tags: tags ?? this.tags,
-      backgroundColor: clearBackgroundColor ? null : (backgroundColor ?? this.backgroundColor),
+      backgroundColor: clearBackgroundColor
+          ? null
+          : (backgroundColor ?? this.backgroundColor),
     );
   }
 }

@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:just_a_note_app/core/date_time_ext.dart';
+import 'package:just_a_note_app/core/note_image_helper.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/tag.dart';
@@ -40,7 +44,6 @@ class NoteEditorScreen extends StatefulWidget {
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
-
   // Dùng để nhảy từ ô tiêu đề xuống ô nội dung khi bấm Enter
   final FocusNode _contentFocusNode = FocusNode();
   final ValueNotifier<List<Todo>> _noteTodosNotifier = ValueNotifier(const []);
@@ -53,6 +56,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   late final DateTime _displayTime;
   late List<Tag> _selectedTags;
   late int? _backgroundColor;
+  late bool _isPinned;
+  String? _imagePath;
 
   @override
   void initState() {
@@ -60,6 +65,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _noteId = widget.note?.id;
     _displayTime =
         widget.note?.updatedAt ?? widget.note?.createdAt ?? DateTime.now();
+    _isPinned = widget.note?.isPinned ?? false;
+    _imagePath = widget.note?.imagePath;
     if (widget.note != null) {
       _titleController.text = widget.note!.title;
       _contentController.text = widget.note!.content;
@@ -119,6 +126,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       _contentController.text,
       tags: _selectedTags,
       backgroundColor: _backgroundColor,
+      isPinned: _isPinned,
+      imagePath: _imagePath,
     );
     if (!mounted) return null;
     if (created == null) {
@@ -348,6 +357,47 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
+  Future<void> _pickImage(ImageSource source) async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: source, imageQuality: 85);
+    if (picked == null || !mounted) return;
+
+    final savedPath = await NoteImageHelper.saveImageLocally(picked);
+    if (!mounted) return;
+    setState(() {
+      _imagePath = savedPath;
+    });
+  }
+
+  void _showImageSourceSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Chọn từ thư viện'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _pickImage(ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Chụp ảnh mới'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _pickImage(ImageSource.camera);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _saveNote() {
     if (_noteId != null) {
       widget.viewModel.updateNote(
@@ -357,6 +407,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         tags: _selectedTags,
         backgroundColor: _backgroundColor,
         clearBackgroundColor: _backgroundColor == null,
+        isPinned: _isPinned,
+        imagePath: _imagePath,
+        clearImagePath: _imagePath == null,
       );
     } else {
       // ViewModel tự bỏ qua nếu cả 2 ô đều trống
@@ -365,6 +418,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         _contentController.text,
         tags: _selectedTags,
         backgroundColor: _backgroundColor,
+        isPinned: _isPinned,
+        imagePath: _imagePath,
       );
     }
   }
@@ -477,6 +532,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           backgroundColor: scheme?.chrome,
           actions: [
             IconButton(
+              icon: Icon(_isPinned ? Icons.push_pin : Icons.push_pin_outlined),
+              tooltip: _isPinned ? 'Bỏ ghim' : 'Ghim ghi chú',
+              onPressed: () {
+                setState(() {
+                  _isPinned = !_isPinned;
+                });
+              },
+            ),
+            IconButton(
               icon: const Icon(Icons.check),
               tooltip: 'Lưu',
               onPressed: () => Navigator.pop(context),
@@ -550,6 +614,53 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       );
                     },
                   ),
+                  if (_imagePath != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          child: Image.file(
+                            File(_imagePath!),
+                            width: double.infinity,
+                            height: 200,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              height: 120,
+                              color: context.semanticColors.subtleSurface,
+                              alignment: Alignment.center,
+                              child: const Icon(Icons.broken_image_outlined),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: AppSpacing.sm,
+                          right: AppSpacing.sm,
+                          child: Material(
+                            color: Colors.black54,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () {
+                                setState(() {
+                                  _imagePath = null;
+                                });
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.all(AppSpacing.xs),
+                                child: Icon(
+                                  Icons.close,
+                                  size: AppIconSize.sm,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
                   Expanded(
                     child: TextField(
                       controller: _contentController,
@@ -599,8 +710,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                           final primary = context.colorScheme.primary;
                           final semantic = context.semanticColors;
                           final doneCount = todos.where((t) => t.isDone).length;
-                          final overdueCount =
-                              todos.where((t) => t.isOverdue()).length;
+                          final overdueCount = todos
+                              .where((t) => t.isOverdue())
+                              .length;
                           final hasTodos = todos.isNotEmpty;
 
                           return InkWell(
@@ -613,8 +725,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: scheme?.surface ?? semantic.subtleSurface,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.md),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.md,
+                                ),
                                 border: Border.all(
                                   color: overdueCount > 0
                                       ? semantic.danger.withAlpha(110)
@@ -685,6 +798,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       onPressed: _addTodoForNote,
                     ),
                   ],
+                  IconButton(
+                    icon: const Icon(Icons.image_outlined),
+                    tooltip: 'Chèn ảnh',
+                    onPressed: _showImageSourceSheet,
+                  ),
                   IconButton(
                     icon: const Icon(Icons.more_vert_outlined),
                     onPressed: _showMoreOptionsSheet,
