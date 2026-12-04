@@ -164,6 +164,12 @@ class TodoViewModel extends ChangeNotifier {
     await selectDay(todo.dueDate);
   }
 
+  Future<void> focusTodoById(String todoId) async {
+    final todo = await _repository.getTodoById(todoId);
+    if (_disposed || todo == null) return;
+    await focusTodo(todo);
+  }
+
   void clearFocusedTodo() {
     if (_focusedTodoId == null) return;
     _focusedTodoId = null;

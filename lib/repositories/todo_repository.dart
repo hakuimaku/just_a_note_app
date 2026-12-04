@@ -151,6 +151,18 @@ class TodoRepository {
     );
   }
 
+  Future<Todo?> getTodoById(String id) async {
+    final db = await _database;
+    final maps = await db.query(
+      DatabaseHelper.todoTable,
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (maps.isEmpty) return null;
+    return Todo.fromMap(maps.first);
+  }
+
   Future<void> insertTodo(Todo todo) async {
     final db = await _database;
     await db.insert(
