@@ -43,7 +43,11 @@ class NoteCard extends StatelessWidget {
             0,
           );
 
+    final scheme = AppColors.noteSchemeOf(note.backgroundColor);
+    final hasCustomColor = scheme != null;
+
     return Card(
+      color: scheme?.base,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -58,7 +62,8 @@ class NoteCard extends StatelessWidget {
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => Container(
                   height: 100,
-                  color: context.semanticColors.subtleSurface,
+                  color:
+                      scheme?.surface ?? context.semanticColors.subtleSurface,
                   alignment: Alignment.center,
                   child: Icon(
                     Icons.broken_image_outlined,
@@ -87,7 +92,6 @@ class NoteCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: context.textTheme.bodyMedium?.copyWith(
                         height: 1.4,
-                        // Không có tiêu đề thì nội dung đóng vai trò tiêu đề -> màu đậm
                         color: hasTitle
                             ? context.semanticColors.textSecondary
                             : context.colorScheme.onSurface,
@@ -103,7 +107,9 @@ class NoteCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.textTheme.bodySmall?.copyWith(
-                            color: context.semanticColors.textMuted,
+                            color: hasCustomColor
+                                ? context.semanticColors.textSecondary
+                                : context.semanticColors.textMuted,
                           ),
                         ),
                       ),
@@ -113,10 +119,10 @@ class NoteCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.sm,
                             vertical: AppSpacing.xxs,
-
                           ),
                           decoration: BoxDecoration(
-                            color: context.semanticColors.subtleSurface,
+                            color: scheme?.surface ??
+                                context.semanticColors.subtleSurface,
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Row(
@@ -126,7 +132,8 @@ class NoteCard extends StatelessWidget {
                                 Icons.checklist_rounded,
                                 size: 13,
                                 color: todoProgress!.done == todoProgress!.total
-                                    ? context.colorScheme.primary
+                                    ? (scheme?.accent ??
+                                          context.colorScheme.primary)
                                     : context.semanticColors.textSecondary,
                               ),
                               const SizedBox(width: AppSpacing.xs),
@@ -136,8 +143,9 @@ class NoteCard extends StatelessWidget {
                                   fontSize: AppTypography.caption,
                                   fontWeight: FontWeight.w600,
                                   color:
-                                  todoProgress!.done == todoProgress!.total
-                                      ? context.colorScheme.primary
+                                      todoProgress!.done == todoProgress!.total
+                                      ? (scheme?.accent ??
+                                            context.colorScheme.primary)
                                       : context.semanticColors.textSecondary,
                                 ),
                               ),
@@ -158,7 +166,8 @@ class NoteCard extends StatelessWidget {
                                   : Icons.push_pin_outlined,
                               size: AppIconSize.sm,
                               color: note.isPinned
-                                  ? context.colorScheme.primary
+                                  ? (scheme?.accent ??
+                                        context.colorScheme.primary)
                                   : context.semanticColors.textMuted,
                             ),
                           ),

@@ -8,7 +8,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _dbName = 'just_a_note.db';
-  static const int _dbVersion = 9;
+  static const int _dbVersion = 10;
   // Tên các bảng dùng chung cho các Repository
   static const String noteTable = 'notes';
   static const String tagTable = 'tags';
@@ -54,7 +54,8 @@ class DatabaseHelper {
         deletedAt TEXT,
         archivedAt TEXT,
         isPinned INTEGER NOT NULL DEFAULT 0,
-        imagePath TEXT
+        imagePath TEXT,
+        backgroundColor INTEGER
       )
     ''');
 
@@ -194,11 +195,22 @@ class DatabaseHelper {
         );
       }
     }
-    if (oldVersion < 9) {
-      await db.execute(
-        'ALTER TABLE $noteTable ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0',
-      );
-      await db.execute('ALTER TABLE $noteTable ADD COLUMN imagePath TEXT');
+    if (oldVersion < 10) {
+      final columns = await db.rawQuery('PRAGMA table_info($noteTable)');
+      final columnNames = columns.map((c) => c['name'] as String).toSet();
+      if (!columnNames.contains('isPinned')) {
+        await db.execute(
+          'ALTER TABLE $noteTable ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0',
+        );
+      }
+      if (!columnNames.contains('imagePath')) {
+        await db.execute('ALTER TABLE $noteTable ADD COLUMN imagePath TEXT');
+      }
+      if (!columnNames.contains('backgroundColor')) {
+        await db.execute(
+          'ALTER TABLE $noteTable ADD COLUMN backgroundColor INTEGER',
+        );
+      }
     }
   }
 
