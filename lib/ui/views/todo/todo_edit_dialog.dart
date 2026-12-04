@@ -539,6 +539,14 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
     );
   }
 
+  String _reminderChipLabel() {
+    if (_reminderMinutes.isEmpty) return 'Nhắc nhở';
+    if (_reminderMinutes.length == 1) {
+      return TodoNotificationService.formatOffsetLabel(_reminderMinutes.first);
+    }
+    return '${_reminderMinutes.length} nhắc nhở';
+  }
+
   Future<void> _openReminderPickerDialog() async {
     final selected = Set<int>.of(_reminderMinutes);
     final confirmed = await showDialog<bool>(
@@ -695,21 +703,16 @@ class _TodoEditorDialogState extends State<TodoEditorDialog> {
                         ? () => setState(() => _selectedNoteId = null)
                         : null,
                   ),
-                for (final minutes in _reminderMinutes)
-                  _ScheduleChip(
-                    icon: Icons.notifications_active_outlined,
-                    label: TodoNotificationService.formatOffsetLabel(minutes),
-                    isActive: true,
-                    onTap: _openReminderPickerDialog,
-                    onClear: () => setState(() {
-                      _reminderMinutes.remove(minutes);
-                    }),
-                  ),
                 _ScheduleChip(
-                  icon: Icons.notifications_none_rounded,
-                  label: _reminderMinutes.isEmpty ? 'Nhắc nhở' : 'Thêm nhắc nhở',
-                  isActive: false,
+                  icon: _reminderMinutes.isNotEmpty
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_none_rounded,
+                  label: _reminderChipLabel(),
+                  isActive: _reminderMinutes.isNotEmpty,
                   onTap: _openReminderPickerDialog,
+                  onClear: _reminderMinutes.isNotEmpty
+                      ? () => setState(() => _reminderMinutes.clear())
+                      : null,
                 ),
               ],
             ),

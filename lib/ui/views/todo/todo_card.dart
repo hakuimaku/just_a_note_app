@@ -56,7 +56,8 @@ class TodoCard extends StatelessWidget {
     final semantic = context.semanticColors;
     final primary = context.colorScheme.primary;
     final (datePart, timePart) = _buildScheduleParts();
-    final hasSchedule = datePart != null || timePart != null;
+    final hasReminder = !todo.isDone && todo.reminderMinutes.isNotEmpty;
+    final hasSchedule = datePart != null || timePart != null || hasReminder;
     final isOverdue = todo.isOverdue();
     final noteTitle = linkedNoteTitle?.trim();
     final hasLinkedNote = noteTitle != null && noteTitle.isNotEmpty;
@@ -148,6 +149,28 @@ class TodoCard extends StatelessWidget {
                                 ),
                               ),
                               TextSpan(text: timePart),
+                              if (hasReminder || isOverdue)
+                                const TextSpan(text: '  '),
+                            ],
+                            if (hasReminder) ...[
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(right: 2),
+                                  child: Icon(
+                                    Icons.notifications_active_outlined,
+                                    size: 13,
+                                    color: primary,
+                                  ),
+                                ),
+                              ),
+                              TextSpan(
+                                text: '${todo.reminderMinutes.length}',
+                                style: TextStyle(
+                                  color: primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                               if (isOverdue) const TextSpan(text: '  '),
                             ],
                             if (isOverdue)
