@@ -62,13 +62,19 @@ class TodoCard extends StatelessWidget {
     final noteTitle = linkedNoteTitle?.trim();
     final hasLinkedNote = noteTitle != null && noteTitle.isNotEmpty;
     final hasSubtitle =
-        todo.description.isNotEmpty || hasSchedule || isOverdue || hasLinkedNote;
+        todo.description.isNotEmpty ||
+        hasSchedule ||
+        isOverdue ||
+        hasLinkedNote;
 
     final BorderSide cardBorderSide;
     if (isHighlighted) {
       cardBorderSide = BorderSide(color: primary, width: 2.0);
     } else if (isOverdue) {
-      cardBorderSide = BorderSide(color: semantic.danger.withAlpha(140), width: 2.0);
+      cardBorderSide = BorderSide(
+        color: semantic.danger.withAlpha(140),
+        width: 2.0,
+      );
     } else {
       cardBorderSide = BorderSide.none;
     }
@@ -241,10 +247,7 @@ class TodoCard extends StatelessWidget {
           },
           itemBuilder: (_) => [
             if (onFocusInCalendar != null)
-              const PopupMenuItem(
-                value: 'focus',
-                child: Text('Xem trên lịch'),
-              ),
+              const PopupMenuItem(value: 'focus', child: Text('Xem trên lịch')),
             const PopupMenuItem(value: 'edit', child: Text('Chỉnh sửa')),
             const PopupMenuItem(
               value: 'delete',

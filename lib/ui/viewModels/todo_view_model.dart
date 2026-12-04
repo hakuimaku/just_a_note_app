@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:just_a_note_app/models/todo.dart';
@@ -34,8 +35,7 @@ class TodoViewModel extends ChangeNotifier {
   DateTime get focusedMonth => _focusedMonth;
 
   List<Todo> _todosForSelectedDay = [];
-  List<Todo> get todosForSelectedDay =>
-      List.unmodifiable(_todosForSelectedDay);
+  List<Todo> get todosForSelectedDay => List.unmodifiable(_todosForSelectedDay);
 
   Set<String> _todoDatesInMonth = {};
   Set<String> get todoDatesInMonth => _todoDatesInMonth;
@@ -271,17 +271,18 @@ class TodoViewModel extends ChangeNotifier {
     _safeNotifyListeners();
 
     try {
-      final uri = Uri.parse(
-        'https://www.googleapis.com/calendar/v3/calendars/'
-        'vi.vietnamese%23holiday%40group.v.calendar.google.com/events',
-      ).replace(
-        queryParameters: {
-          'key': apiKey,
-          'timeMin': '$year-01-01T00:00:00Z',
-          'timeMax': '$year-12-31T23:59:59Z',
-          'singleEvents': 'true',
-        },
-      );
+      final uri =
+          Uri.parse(
+            'https://www.googleapis.com/calendar/v3/calendars/'
+            'vi.vietnamese%23holiday%40group.v.calendar.google.com/events',
+          ).replace(
+            queryParameters: {
+              'key': apiKey,
+              'timeMin': '$year-01-01T00:00:00Z',
+              'timeMax': '$year-12-31T23:59:59Z',
+              'singleEvents': 'true',
+            },
+          );
       final responseFuture = _httpClient != null
           ? _httpClient.get(uri)
           : http.get(uri);
@@ -415,10 +416,7 @@ class TodoViewModel extends ChangeNotifier {
 
     // Bỏ hoàn thành không thu hồi XP đã cộng; giữ xpAwarded = true để chống cộng trùng khi tick lại
     if (!markingDone) {
-      final updated = todo.copyWith(
-        isDone: false,
-        clearCompletedAt: true,
-      );
+      final updated = todo.copyWith(isDone: false, clearCompletedAt: true);
       await _repository.updateTodo(updated);
       await _notificationService?.syncTodo(updated);
       if (_disposed) return null;

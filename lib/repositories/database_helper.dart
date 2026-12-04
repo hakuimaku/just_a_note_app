@@ -8,8 +8,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _dbName = 'just_a_note.db';
-  static const int _dbVersion = 8;
-
+  static const int _dbVersion = 9;
   // Tên các bảng dùng chung cho các Repository
   static const String noteTable = 'notes';
   static const String tagTable = 'tags';
@@ -53,7 +52,9 @@ class DatabaseHelper {
         createdAt TEXT NOT NULL,
         updatedAt TEXT,
         deletedAt TEXT,
-        archivedAt TEXT
+        archivedAt TEXT,
+        isPinned INTEGER NOT NULL DEFAULT 0,
+        imagePath TEXT
       )
     ''');
 
@@ -192,6 +193,12 @@ class DatabaseHelper {
           "ALTER TABLE $todoTable ADD COLUMN reminderMinutes TEXT NOT NULL DEFAULT ''",
         );
       }
+    }
+    if (oldVersion < 9) {
+      await db.execute(
+        'ALTER TABLE $noteTable ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute('ALTER TABLE $noteTable ADD COLUMN imagePath TEXT');
     }
   }
 
