@@ -8,7 +8,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _dbName = 'just_a_note.db';
-  static const int _dbVersion = 5;
+  static const int _dbVersion = 9;
 
   // Tên các bảng dùng chung cho các Repository
   static const String noteTable = 'notes';
@@ -51,7 +51,8 @@ class DatabaseHelper {
         createdAt TEXT NOT NULL,
         updatedAt TEXT,
         deletedAt TEXT,
-        archivedAt TEXT
+        archivedAt TEXT,
+        backgroundColor INTEGER
       )
     ''');
 
@@ -112,6 +113,15 @@ class DatabaseHelper {
     }
     if (oldVersion < 5) {
       await _createTodoTable(db);
+    }
+    if (oldVersion < 9) {
+      final columns = await db.rawQuery('PRAGMA table_info($noteTable)');
+      final columnNames = columns.map((c) => c['name'] as String).toSet();
+      if (!columnNames.contains('backgroundColor')) {
+        await db.execute(
+          'ALTER TABLE $noteTable ADD COLUMN backgroundColor INTEGER',
+        );
+      }
     }
   }
 

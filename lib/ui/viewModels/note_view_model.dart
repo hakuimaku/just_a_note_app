@@ -151,15 +151,21 @@ class NoteViewModel extends ChangeNotifier {
   }
 
   // Logic thêm 1 note mới
-  Future<void> addNote(String title, String content, {List<Tag>? tags}) async {
+  Future<void> addNote(String title, String content, {List<Tag>? tags,int? backgroundColor}) async {
     if (title.trim().isEmpty && content.trim().isEmpty) return;
 
+    var nextId = DateTime.now().microsecondsSinceEpoch;
+    while (_notes.any((n) => n.id == nextId.toString())) {
+      nextId++;
+    }
+
     final newNote = Note(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: nextId.toString(),
       title: title,
       content: content,
       createdAt: DateTime.now(),
       tags: tags,
+      backgroundColor: backgroundColor,
     );
     _notes.insert(0, newNote);
     // Báo hiệu cho các View đang lắng nghe vẽ lại giao diện
@@ -173,13 +179,17 @@ class NoteViewModel extends ChangeNotifier {
     String title,
     String content, {
     List<Tag>? tags,
+    int? backgroundColor,
+    bool clearBackgroundColor = false,
   }) async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
     final oldNote = _notes[index];
+    final nextBg=clearBackgroundColor? null : (backgroundColor ?? oldNote.backgroundColor);
     if (oldNote.title == title &&
         oldNote.content == content &&
-        _isSameTags(oldNote.tags, tags)) {
+        _isSameTags(oldNote.tags, tags) &&
+        oldNote.backgroundColor == nextBg) {
       return;
     }
     if (title.trim().isEmpty && content.trim().isEmpty) return;
@@ -188,6 +198,8 @@ class NoteViewModel extends ChangeNotifier {
       content: content,
       updatedAt: DateTime.now(),
       tags: tags,
+      backgroundColor:backgroundColor,
+      clearBackgroundColor: clearBackgroundColor,
     );
     _notes.removeAt(index);
     _notes.insert(0, updatedNote);

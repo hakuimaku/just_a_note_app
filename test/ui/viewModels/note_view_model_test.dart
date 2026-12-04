@@ -35,7 +35,12 @@ void main() {
       final now = DateTime.now();
       final repo = FakeNoteRepository(
         initialNotes: [
-          Note(id: 'active', title: 'Đang hoạt động', content: 'A', createdAt: now),
+          Note(
+            id: 'active',
+            title: 'Đang hoạt động',
+            content: 'A',
+            createdAt: now,
+          ),
           Note(
             id: 'archived',
             title: 'Đã lưu trữ',
@@ -166,7 +171,12 @@ void main() {
         initialNotes: [
           Note(id: 'same_old', title: 'Ghi chú', content: '', createdAt: older),
           Note(id: 'same_new', title: 'Ghi chú', content: '', createdAt: newer),
-          Note(id: 'no_title', title: '   ', content: 'Alpha', createdAt: older),
+          Note(
+            id: 'no_title',
+            title: '   ',
+            content: 'Alpha',
+            createdAt: older,
+          ),
         ],
       );
       addTearDown(vm.dispose);
@@ -207,20 +217,23 @@ void main() {
       expect(repo.insertedNotes, isEmpty);
     });
 
-    test('addNote lưu ghi chú mới kèm nhãn lên RAM và xuống repository', () async {
-      final repo = FakeNoteRepository();
-      final vm = await createViewModel(repository: repo);
-      addTearDown(vm.dispose);
+    test(
+      'addNote lưu ghi chú mới kèm nhãn lên RAM và xuống repository',
+      () async {
+        final repo = FakeNoteRepository();
+        final vm = await createViewModel(repository: repo);
+        addTearDown(vm.dispose);
 
-      final tag = Tag(id: 1, name: 'Công việc', color: Colors.blue);
-      await vm.addNote('Tiêu đề', 'Nội dung', tags: [tag]);
+        final tag = Tag(id: 1, name: 'Công việc', color: Colors.blue);
+        await vm.addNote('Tiêu đề', 'Nội dung', tags: [tag]);
 
-      expect(vm.notes.length, 1);
-      expect(vm.notes.first.title, 'Tiêu đề');
-      expect(vm.notes.first.content, 'Nội dung');
-      expect(vm.notes.first.tags?.map((t) => t.id), [1]);
-      expect(repo.insertedNotes.length, 1);
-    });
+        expect(vm.notes.length, 1);
+        expect(vm.notes.first.title, 'Tiêu đề');
+        expect(vm.notes.first.content, 'Nội dung');
+        expect(vm.notes.first.tags?.map((t) => t.id), [1]);
+        expect(repo.insertedNotes.length, 1);
+      },
+    );
 
     test('updateNote bỏ qua khi không tìm thấy id, nội dung rỗng hoặc dữ liệu không thay đổi', () async {
       final tag = Tag(id: 1, name: 'Công việc');
@@ -246,29 +259,32 @@ void main() {
       expect(vm.notes.first.updatedAt, isNull);
     });
 
-    test('updateNote cập nhật nội dung, nhãn và gán thời gian updatedAt mới', () async {
-      final repo = FakeNoteRepository(
-        initialNotes: [
-          Note(
-            id: '1',
-            title: 'Cũ',
-            content: 'Nội dung',
-            createdAt: DateTime(2026, 1, 1),
-          ),
-        ],
-      );
-      final vm = await createViewModel(repository: repo);
-      addTearDown(vm.dispose);
+    test(
+      'updateNote cập nhật nội dung, nhãn và gán thời gian updatedAt mới',
+      () async {
+        final repo = FakeNoteRepository(
+          initialNotes: [
+            Note(
+              id: '1',
+              title: 'Cũ',
+              content: 'Nội dung',
+              createdAt: DateTime(2026, 1, 1),
+            ),
+          ],
+        );
+        final vm = await createViewModel(repository: repo);
+        addTearDown(vm.dispose);
 
-      final newTag = Tag(id: 2, name: 'Cá nhân');
-      await vm.updateNote('1', 'Đã cập nhật', 'Nội dung mới', tags: [newTag]);
+        final newTag = Tag(id: 2, name: 'Cá nhân');
+        await vm.updateNote('1', 'Đã cập nhật', 'Nội dung mới', tags: [newTag]);
 
-      expect(vm.notes.first.title, 'Đã cập nhật');
-      expect(vm.notes.first.content, 'Nội dung mới');
-      expect(vm.notes.first.tags?.map((t) => t.id), [2]);
-      expect(vm.notes.first.updatedAt, isNotNull);
-      expect(repo.updatedNotes.length, 1);
-    });
+        expect(vm.notes.first.title, 'Đã cập nhật');
+        expect(vm.notes.first.content, 'Nội dung mới');
+        expect(vm.notes.first.tags?.map((t) => t.id), [2]);
+        expect(vm.notes.first.updatedAt, isNotNull);
+        expect(repo.updatedNotes.length, 1);
+      },
+    );
 
     test('chuyển đổi đầy đủ trạng thái: lưu trữ, bỏ lưu trữ, thùng rác, khôi phục, xóa vĩnh viễn và dọn thùng rác', () async {
       final now = DateTime.now();
@@ -339,7 +355,10 @@ void main() {
             title: 'Ghi chú nhiều nhãn',
             content: '',
             createdAt: DateTime(2026, 1, 1),
-            tags: [Tag(id: 1, name: 'A'), Tag(id: 2, name: 'B')],
+            tags: [
+              Tag(id: 1, name: 'A'),
+              Tag(id: 2, name: 'B'),
+            ],
           ),
         ],
       );
@@ -349,5 +368,70 @@ void main() {
 
       expect(vm.notes.first.tags?.map((t) => t.id), [2]);
     });
+  });
+
+  group('NoteViewModel - màu nền ghi chú và chống trùng ID', () {
+    test(
+      'addNote và updateNote lưu, đổi và xóa màu nền ghi chú đúng cách',
+      () async {
+        final repo = FakeNoteRepository();
+        final vm = await createViewModel(repository: repo);
+        addTearDown(vm.dispose);
+
+        const yellow = 0xFFFEF9C3;
+        const mint = 0xFFDCFCE7;
+
+        await vm.addNote('Ghi chú màu', 'Nội dung', backgroundColor: yellow);
+        expect(vm.notes.first.backgroundColor, yellow);
+
+        final id = vm.notes.first.id;
+
+        // Không đổi gì -> không ghi lại DB
+        await vm.updateNote(
+          id,
+          'Ghi chú màu',
+          'Nội dung',
+          backgroundColor: yellow,
+        );
+        expect(repo.updatedNotes, isEmpty);
+
+        // Đổi sang màu khác
+        await vm.updateNote(
+          id,
+          'Ghi chú màu',
+          'Nội dung',
+          backgroundColor: mint,
+        );
+        expect(vm.notes.first.backgroundColor, mint);
+        expect(repo.updatedNotes.length, 1);
+
+        // Xóa màu nền về mặc định (null)
+        await vm.updateNote(
+          id,
+          'Ghi chú màu',
+          'Nội dung',
+          clearBackgroundColor: true,
+        );
+        expect(vm.notes.first.backgroundColor, isNull);
+        expect(repo.updatedNotes.length, 2);
+      },
+    );
+
+    test(
+      'addNote liên tiếp trong vòng lặp tạo ID duy nhất không ghi đè nhau',
+      () async {
+        final repo = FakeNoteRepository();
+        final vm = await createViewModel(repository: repo);
+        addTearDown(vm.dispose);
+
+        for (int i = 0; i < 10; i++) {
+          await vm.addNote('Import $i', 'Nội dung $i');
+        }
+
+        expect(vm.notes.length, 10);
+        expect(vm.notes.map((n) => n.id).toSet().length, 10);
+        expect(repo.storedNotes.length, 10);
+      },
+    );
   });
 }

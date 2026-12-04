@@ -8,6 +8,7 @@ import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_sheet.dart';
+import 'package:just_a_note_app/ui/views/note/note_color_picker_sheet.dart';
 
 class NoteEditorScreen extends StatefulWidget {
   final NoteViewModel viewModel;
@@ -37,6 +38,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   late final DateTime _displayTime;
   late List<Tag> _selectedTags;
+  late int? _backgroundColor;
 
   @override
   void initState() {
@@ -47,8 +49,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       _titleController.text = widget.note!.title;
       _contentController.text = widget.note!.content;
       _selectedTags = List.of(widget.note?.tags ?? []);
+      _backgroundColor = widget.note?.backgroundColor;
     } else {
       _selectedTags = [];
+      _backgroundColor = null;
     }
   }
 
@@ -67,6 +71,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         _titleController.text,
         _contentController.text,
         tags: _selectedTags,
+        backgroundColor: _backgroundColor,
+        clearBackgroundColor: _backgroundColor == null,
       );
     } else {
       // ViewModel tự bỏ qua nếu cả 2 ô đều trống
@@ -74,6 +80,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         _titleController.text,
         _contentController.text,
         tags: _selectedTags,
+        backgroundColor: _backgroundColor,
       );
     }
   }
@@ -104,6 +111,21 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 if (!mounted || result == null) return;
                 setState(() {
                   _selectedTags = result;
+                });
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.palette_outlined),
+              title: const Text('Màu nền ghi chú'),
+              onTap: () async {
+                Navigator.pop(sheetContext);
+                final picked = await NoteColorPickerSheet.show(
+                  context,
+                  selectedColor: _backgroundColor,
+                );
+                if (!mounted || picked == null) return;
+                setState(() {
+                  _backgroundColor = picked == -1 ? null : picked;
                 });
               },
             ),
@@ -153,6 +175,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bodyColor = _backgroundColor != null
+        ? Color(_backgroundColor!)
+        : context.semanticColors.bodyBackground;
+
     // PopScope bắt mọi kiểu thoát màn hình: nút ✓, nút back trên AppBar,
     // nút/cử chỉ back của Android -> chỉ cần lưu ở MỘT chỗ duy nhất
     return PopScope(
@@ -175,7 +201,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           padding: const EdgeInsets.only(top: AppSpacing.md),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: context.semanticColors.bodyBackground,
+            color: bodyColor,
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(AppRadius.xl),
             ),
@@ -209,7 +235,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   ),
                   if (_selectedTags.isNotEmpty)
                     NoteTagChip(tags: _selectedTags),
-                  const Divider(height: 1),
+                  Divider(
+                    height: 1,
+                    color: _backgroundColor != null
+                        ? Colors.black.withValues(alpha: 0.08)
+                        : null,
+                  ),
                   const SizedBox(height: AppSpacing.md),
                   ListenableBuilder(
                     listenable: Listenable.merge([
@@ -226,7 +257,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                             ? '${_displayTime.toFullDateTimeString()}  |  $charCount ký tự'
                             : _displayTime.toFullDateTimeString(),
                         style: context.textTheme.bodySmall?.copyWith(
-                          color: context.semanticColors.textMuted,
+                          color: _backgroundColor != null
+                              ? context.semanticColors.textSecondary
+                              : context.semanticColors.textMuted,
                         ),
                       );
                     },
@@ -263,10 +296,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ),
         ),
         bottomNavigationBar: ColoredBox(
-          color: context.semanticColors.bodyBackground,
+          color: bodyColor,
           child: SafeArea(
             child: Padding(
-              padding: AppInsets.page,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [

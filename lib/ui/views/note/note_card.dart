@@ -35,7 +35,10 @@ class NoteCard extends StatelessWidget {
             0,
           );
 
+    final hasCustomColor = note.backgroundColor != null;
+
     return Card(
+      color: hasCustomColor ? Color(note.backgroundColor!) : null,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -68,7 +71,9 @@ class NoteCard extends StatelessWidget {
               Text(
                 timeText,
                 style: context.textTheme.bodySmall?.copyWith(
-                  color: context.semanticColors.textMuted,
+                  color: hasCustomColor
+                      ? context.semanticColors.textSecondary
+                      : context.semanticColors.textMuted,
                 ),
               ),
               if (tags.isNotEmpty) ...[

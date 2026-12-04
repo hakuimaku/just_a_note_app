@@ -9,7 +9,7 @@ class Note {
   final DateTime? deletedAt;
   final List<Tag>? tags;
   final DateTime? archivedAt;
-
+  final int? backgroundColor; 
   Note({
     required this.id,
     required this.title,
@@ -19,6 +19,7 @@ class Note {
     this.deletedAt,
     this.tags,
     this.archivedAt,
+    this.backgroundColor,
   });
   //Chuyển đối tượng Note thành Map để lưu vào SQLite
   Map<String, Object?> toMap() {
@@ -31,6 +32,7 @@ class Note {
       'updatedAt': updatedAt?.toIso8601String(),
       'deletedAt': deletedAt?.toIso8601String(),
       'archivedAt': archivedAt?.toIso8601String(),
+      'backgroundColor': backgroundColor,
     };
   }
 
@@ -51,6 +53,7 @@ class Note {
           ? DateTime.parse(map['archivedAt'] as String)
           : null,
       tags: tags,
+      backgroundColor: map['backgroundColor'] as int?,
     );
   }
   //Tạo bản sao mới khi cần chỉnh sửa Note
@@ -66,6 +69,8 @@ class Note {
     DateTime? archivedAt,
     bool clearArchivedAt = false,
     List<Tag>? tags,
+    int? backgroundColor,
+    bool clearBackgroundColor = false,
   }) {
     return Note(
       id: id ?? this.id,
@@ -76,6 +81,7 @@ class Note {
       deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
       archivedAt: clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
       tags: tags ?? this.tags,
+      backgroundColor: clearBackgroundColor ? null : (backgroundColor ?? this.backgroundColor),
     );
   }
 }
