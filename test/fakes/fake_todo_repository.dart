@@ -123,6 +123,14 @@ class FakeTodoRepository implements TodoRepository {
   }
 
   @override
+  Future<Todo?> getTodoById(String id) async {
+    for (final todo in _todos) {
+      if (todo.id == id) return todo;
+    }
+    return null;
+  }
+
+  @override
   Future<void> insertTodo(Todo todo) async {
     _todos.removeWhere((t) => t.id == todo.id);
     _todos.add(todo);
