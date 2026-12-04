@@ -207,16 +207,25 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     onOpen(targetTodo);
   }
 
+  Color _resolveBodyColor(BuildContext context) {
+    return _backgroundColor != null
+        ? Color(_backgroundColor!)
+        : context.semanticColors.bodyBackground;
+  }
+
   void _showNoteTodosSheet() {
     final todoVm = widget.todoViewModel;
     if (todoVm == null) return;
+    final sheetBg = _backgroundColor != null
+        ? Color(_backgroundColor!)
+        : context.colorScheme.surface;
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: context.colorScheme.surface,
+      backgroundColor: sheetBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
@@ -284,7 +293,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         ],
                       ),
                     ),
-                    const Divider(height: 1),
+                    Divider(
+                      height: 1,
+                      color: _backgroundColor != null
+                          ? Colors.black.withValues(alpha: 0.08)
+                          : null,
+                    ),
                     if (todos.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(AppSpacing.xxxl),
@@ -351,6 +365,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     // Màu nền, bo góc và thanh kéo kế thừa từ `bottomSheetTheme` trong AppTheme.
     showModalBottomSheet(
       context: context,
+      backgroundColor: _backgroundColor != null
+          ? Color(_backgroundColor!)
+          : null,
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -384,6 +401,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 final picked = await NoteColorPickerSheet.show(
                   context,
                   selectedColor: _backgroundColor,
+                  backgroundColor: _backgroundColor != null
+                      ? Color(_backgroundColor!)
+                      : null,
                 );
                 if (!mounted || picked == null) return;
                 setState(() {
@@ -437,9 +457,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bodyColor = _backgroundColor != null
-        ? Color(_backgroundColor!)
-        : context.semanticColors.bodyBackground;
+    final bodyColor = _resolveBodyColor(context);
+    final hasCustomBg = _backgroundColor != null;
 
     // PopScope bắt mọi kiểu thoát màn hình: nút ✓, nút back trên AppBar,
     // nút/cử chỉ back của Android -> chỉ cần lưu ở MỘT chỗ duy nhất
@@ -448,7 +467,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         if (didPop) _saveNote();
       },
       child: Scaffold(
+        backgroundColor: hasCustomBg ? bodyColor : null,
         appBar: AppBar(
+          backgroundColor: hasCustomBg ? bodyColor : null,
           actions: [
             IconButton(
               icon: const Icon(Icons.check),
@@ -588,13 +609,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                 vertical: AppSpacing.sm,
                               ),
                               decoration: BoxDecoration(
-                                color: semantic.subtleSurface,
+                                color: hasCustomBg
+                                    ? Colors.black.withValues(alpha: 0.05)
+                                    : semantic.subtleSurface,
                                 borderRadius:
                                     BorderRadius.circular(AppRadius.md),
                                 border: Border.all(
                                   color: overdueCount > 0
                                       ? semantic.danger.withAlpha(110)
-                                      : semantic.border,
+                                      : (hasCustomBg
+                                            ? Colors.black.withValues(
+                                                alpha: 0.10,
+                                              )
+                                            : semantic.border),
                                 ),
                               ),
                               child: Row(

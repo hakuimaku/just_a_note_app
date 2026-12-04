@@ -11,9 +11,14 @@ class NoteColorPickerSheet extends StatelessWidget {
   /// - `(-1)` nếu chọn Mặc định (xóa màu)
   /// - mã màu ARGB nếu chọn màu mới
   /// - `null` nếu đóng mà không chọn
-  static Future<int?> show(BuildContext context, {int? selectedColor}) {
+  static Future<int?> show(
+    BuildContext context, {
+    int? selectedColor,
+    Color? backgroundColor,
+  }) {
     return showModalBottomSheet<int>(
       context: context,
+      backgroundColor: backgroundColor,
       builder: (_) => NoteColorPickerSheet(selectedColor: selectedColor),
     );
   }
@@ -56,7 +61,7 @@ class NoteColorPickerSheet extends StatelessWidget {
                           color: semantic.textMuted,
                         ),
                 ),
-                // 15 màu nền tông giấy dịu mắt
+                // 8 màu nền sáng dịu mắt
                 for (final item in AppColors.noteBackgroundColors)
                   _ColorCircle(
                     color: item.color,

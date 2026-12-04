@@ -62,25 +62,17 @@ abstract final class AppColors {
     Color(0xFF6B3FA0),
     Color(0xFF4A5568),
   ];
-  // Bảng 15 màu nền tông giấy dịu mắt (độ bão hòa thấp), đồng bộ sắc độ với
-  // 12 màu nhấn trong Settings để không bị chói hay xung đột khi kết hợp
-  // (null = dùng màu surface mặc định).
+  // Bảng 8 màu nền sáng dịu mắt (tươi rõ hơn nhưng không chói), đồng bộ với
+  // 12 màu nhấn trầm trong Settings (null = dùng màu surface mặc định).
   static const List<({Color color, String label})> noteBackgroundColors = [
-    (color: Color(0xFFFAF6EE), label: 'Trắng ngà'),
-    (color: Color(0xFFFCF4D9), label: 'Vàng kem'),
-    (color: Color(0xFFFBECDB), label: 'Vàng mơ'),
-    (color: Color(0xFFFADFD5), label: 'Cam san hô nhạt'),
-    (color: Color(0xFFF8E6E8), label: 'Hồng đào'),
-    (color: Color(0xFFF5E6F0), label: 'Hồng phấn'),
-    (color: Color(0xFFF0EBF8), label: 'Tím oải hương'),
-    (color: Color(0xFFE8ECF8), label: 'Xanh chàm nhạt'),
-    (color: Color(0xFFE6F0FA), label: 'Xanh trời nhạt'),
-    (color: Color(0xFFE5F3F3), label: 'Xanh ngọc nhạt'),
-    (color: Color(0xFFE6F4EC), label: 'Xanh bạc hà'),
-    (color: Color(0xFFEDF4E6), label: 'Xanh rêu nhạt'),
-    (color: Color(0xFFF3F3E4), label: 'Xanh ô-liu nhạt'),
-    (color: Color(0xFFF2ECE6), label: 'Nâu cát nhạt'),
-    (color: Color(0xFFECEEF1), label: 'Xám đá nhạt'),
+    (color: Color(0xFFFDF0B8), label: 'Vàng kem'),
+    (color: Color(0xFFFBD9C4), label: 'Cam đào'),
+    (color: Color(0xFFF7D6DF), label: 'Hồng phấn'),
+    (color: Color(0xFFE4D9F7), label: 'Tím oải hương'),
+    (color: Color(0xFFD4E7FA), label: 'Xanh trời'),
+    (color: Color(0xFFD1EFE0), label: 'Xanh bạc hà'),
+    (color: Color(0xFFE2EECF), label: 'Xanh rêu nhạt'),
+    (color: Color(0xFFE4E6EB), label: 'Xám đá nhạt'),
   ];
 
   static const Color defaultTagColor = Color(0xFF2B5B7A);
