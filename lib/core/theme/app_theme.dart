@@ -381,11 +381,9 @@ abstract final class AppTheme {
           color: onAccent,
         ),
         actionTextColor: onAccent,
-        behavior: SnackBarBehavior.fixed,
+        behavior: SnackBarBehavior.floating,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadius.md),
-          ),
+          borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
         ),
       ),
     );
