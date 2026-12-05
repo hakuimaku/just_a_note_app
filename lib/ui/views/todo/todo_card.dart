@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/todo.dart';
+import 'package:just_a_note_app/ui/views/todo/todo_actions.dart';
 
 class TodoCard extends StatelessWidget {
   final Todo todo;
@@ -251,7 +252,15 @@ class TodoCard extends StatelessWidget {
             ),
           ],
         ),
-        onTap: onToggleDone,
+        onTap: () =>
+          showTodoDetailSheet(
+            context,
+            todo: todo,
+            linkedNoteTitle: linkedNoteTitle,
+            onTapLinkedNote: onTapLinkedNote,
+            onToggleDone: onToggleDone,
+            onEdit: onEdit,
+          ),
       ),
     );
   }

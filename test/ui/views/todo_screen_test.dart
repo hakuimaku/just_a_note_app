@@ -56,16 +56,28 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Tap todo đã xong (uncheck)
-    await tester.tap(find.text('Todo đã xong hôm nay'));
+    // Tap Checkbox của todo đã xong (uncheck)
+    final t2Checkbox = find.descendant(
+      of: find.byKey(const ValueKey('t2')),
+      matching: find.byType(Checkbox),
+    );
+    await tester.ensureVisible(t2Checkbox);
+    await tester.pumpAndSettle();
+    await tester.tap(t2Checkbox);
     await tester.pumpAndSettle();
     expect(
       vm.todosForSelectedDay.firstWhere((t) => t.id == 't2').isDone,
       isFalse,
     );
 
-    // Tap todo chưa xong (check -> mở khóa first_todo dialog)
-    await tester.tap(find.text('Todo chưa xong nhiều ngày có giờ'));
+    // Tap Checkbox của todo chưa xong (check -> mở khóa first_todo dialog)
+    final t1Checkbox = find.descendant(
+      of: find.byKey(const ValueKey('t1')),
+      matching: find.byType(Checkbox),
+    );
+    await tester.ensureVisible(t1Checkbox);
+    await tester.pumpAndSettle();
+    await tester.tap(t1Checkbox);
     await tester.pumpAndSettle();
     expect(find.text('Mở khóa huy hiệu!'), findsOneWidget);
 
@@ -169,5 +181,65 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 1900));
     expect(vm.focusedTodoId, isNull);
+  });
+
+  testWidgets('Chạm vào thân TodoCard mở sheet chi tiết thay vì tick hoàn thành', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final repo = FakeTodoRepository(
+      initialTodos: [
+        Todo(
+          id: 't-detail',
+          title: 'Họp nhóm cuối tuần',
+          description: 'Chuẩn bị slide demo và tổng hợp các đầu việc còn lại.',
+          dueDate: today,
+          startTime: '09:30',
+          reminderMinutes: const [1440, 0],
+          createdAt: now,
+        ),
+      ],
+    );
+    final vm = TodoViewModel(repository: repo, holidayApiKey: '');
+    addTearDown(vm.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(body: TodoScreen(viewModel: vm)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Họp nhóm cuối tuần'));
+    await tester.pumpAndSettle();
+
+    // Không tự tick hoàn thành, mở bottom sheet xem chi tiết
+    expect(vm.todosForSelectedDay.first.isDone, isFalse);
+    expect(find.text('Đang làm'), findsOneWidget);
+    expect(find.text('Trước 1 ngày, Đúng giờ'), findsOneWidget);
+    expect(
+      find.text('Chuẩn bị slide demo và tổng hợp các đầu việc còn lại.'),
+      findsNWidgets(2), // 1 trên card (cắt 1 dòng) + 1 trong sheet chi tiết
+    );
+    expect(find.text('Hoàn thành'), findsOneWidget);
+    expect(find.text('Chỉnh sửa'), findsOneWidget);
+
+    // Bấm Hoàn thành ngay trong sheet chi tiết
+    await tester.tap(find.text('Hoàn thành'));
+    await tester.pumpAndSettle();
+    if (find.text('Tuyệt vời').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Tuyệt vời'));
+      await tester.pumpAndSettle();
+    }
+    expect(vm.todosForSelectedDay.first.isDone, isTrue);
+
+    // Mở lại sheet chi tiết: ẩn nhắc nhở và hiện trạng thái Đã hoàn thành + Mở lại
+    await tester.tap(find.text('Họp nhóm cuối tuần'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đã hoàn thành'), findsOneWidget);
+    expect(find.text('Mở lại'), findsOneWidget);
+    expect(find.text('Trước 1 ngày, Đúng giờ'), findsNothing);
   });
 }
