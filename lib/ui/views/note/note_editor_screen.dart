@@ -160,6 +160,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       initialDate: DateTime.now(),
       initialNoteId: noteId,
       lockedNoteTitle: _currentNoteDisplayTitle(),
+      noteColorScheme: _colorScheme,
     );
     if (!mounted || result == null) return;
 
@@ -183,6 +184,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       initialDate: todo.dueDate,
       initialTodo: todo,
       availableNotes: widget.viewModel.notes,
+      noteColorScheme: _colorScheme,
     );
     if (!mounted || result == null) return;
 
@@ -202,10 +204,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
-  Future<void> _deleteTodoFromNote(Todo todo) async {
+  Future<void> _deleteTodoFromNote(BuildContext modalContext, Todo todo) async {
     final todoVm = widget.todoViewModel;
     if (todoVm == null) return;
-    final confirmed = await confirmDeleteTodo(context, todo);
+    final confirmed = await confirmDeleteTodo(modalContext, todo);
     if (!mounted || !confirmed) return;
     await todoVm.deleteTodo(todo);
   }
@@ -219,6 +221,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   NoteColorScheme? get _colorScheme => AppColors.noteSchemeOf(_backgroundColor);
+
+  ThemeData _noteTheme(BuildContext ctx) =>
+      AppTheme.forNoteScheme(Theme.of(ctx), _colorScheme);
 
   Color _resolveBodyColor(BuildContext context) {
     return _colorScheme?.base ?? context.semanticColors.bodyBackground;
@@ -234,98 +239,91 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: scheme?.base ?? context.colorScheme.surface,
+      backgroundColor: scheme?.surface ?? context.colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
       builder: (sheetContext) {
-        final primary = sheetContext.colorScheme.primary;
+        final primary =
+            _colorScheme?.accent ?? sheetContext.colorScheme.primary;
         final semantic = sheetContext.semanticColors;
 
-        return SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.72,
-            ),
-            child: ValueListenableBuilder<List<Todo>>(
-              valueListenable: _noteTodosNotifier,
-              builder: (context, todos, _) {
-                final doneCount = todos.where((t) => t.isDone).length;
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.xl,
-                        0,
-                        AppSpacing.lg,
-                        AppSpacing.sm,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              todos.isEmpty
-                                  ? 'Việc cần làm'
-                                  : 'Việc cần làm ($doneCount/${todos.length})',
-                              style: context.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          if (widget.onOpenTodoScreen != null) ...[
-                            IconButton.outlined(
-                              icon: const Icon(Icons.calendar_month_rounded),
-                              style: IconButton.styleFrom(
-                                foregroundColor: scheme?.accent ?? primary,
-                                side: BorderSide(
-                                  color: scheme?.border ?? semantic.border,
-                                ),
-                              ),
-                              tooltip: 'Mở màn hình To-do',
-                              onPressed: () => _openInTodoScreen(
-                                sheetContext,
-                                todos.isNotEmpty ? todos.first : null,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                          ],
-                          IconButton.filled(
-                            icon: const Icon(Icons.add),
-                            style: IconButton.styleFrom(
-                              backgroundColor: scheme?.accent ?? primary,
-                              foregroundColor: context.colorScheme.onPrimary,
-                            ),
-                            tooltip: 'Thêm công việc',
-                            onPressed: _addTodoForNote,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Divider(
-                      height: 1,
-                      color: scheme?.border,
-                    ),
-                    if (todos.isEmpty)
+        return Theme(
+          data: _noteTheme(sheetContext),
+          child: SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.72,
+              ),
+              child: ValueListenableBuilder<List<Todo>>(
+                valueListenable: _noteTodosNotifier,
+                builder: (context, todos, _) {
+                  final doneCount = todos.where((t) => t.isDone).length;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xxxl),
-                        child: Text(
-                          'Chưa có công việc nào cho ghi chú này.\nBấm + để thêm mới.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: semantic.textMuted),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.xl,
+                          0,
+                          AppSpacing.lg,
+                          AppSpacing.sm,
                         ),
-                      )
-                    else
-                      Flexible(
-                        child: Theme(
-                          data: scheme == null
-                              ? Theme.of(context)
-                              : Theme.of(context).copyWith(
-                                  cardTheme: Theme.of(context).cardTheme
-                                      .copyWith(color: scheme.surface),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                todos.isEmpty
+                                    ? 'Việc cần làm'
+                                    : 'Việc cần làm ($doneCount/${todos.length})',
+                                style: context.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
                                 ),
+                              ),
+                            ),
+                            if (widget.onOpenTodoScreen != null) ...[
+                              IconButton.outlined(
+                                icon: const Icon(Icons.calendar_month_rounded),
+                                style: IconButton.styleFrom(
+                                  foregroundColor: scheme?.accent ?? primary,
+                                  side: BorderSide(
+                                    color: scheme?.border ?? semantic.border,
+                                  ),
+                                ),
+                                tooltip: 'Mở màn hình To-do',
+                                onPressed: () => _openInTodoScreen(
+                                  sheetContext,
+                                  todos.isNotEmpty ? todos.first : null,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                            ],
+                            IconButton.filled(
+                              icon: const Icon(Icons.add),
+                              style: IconButton.styleFrom(
+                                backgroundColor: scheme?.accent ?? primary,
+                                foregroundColor: context.colorScheme.onPrimary,
+                              ),
+                              tooltip: 'Thêm công việc',
+                              onPressed: _addTodoForNote,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Divider(height: 1, color: scheme?.border),
+                      if (todos.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(AppSpacing.xxxl),
+                          child: Text(
+                            'Chưa có công việc nào cho ghi chú này.\nBấm + để thêm mới.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: semantic.textMuted),
+                          ),
+                        )
+                      else
+                        Flexible(
                           child: ListView.builder(
                             shrinkWrap: true,
                             padding: AppInsets.page,
@@ -340,18 +338,22 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                     ? () =>
                                           _openInTodoScreen(sheetContext, todo)
                                     : null,
-                                onToggleDone: () =>
-                                    toggleTodoWithFeedback(context, todoVm, todo),
+                                onToggleDone: () => toggleTodoWithFeedback(
+                                  context,
+                                  todoVm,
+                                  todo,
+                                ),
                                 onEdit: () => _editTodoFromNote(todo),
-                                onDelete: () => _deleteTodoFromNote(todo),
+                                onDelete: () =>
+                                    _deleteTodoFromNote(sheetContext, todo),
                               );
                             },
                           ),
                         ),
-                      ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         );
@@ -374,27 +376,31 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   void _showImageSourceSheet() {
     showModalBottomSheet<void>(
       context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Chọn từ thư viện'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _pickImage(ImageSource.gallery);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.camera_alt),
-              title: const Text('Chụp ảnh mới'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _pickImage(ImageSource.camera);
-              },
-            ),
-          ],
+      backgroundColor: _colorScheme?.surface,
+      builder: (sheetContext) => Theme(
+        data: _noteTheme(sheetContext),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: const Text('Chọn từ thư viện'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt),
+                title: const Text('Chụp ảnh mới'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -483,112 +489,115 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: scheme?.surface,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ListTile(
-              title: const Text('Nhãn'),
-              leading: const Icon(Icons.label),
-              onTap: () async {
-                Navigator.pop(sheetContext);
-                final result = await Navigator.push<List<Tag>>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => NoteTagSheet(
-                      tagViewModel: widget.tagViewModel,
-                      initialSelectedTags: _selectedTags,
-                    ),
-                  ),
-                );
-                if (!mounted || result == null) return;
-                setState(() {
-                  _selectedTags = result;
-                });
-              },
-            ),
-            ListTile(
-              leading: Icon(
-                Icons.push_pin,
-                color: _isPinned
-                    ? context.colorScheme.primary
-                    : context.semanticColors.textMuted,
-              ),
-              title: Text(_isPinned ? 'Bỏ ghim ghi chú' : 'Ghim ghi chú'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                setState(() {
-                  _isPinned = !_isPinned;
-                });
-                if (_noteId != null) {
-                  _saveNote();
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.image),
-              title: Text(_imagePath == null ? 'Thêm ảnh' : 'Đổi ảnh'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _showImageSourceSheet();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.palette),
-              title: const Text('Màu nền ghi chú'),
-              onTap: () async {
-                Navigator.pop(sheetContext);
-                final picked = await NoteColorPickerSheet.show(
-                  context,
-                  selectedColor: _backgroundColor,
-                  backgroundColor: _colorScheme?.surface,
-                );
-                if (!mounted || picked == null) return;
-                setState(() {
-                  _backgroundColor = picked == -1 ? null : picked;
-                });
-              },
-            ),
-            if (_isEditing && widget.note != null)
+      builder: (sheetContext) => Theme(
+        data: _noteTheme(sheetContext),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               ListTile(
-                title: Text(
-                  widget.note!.archivedAt != null ? 'Bỏ lưu trữ' : 'Lưu trữ',
-                ),
-                leading: Icon(
-                  widget.note!.archivedAt != null
-                      ? Icons.unarchive
-                      : Icons.archive,
-                ),
+                title: const Text('Nhãn'),
+                leading: const Icon(Icons.label),
                 onTap: () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  final isArchived = widget.note!.archivedAt != null;
                   Navigator.pop(sheetContext);
-
-                  if (isArchived) {
-                    await widget.viewModel.unarchiveNote(widget.note!.id);
-                  } else {
-                    await widget.viewModel.archiveNote(widget.note!.id);
-                  }
-
-                  if (!mounted) return;
-                  Navigator.pop(context);
-                  if (!messenger.mounted) return;
-                  messenger
-                    ..clearSnackBars()
-                    ..showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          isArchived
-                              ? 'Đã bỏ lưu trữ ghi chú'
-                              : 'Đã chuyển ghi chú vào lưu trữ',
-                        ),
-                        duration: const Duration(seconds: 2),
+                  final result = await Navigator.push<List<Tag>>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => NoteTagSheet(
+                        tagViewModel: widget.tagViewModel,
+                        initialSelectedTags: _selectedTags,
                       ),
-                    );
+                    ),
+                  );
+                  if (!mounted || result == null) return;
+                  setState(() {
+                    _selectedTags = result;
+                  });
                 },
               ),
-          ],
+              ListTile(
+                leading: Icon(
+                  Icons.push_pin,
+                  color: _isPinned
+                      ? (scheme?.accent ?? sheetContext.colorScheme.primary)
+                      : sheetContext.semanticColors.textMuted,
+                ),
+                title: Text(_isPinned ? 'Bỏ ghim ghi chú' : 'Ghim ghi chú'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  setState(() {
+                    _isPinned = !_isPinned;
+                  });
+                  if (_noteId != null) {
+                    _saveNote();
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.image),
+                title: Text(_imagePath == null ? 'Thêm ảnh' : 'Đổi ảnh'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _showImageSourceSheet();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.palette),
+                title: const Text('Màu nền ghi chú'),
+                onTap: () async {
+                  Navigator.pop(sheetContext);
+                  final picked = await NoteColorPickerSheet.show(
+                    context,
+                    selectedColor: _backgroundColor,
+                    backgroundColor: _colorScheme?.surface,
+                  );
+                  if (!mounted || picked == null) return;
+                  setState(() {
+                    _backgroundColor = picked == -1 ? null : picked;
+                  });
+                },
+              ),
+              if (_isEditing && widget.note != null)
+                ListTile(
+                  title: Text(
+                    widget.note!.archivedAt != null ? 'Bỏ lưu trữ' : 'Lưu trữ',
+                  ),
+                  leading: Icon(
+                    widget.note!.archivedAt != null
+                        ? Icons.unarchive
+                        : Icons.archive,
+                  ),
+                  onTap: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final isArchived = widget.note!.archivedAt != null;
+                    Navigator.pop(sheetContext);
+
+                    if (isArchived) {
+                      await widget.viewModel.unarchiveNote(widget.note!.id);
+                    } else {
+                      await widget.viewModel.archiveNote(widget.note!.id);
+                    }
+
+                    if (!mounted) return;
+                    Navigator.pop(context);
+                    if (!messenger.mounted) return;
+                    messenger
+                      ..clearSnackBars()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            isArchived
+                                ? 'Đã bỏ lưu trữ ghi chú'
+                                : 'Đã chuyển ghi chú vào lưu trữ',
+                          ),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                  },
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -601,313 +610,327 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
     // PopScope bắt mọi kiểu thoát màn hình: nút ✓, nút back trên AppBar,
     // nút/cử chỉ back của Android -> chỉ cần lưu ở MỘT chỗ duy nhất
-    return PopScope(
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) _saveNote();
-      },
-      child: Scaffold(
-        backgroundColor: scheme?.chrome,
-        appBar: AppBar(
-          backgroundColor: scheme?.chrome,
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.push_pin),
-              color: _isPinned
-                  ? context.colorScheme.primary
-                  : context.semanticColors.textMuted,
-              tooltip: _isPinned ? 'Bỏ ghim' : 'Ghim ghi chú',
-              onPressed: () {
-                setState(() {
-                  _isPinned = !_isPinned;
-                });
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.check),
-              tooltip: 'Lưu',
-              onPressed: () => Navigator.pop(context),
-            ),
-          ],
-        ),
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          padding: _imagePath != null
-              ? EdgeInsets.zero
-              : const EdgeInsets.only(top: AppSpacing.md),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: bodyColor,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(AppRadius.xl),
-            ),
-          ),
-          child: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_imagePath != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.xl,
-                      AppSpacing.xl,
-                      AppSpacing.xl,
-                      AppSpacing.md,
-                    ),
-                    child: Stack(
-                      children: [
-                        GestureDetector(
-                          key: const ValueKey('note_image_preview'),
-                          onTap: () => _openImageViewer(_imagePath!),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                            child: Image.file(
-                              File(_imagePath!),
-                              width: double.infinity,
-                              height: 220,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
-                                height: 120,
-                                color: context.semanticColors.subtleSurface,
-                                alignment: Alignment.center,
-                                child: const Icon(Icons.broken_image),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: AppSpacing.sm,
-                          right: AppSpacing.sm,
-                          child: Material(
-                            color: Colors.black54,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () {
-                                setState(() {
-                                  _imagePath = null;
-                                });
-                              },
-                              child: const Padding(
-                                padding: EdgeInsets.all(AppSpacing.xs),
-                                child: Icon(
-                                  Icons.close,
-                                  size: AppIconSize.sm,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                Expanded(
-                  child: Padding(
-                    padding: AppInsets.editor,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Ô tiêu đề không khung: tắt `filled` và cả 3 loại border vì
-                        // `inputDecorationTheme` mặc định dùng hộp nền xám bo góc.
-                        TextField(
-                          controller: _titleController,
-                          autofocus: !_isEditing,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          textInputAction: TextInputAction.next,
-                          onSubmitted: (_) => _contentFocusNode.requestFocus(),
-                          style: context.textTheme.headlineSmall,
-                          decoration: const InputDecoration(
-                            hintText: 'Tiêu đề',
-                            filled: false,
-                            contentPadding: EdgeInsets.symmetric(
-                              vertical: AppSpacing.md,
-                            ),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                          ),
-                        ),
-                        if (_selectedTags.isNotEmpty)
-                          NoteTagChip(tags: _selectedTags),
-                        Divider(height: 1, color: scheme?.border),
-                        const SizedBox(height: AppSpacing.md),
-                        ListenableBuilder(
-                          listenable: Listenable.merge([
-                            _contentController,
-                            widget.settingsViewModel,
-                          ]),
-                          builder: (context, child) {
-                            final charCount =
-                                _contentController.text.characters.length;
-                            final showCount = widget
-                                .settingsViewModel
-                                .settings
-                                .showCharacterCount;
-                            return Text(
-                              showCount
-                                  ? '${_displayTime.toFullDateTimeString()}  |  $charCount ký tự'
-                                  : _displayTime.toFullDateTimeString(),
-                              style: context.textTheme.bodySmall?.copyWith(
-                                color: _backgroundColor != null
-                                    ? context.semanticColors.textSecondary
-                                    : context.semanticColors.textMuted,
-                              ),
-                            );
-                          },
-                        ),
-                        Expanded(
-                          child: TextField(
-                            controller: _contentController,
-                            focusNode: _contentFocusNode,
-                            autofocus:
-                                _isEditing &&
-                                widget
-                                    .settingsViewModel
-                                    .settings
-                                    .autoFocusOnEdit,
-                            autocorrect: false,
-                            enableSuggestions: false,
-                            keyboardType: TextInputType.multiline,
-                            expands: true,
-                            maxLines: null,
-                            textAlignVertical: TextAlignVertical.top,
-                            style: context.textTheme.bodyLarge?.copyWith(
-                              height: 1.5,
-                            ),
-                            decoration: const InputDecoration(
-                              hintText: 'Nội dung ghi chú',
-                              filled: false,
-                              contentPadding: EdgeInsets.symmetric(
-                                vertical: AppSpacing.md,
-                              ),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+    return Theme(
+      data: _noteTheme(context),
+      child: Builder(
+        builder: (context) => PopScope(
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) _saveNote();
+          },
+          child: Scaffold(
+            backgroundColor: scheme?.chrome,
+            appBar: AppBar(
+              backgroundColor: scheme?.chrome,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.push_pin),
+                  color: _isPinned
+                      ? context.colorScheme.primary
+                      : context.semanticColors.textMuted,
+                  tooltip: _isPinned ? 'Bỏ ghim' : 'Ghim ghi chú',
+                  onPressed: () {
+                    setState(() {
+                      _isPinned = !_isPinned;
+                    });
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.check),
+                  tooltip: 'Lưu',
+                  onPressed: () => Navigator.pop(context),
                 ),
               ],
             ),
-          ),
-        ),
-        bottomNavigationBar: ColoredBox(
-          color: bodyColor,
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xl,
-                vertical: AppSpacing.sm,
+            body: Container(
+              width: double.infinity,
+              height: double.infinity,
+              padding: _imagePath != null
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.only(top: AppSpacing.md),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: bodyColor,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.xl),
+                ),
               ),
-              child: Row(
-                children: [
-                  if (widget.todoViewModel != null)
-                    Expanded(
-                      child: ValueListenableBuilder<List<Todo>>(
-                        valueListenable: _noteTodosNotifier,
-                        builder: (context, todos, _) {
-                          final primary = context.colorScheme.primary;
-                          final semantic = context.semanticColors;
-                          final doneCount = todos.where((t) => t.isDone).length;
-                          final overdueCount = todos
-                              .where((t) => t.isOverdue())
-                              .length;
-                          final hasTodos = todos.isNotEmpty;
-
-                          return InkWell(
-                            onTap: _showNoteTodosSheet,
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.md,
-                                vertical: AppSpacing.sm,
+              child: SafeArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_imagePath != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.xl,
+                          AppSpacing.xl,
+                          AppSpacing.xl,
+                          AppSpacing.md,
+                        ),
+                        child: Stack(
+                          children: [
+                            GestureDetector(
+                              key: const ValueKey('note_image_preview'),
+                              onTap: () => _openImageViewer(_imagePath!),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.lg,
+                                ),
+                                child: Image.file(
+                                  File(_imagePath!),
+                                  width: double.infinity,
+                                  height: 220,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Container(
+                                    height: 120,
+                                    color: context.semanticColors.subtleSurface,
+                                    alignment: Alignment.center,
+                                    child: const Icon(Icons.broken_image),
+                                  ),
+                                ),
                               ),
-                              decoration: BoxDecoration(
-                                color:
-                                    scheme?.surface ?? semantic.subtleSurface,
+                            ),
+                            Positioned(
+                              top: AppSpacing.sm,
+                              right: AppSpacing.sm,
+                              child: Material(
+                                color: Colors.black54,
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () {
+                                    setState(() {
+                                      _imagePath = null;
+                                    });
+                                  },
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(AppSpacing.xs),
+                                    child: Icon(
+                                      Icons.close,
+                                      size: AppIconSize.sm,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Expanded(
+                      child: Padding(
+                        padding: AppInsets.editor,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Ô tiêu đề không khung: tắt `filled` và cả 3 loại border vì
+                            // `inputDecorationTheme` mặc định dùng hộp nền xám bo góc.
+                            TextField(
+                              controller: _titleController,
+                              autofocus: !_isEditing,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              textInputAction: TextInputAction.next,
+                              onSubmitted: (_) =>
+                                  _contentFocusNode.requestFocus(),
+                              style: context.textTheme.headlineSmall,
+                              decoration: const InputDecoration(
+                                hintText: 'Tiêu đề',
+                                filled: false,
+                                contentPadding: EdgeInsets.symmetric(
+                                  vertical: AppSpacing.md,
+                                ),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                              ),
+                            ),
+                            if (_selectedTags.isNotEmpty)
+                              NoteTagChip(tags: _selectedTags),
+                            Divider(height: 1, color: scheme?.border),
+                            const SizedBox(height: AppSpacing.md),
+                            ListenableBuilder(
+                              listenable: Listenable.merge([
+                                _contentController,
+                                widget.settingsViewModel,
+                              ]),
+                              builder: (context, child) {
+                                final charCount =
+                                    _contentController.text.characters.length;
+                                final showCount = widget
+                                    .settingsViewModel
+                                    .settings
+                                    .showCharacterCount;
+                                return Text(
+                                  showCount
+                                      ? '${_displayTime.toFullDateTimeString()}  |  $charCount ký tự'
+                                      : _displayTime.toFullDateTimeString(),
+                                  style: context.textTheme.bodySmall?.copyWith(
+                                    color: _backgroundColor != null
+                                        ? context.semanticColors.textSecondary
+                                        : context.semanticColors.textMuted,
+                                  ),
+                                );
+                              },
+                            ),
+                            Expanded(
+                              child: TextField(
+                                controller: _contentController,
+                                focusNode: _contentFocusNode,
+                                autofocus:
+                                    _isEditing &&
+                                    widget
+                                        .settingsViewModel
+                                        .settings
+                                        .autoFocusOnEdit,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                keyboardType: TextInputType.multiline,
+                                expands: true,
+                                maxLines: null,
+                                textAlignVertical: TextAlignVertical.top,
+                                style: context.textTheme.bodyLarge?.copyWith(
+                                  height: 1.5,
+                                ),
+                                decoration: const InputDecoration(
+                                  hintText: 'Nội dung ghi chú',
+                                  filled: false,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    vertical: AppSpacing.md,
+                                  ),
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            bottomNavigationBar: ColoredBox(
+              color: bodyColor,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xl,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      if (widget.todoViewModel != null)
+                        Expanded(
+                          child: ValueListenableBuilder<List<Todo>>(
+                            valueListenable: _noteTodosNotifier,
+                            builder: (context, todos, _) {
+                              final primary = context.colorScheme.primary;
+                              final semantic = context.semanticColors;
+                              final doneCount = todos
+                                  .where((t) => t.isDone)
+                                  .length;
+                              final overdueCount = todos
+                                  .where((t) => t.isOverdue())
+                                  .length;
+                              final hasTodos = todos.isNotEmpty;
+
+                              return InkWell(
+                                onTap: _showNoteTodosSheet,
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.md,
                                 ),
-                                border: Border.all(
-                                  color: overdueCount > 0
-                                      ? semantic.danger.withAlpha(110)
-                                      : (scheme?.border ?? semantic.border),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.checklist_rounded,
-                                    size: AppIconSize.sm,
-                                    color: hasTodos
-                                        ? (scheme?.accent ?? primary)
-                                        : semantic.textSecondary,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.md,
+                                    vertical: AppSpacing.sm,
                                   ),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Expanded(
-                                    child: Text.rich(
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      TextSpan(
-                                        style: TextStyle(
-                                          fontSize: AppTypography.bodySmall,
-                                          fontWeight: hasTodos
-                                              ? FontWeight.w600
-                                              : FontWeight.normal,
-                                          color: hasTodos
-                                              ? AppColors.textPrimary
-                                              : semantic.textSecondary,
-                                        ),
-                                        children: [
-                                          TextSpan(
-                                            text: hasTodos
-                                                ? 'Việc cần làm ($doneCount/${todos.length})'
-                                                : 'Việc cần làm',
-                                          ),
-                                          if (overdueCount > 0)
-                                            TextSpan(
-                                              text: ' • $overdueCount quá hạn',
-                                              style: TextStyle(
-                                                color: semantic.danger,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        scheme?.surface ??
+                                        semantic.subtleSurface,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.md,
+                                    ),
+                                    border: Border.all(
+                                      color: overdueCount > 0
+                                          ? semantic.danger.withAlpha(110)
+                                          : (scheme?.border ?? semantic.border),
                                     ),
                                   ),
-                                  Icon(
-                                    Icons.keyboard_arrow_up_rounded,
-                                    size: AppIconSize.md,
-                                    color: semantic.textSecondary,
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.checklist_rounded,
+                                        size: AppIconSize.sm,
+                                        color: hasTodos
+                                            ? (scheme?.accent ?? primary)
+                                            : semantic.textSecondary,
+                                      ),
+                                      const SizedBox(width: AppSpacing.sm),
+                                      Expanded(
+                                        child: Text.rich(
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          TextSpan(
+                                            style: TextStyle(
+                                              fontSize: AppTypography.bodySmall,
+                                              fontWeight: hasTodos
+                                                  ? FontWeight.w600
+                                                  : FontWeight.normal,
+                                              color: hasTodos
+                                                  ? AppColors.textPrimary
+                                                  : semantic.textSecondary,
+                                            ),
+                                            children: [
+                                              TextSpan(
+                                                text: hasTodos
+                                                    ? 'Việc cần làm ($doneCount/${todos.length})'
+                                                    : 'Việc cần làm',
+                                              ),
+                                              if (overdueCount > 0)
+                                                TextSpan(
+                                                  text:
+                                                      ' • $overdueCount quá hạn',
+                                                  style: TextStyle(
+                                                    color: semantic.danger,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.keyboard_arrow_up_rounded,
+                                        size: AppIconSize.md,
+                                        color: semantic.textSecondary,
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
+                                ),
+                              );
+                            },
+                          ),
+                        )
+                      else
+                        const Spacer(),
+                      if (widget.todoViewModel != null) ...[
+                        const SizedBox(width: AppSpacing.xs),
+                        IconButton(
+                          icon: const Icon(Icons.add_task_rounded),
+                          tooltip: 'Thêm công việc',
+                          onPressed: _addTodoForNote,
+                        ),
+                      ],
+                      IconButton(
+                        icon: const Icon(Icons.more_vert),
+                        onPressed: _showMoreOptionsSheet,
                       ),
-                    )
-                  else
-                    const Spacer(),
-                  if (widget.todoViewModel != null) ...[
-                    const SizedBox(width: AppSpacing.xs),
-                    IconButton(
-                      icon: const Icon(Icons.add_task_rounded),
-                      tooltip: 'Thêm công việc',
-                      onPressed: _addTodoForNote,
-                    ),
-                  ],
-                  IconButton(
-                    icon: const Icon(Icons.more_vert),
-                    onPressed: _showMoreOptionsSheet,
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

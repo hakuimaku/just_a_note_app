@@ -388,6 +388,113 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  /// Tạo bản sao `ThemeData` đồng bộ theo `NoteColorScheme` cho `NoteEditorScreen`
+  /// và các modal/dialog mở trực tiếp trên màn hình đó.
+  static ThemeData forNoteScheme(ThemeData baseTheme, NoteColorScheme? scheme) {
+    if (scheme == null) return baseTheme;
+
+    final accent = scheme.accent;
+    final onAccent = AppColors.onColor(accent);
+    final semantic =
+        baseTheme.extension<AppSemanticColors>() ?? AppSemanticColors.light;
+
+    return baseTheme.copyWith(
+      colorScheme: baseTheme.colorScheme.copyWith(
+        primary: accent,
+        onPrimary: onAccent,
+        primaryContainer: accent.withValues(alpha: 0.14),
+        onPrimaryContainer: accent,
+        surface: scheme.surface,
+        surfaceContainerLowest: scheme.surface,
+        surfaceContainerLow: scheme.base,
+        surfaceContainer: scheme.chrome,
+        outline: scheme.border,
+        outlineVariant: scheme.border,
+      ),
+      scaffoldBackgroundColor: scheme.chrome,
+      appBarTheme: baseTheme.appBarTheme.copyWith(
+        backgroundColor: scheme.chrome,
+      ),
+      cardTheme: baseTheme.cardTheme.copyWith(color: scheme.base),
+      dialogTheme: baseTheme.dialogTheme.copyWith(
+        backgroundColor: scheme.surface,
+      ),
+      bottomSheetTheme: baseTheme.bottomSheetTheme.copyWith(
+        backgroundColor: scheme.surface,
+        dragHandleColor: accent.withValues(alpha: 0.45),
+      ),
+      dividerTheme: baseTheme.dividerTheme.copyWith(color: scheme.border),
+      listTileTheme: baseTheme.listTileTheme.copyWith(
+        iconColor: accent,
+        selectedColor: accent,
+        selectedTileColor: accent.withValues(alpha: 0.12),
+      ),
+      checkboxTheme: baseTheme.checkboxTheme.copyWith(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return accent;
+          return scheme.base;
+        }),
+        checkColor: WidgetStatePropertyAll(onAccent),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          elevation: 0,
+          backgroundColor: accent,
+          foregroundColor: onAccent,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xxl,
+            vertical: AppSpacing.lg,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: AppTypography.fontFamily,
+            fontSize: AppTypography.bodySmall,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: accent,
+          foregroundColor: onAccent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: accent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: AppTypography.fontFamily,
+            fontSize: AppTypography.bodySmall,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+      inputDecorationTheme: baseTheme.inputDecorationTheme.copyWith(
+        fillColor: scheme.base,
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: accent, width: 1.5),
+        ),
+      ),
+      extensions: [
+        semantic.copyWith(
+          bodyBackground: scheme.base,
+          chromeSurface: scheme.chrome,
+          border: scheme.border,
+          subtleSurface: scheme.base,
+        ),
+      ],
+    );
+  }
 }
 
 /// Dart `extension` gắn thêm getter lên kiểu có sẵn (`BuildContext`) tương tự

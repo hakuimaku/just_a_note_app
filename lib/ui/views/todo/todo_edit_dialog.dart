@@ -52,24 +52,28 @@ class TodoEditorDialog extends StatefulWidget {
     List<Note>? availableNotes,
     String? initialNoteId,
     String? lockedNoteTitle,
+    NoteColorScheme? noteColorScheme,
   }) {
     return showModalBottomSheet<TodoEditorResult>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: context.colorScheme.surface,
+      backgroundColor: noteColorScheme?.surface ?? context.colorScheme.surface,
       constraints: const BoxConstraints(maxWidth: 560),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
-      builder: (_) => _KeyboardInsetPadding(
-        child: TodoEditorDialog(
-          initialDate: initialDate,
-          initialTodo: initialTodo,
-          availableNotes: availableNotes,
-          initialNoteId: initialNoteId,
-          lockedNoteTitle: lockedNoteTitle,
+      builder: (sheetContext) => Theme(
+        data: AppTheme.forNoteScheme(Theme.of(sheetContext), noteColorScheme),
+        child: _KeyboardInsetPadding(
+          child: TodoEditorDialog(
+            initialDate: initialDate,
+            initialTodo: initialTodo,
+            availableNotes: availableNotes,
+            initialNoteId: initialNoteId,
+            lockedNoteTitle: lockedNoteTitle,
+          ),
         ),
       ),
     );
