@@ -108,7 +108,7 @@ class SettingsScreen extends StatelessWidget {
                             ? NetworkImage(user.photoUrl!)
                             : null,
                         onBackgroundImageError: user.photoUrl != null
-                            ? (_, __) {}
+                            ? (_, _) {}
                             : null,
                         child: user.photoUrl == null
                             ? Icon(Icons.person_rounded, color: primary)
