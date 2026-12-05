@@ -145,16 +145,14 @@ Future<bool> confirmDeleteTodo(BuildContext context, Todo todo) async {
         ),
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, true),
-          child: const Text(
-            'Xoá',
-            style: TextStyle(color: AppColors.danger),
-          ),
+          child: const Text('Xoá', style: TextStyle(color: AppColors.danger)),
         ),
       ],
     ),
   );
   return confirmed == true;
 }
+
 Future<void> showTodoDetailSheet(
   BuildContext context, {
   required Todo todo,
@@ -162,6 +160,7 @@ Future<void> showTodoDetailSheet(
   VoidCallback? onTapLinkedNote,
   required VoidCallback onToggleDone,
   required VoidCallback onEdit,
+  VoidCallback? onDelete,
 }) {
   final dateText = todo.isMultiDay
       ? '${DateFormat('dd/MM/yyyy').format(todo.dueDate)} → ${DateFormat('dd/MM/yyyy').format(todo.endDate)}'
@@ -178,9 +177,12 @@ Future<void> showTodoDetailSheet(
     timeText = 'Cả ngày';
   }
 
+  final hasReminders = !todo.isDone && todo.reminderMinutes.isNotEmpty;
   final remindersText = todo.reminderMinutes
       .map(TodoNotificationService.formatOffsetLabel)
       .join(', ');
+  final noteTitle = linkedNoteTitle?.trim();
+  final hasLinkedNote = noteTitle != null && noteTitle.isNotEmpty;
 
   return showModalBottomSheet<void>(
     context: context,
@@ -202,6 +204,11 @@ Future<void> showTodoDetailSheet(
       final statusColor = todo.isDone
           ? primary
           : (isOverdue ? semantic.danger : semantic.textSecondary);
+
+      final buttonShape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      );
+      const buttonPadding = EdgeInsets.symmetric(vertical: AppSpacing.md);
 
       return SafeArea(
         top: false,
@@ -232,6 +239,15 @@ Future<void> showTodoDetailSheet(
                     ),
                   ),
                   const Spacer(),
+                  if (onDelete != null)
+                    IconButton(
+                      icon: Icon(Icons.delete_rounded, color: semantic.danger),
+                      tooltip: 'Xoá công việc',
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        onDelete();
+                      },
+                    ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
                     tooltip: 'Đóng',
@@ -244,11 +260,12 @@ Future<void> showTodoDetailSheet(
                 todo.title,
                 style: sheetContext.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
+                  color: todo.isDone ? semantic.textMuted : null,
                   decoration: todo.isDone ? TextDecoration.lineThrough : null,
                 ),
               ),
               if (todo.description.trim().isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
                   todo.description.trim(),
                   style: sheetContext.textTheme.bodyMedium?.copyWith(
@@ -258,63 +275,55 @@ Future<void> showTodoDetailSheet(
                 ),
               ],
               const SizedBox(height: AppSpacing.lg),
-              const Divider(height: 1),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Icon(Icons.date_range_rounded, size: 18, color: semantic.textSecondary),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      '$dateText  •  $timeText',
-                      style: sheetContext.textTheme.bodyMedium,
-                    ),
-                  ),
-                ],
-              ),
-              if (!todo.isDone && todo.reminderMinutes.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: semantic.subtleSurface,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: semantic.border),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.notifications_active_outlined, size: 18, color: primary),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(remindersText, style: sheetContext.textTheme.bodyMedium),
+                    _DetailMetaRow(
+                      icon: Icons.date_range_rounded,
+                      iconColor: semantic.textSecondary,
+                      text: '$dateText  •  $timeText',
                     ),
+                    if (hasReminders) ...[
+                      const Divider(height: 1),
+                      _DetailMetaRow(
+                        icon: Icons.notifications_active_rounded,
+                        iconColor: primary,
+                        text: remindersText,
+                      ),
+                    ],
+                    if (hasLinkedNote) ...[
+                      const Divider(height: 1),
+                      _DetailMetaRow(
+                        icon: Icons.description_rounded,
+                        iconColor: primary,
+                        text: noteTitle,
+                        textColor: onTapLinkedNote != null ? primary : null,
+                        fontWeight: FontWeight.w500,
+                        trailing: onTapLinkedNote != null
+                            ? Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                                color: primary,
+                              )
+                            : null,
+                        onTap: onTapLinkedNote == null
+                            ? null
+                            : () {
+                                Navigator.pop(sheetContext);
+                                onTapLinkedNote();
+                              },
+                      ),
+                    ],
                   ],
                 ),
-              ],
-              if (linkedNoteTitle != null && linkedNoteTitle.trim().isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.sm),
-                InkWell(
-                  onTap: onTapLinkedNote == null
-                      ? null
-                      : () {
-                          Navigator.pop(sheetContext);
-                          onTapLinkedNote();
-                        },
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                    child: Row(
-                      children: [
-                        Icon(Icons.description_outlined, size: 18, color: primary),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            linkedNoteTitle.trim(),
-                            style: sheetContext.textTheme.bodyMedium?.copyWith(
-                              color: primary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
               const SizedBox(height: AppSpacing.xl),
               Row(
                 children: [
@@ -323,9 +332,14 @@ Future<void> showTodoDetailSheet(
                       icon: Icon(
                         todo.isDone
                             ? Icons.replay_rounded
-                            : Icons.check_circle_outline_rounded,
+                            : Icons.check_circle_rounded,
                       ),
                       label: Text(todo.isDone ? 'Mở lại' : 'Hoàn thành'),
+                      style: OutlinedButton.styleFrom(
+                        shape: buttonShape,
+                        padding: buttonPadding,
+                        side: BorderSide(color: semantic.border),
+                      ),
                       onPressed: () {
                         Navigator.pop(sheetContext);
                         onToggleDone();
@@ -335,8 +349,12 @@ Future<void> showTodoDetailSheet(
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: FilledButton.icon(
-                      icon: const Icon(Icons.edit_outlined),
+                      icon: const Icon(Icons.edit_rounded),
                       label: const Text('Chỉnh sửa'),
+                      style: FilledButton.styleFrom(
+                        shape: buttonShape,
+                        padding: buttonPadding,
+                      ),
                       onPressed: () {
                         Navigator.pop(sheetContext);
                         onEdit();
@@ -351,4 +369,56 @@ Future<void> showTodoDetailSheet(
       );
     },
   );
+}
+
+class _DetailMetaRow extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String text;
+  final Color? textColor;
+  final FontWeight? fontWeight;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  const _DetailMetaRow({
+    required this.icon,
+    required this.iconColor,
+    required this.text,
+    this.textColor,
+    this.fontWeight,
+    this.trailing,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.md,
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: iconColor),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              text,
+              style: context.textTheme.bodyMedium?.copyWith(
+                color: textColor,
+                fontWeight: fontWeight,
+              ),
+            ),
+          ),
+          if (trailing != null) ...[
+            const SizedBox(width: AppSpacing.xs),
+            trailing!,
+          ],
+        ],
+      ),
+    );
+
+    if (onTap == null) return content;
+    return InkWell(onTap: onTap, child: content);
+  }
 }

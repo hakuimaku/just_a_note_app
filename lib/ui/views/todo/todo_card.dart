@@ -252,15 +252,15 @@ class TodoCard extends StatelessWidget {
             ),
           ],
         ),
-        onTap: () =>
-          showTodoDetailSheet(
-            context,
-            todo: todo,
-            linkedNoteTitle: linkedNoteTitle,
-            onTapLinkedNote: onTapLinkedNote,
-            onToggleDone: onToggleDone,
-            onEdit: onEdit,
-          ),
+        onTap: () => showTodoDetailSheet(
+          context,
+          todo: todo,
+          linkedNoteTitle: linkedNoteTitle,
+          onTapLinkedNote: onTapLinkedNote,
+          onToggleDone: onToggleDone,
+          onEdit: onEdit,
+          onDelete: onDelete,
+        ),
       ),
     );
   }
