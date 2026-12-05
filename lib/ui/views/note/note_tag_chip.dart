@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/tag.dart';
 
-/// Hiển thị nhóm nhãn theo kiểu bookmark tách làm 2 hàng độc lập:
-/// - Hàng trên: tên các nhãn (mỗi tên mang màu của nhãn đó).
-/// - Hàng dưới: các hình chữ nhật bookmark đặc màu xếp sát nhau, không bị giãn
-///   khoảng cách theo độ dài tên nhãn ở trên.
+// Hiển thị nhóm nhãn theo kiểu bookmark tách làm 2 hàng độc lập:
+// - Hàng trên: tên các nhãn (mỗi tên mang màu của nhãn đó).
+// - Hàng dưới: các hình chữ nhật bookmark đặc màu xếp sát nhau, không bị giãn
+//   khoảng cách theo độ dài tên nhãn ở trên.
 class NoteTagChip extends StatelessWidget {
   final List<Tag> tags;
 

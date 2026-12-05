@@ -4,8 +4,8 @@
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/repositories/tag_repository.dart';
 
-/// Bản giả lập TagRepository lưu trên RAM, tự mô phỏng cơ chế AUTOINCREMENT id
-/// của bảng `tags` trong SQLite.
+// Bản giả lập TagRepository lưu trên RAM, tự mô phỏng cơ chế AUTOINCREMENT id
+// của bảng `tags` trong SQLite.
 class FakeTagRepository implements TagRepository {
   final List<Tag> _storage;
   int _nextId;

@@ -11,8 +11,8 @@ import '../models/todo.dart';
 import '../repositories/database_helper.dart';
 
 abstract final class DebugDataSeeder {
-  /// Chèn bộ 5 nhãn mẫu + 20 ghi chú + 20 công việc (gắn với ghi chú tương ứng) trong 1 transaction.
-  /// Dùng id cố định và tái sử dụng nhãn trùng tên để bấm lại không bị nhân đôi.
+  // Chèn bộ 5 nhãn mẫu + 20 ghi chú + 20 công việc (gắn với ghi chú tương ứng) trong 1 transaction.
+  // Dùng id cố định và tái sử dụng nhãn trùng tên để bấm lại không bị nhân đôi.
   static Future<void> seedSampleData({DatabaseHelper? dbHelper}) async {
     if (!kDebugMode) return;
 

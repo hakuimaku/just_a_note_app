@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// 12 màu nhấn cố định (không custom mã màu). Toàn bộ đều là tông trầm/tối
-/// để đảm bảo chữ/icon trắng trên Drawer, FAB, SnackBar và nút bấm luôn rõ nét.
+// 12 màu nhấn cố định (không custom mã màu). Toàn bộ đều là tông trầm/tối
+// để đảm bảo chữ/icon trắng trên Drawer, FAB, SnackBar và nút bấm luôn rõ nét.
 enum AppAccentColor {
   inkBlack(AppColors.defaultAccent, 'Đen mực'),
   deepNavy(Color(0xFF1E3A5F), 'Xanh hải quân'),
@@ -29,14 +29,8 @@ enum AppAccentColor {
   }
 }
 
-/// Bộ 4 sắc độ đồng bộ cho một theme màu của ghi chú:
-/// - [chrome]: sắc độ đậm hơn dùng cho AppBar & Scaffold
-/// - [base]: sắc độ chính dùng cho thân Note & NoteCard (giá trị lưu vào DB)
-/// Bộ 3 sắc độ đồng bộ cho một ghi chú có màu nền:
-/// - [surface]: nhạt — dùng cho pill Todo, card phụ & modal
-/// - [base]: thường — màu chính dùng cho nền body & NoteCard
-/// - [accent]: đậm — sắc độ nhấn cho icon, nút & điểm nổi bật
-/// - [chrome], [border]: tự suy ra từ [base] và [accent]
+// Scheme màu cho từng ghi chú (null = dùng theme mặc định của app).
+// Mỗi scheme gồm 3 sắc độ: nhạt (surface), thường (base), đậm (accent).
 class NoteColorScheme {
   final String label;
   final Color surface;
@@ -54,9 +48,9 @@ class NoteColorScheme {
   Color get border => Color.lerp(base, accent, 0.22)!;
 }
 
-/// `abstract final class` (Dart 3) ngăn việc khởi tạo object (`AppColors()`) và
-/// ngăn kế thừa (`extends AppColors`), biến class thành namespace thuần chứa
-/// hằng số `static const` dùng chung toàn app.
+// `abstract final class` (Dart 3) ngăn việc khởi tạo object (`AppColors()`) và
+// ngăn kế thừa (`extends AppColors`), biến class thành namespace thuần chứa
+// hằng số `static const` dùng chung toàn app.
 abstract final class AppColors {
   static const Color background = Color(0xFFF6F6F7);
   static const Color chromeSurface = Color(0xFFE6E6EA);
@@ -156,9 +150,9 @@ abstract final class AppColors {
 
   static const Color defaultTagColor = Color(0xFF2B5B7A);
 
-  /// `computeLuminance()` tính độ sáng cảm nhận của màu trong khoảng 0.0 (đen)
-  /// đến 1.0 (trắng). Ngưỡng 0.5 quyết định dùng chữ tối (trên nền sáng) hay
-  /// chữ trắng (trên nền tối) để đảm bảo độ tương phản khi đổi accent/tag color.
+  // `computeLuminance()` tính độ sáng cảm nhận của màu trong khoảng 0.0 (đen)
+  // đến 1.0 (trắng). Ngưỡng 0.5 quyết định dùng chữ tối (trên nền sáng) hay
+  // chữ trắng (trên nền tối) để đảm bảo độ tương phản khi đổi accent/tag color.
   static Color onColor(Color background) {
     return background.computeLuminance() > 0.5 ? textPrimary : onDark;
   }
