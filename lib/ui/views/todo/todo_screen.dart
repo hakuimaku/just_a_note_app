@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
+import 'package:just_a_note_app/core/vietnamese_search.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/todo.dart';
+import 'package:just_a_note_app/ui/app_search_bar.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
@@ -21,6 +23,9 @@ class TodoScreen extends StatefulWidget {
   final NoteViewModel? noteViewModel;
   final TagViewModel? tagViewModel;
   final SettingsViewModel? settingsViewModel;
+  final String searchQuery;
+  final ValueChanged<String>? onSearchChanged;
+  final VoidCallback? onClearSearch;
 
   const TodoScreen({
     super.key,
@@ -28,6 +33,9 @@ class TodoScreen extends StatefulWidget {
     this.noteViewModel,
     this.tagViewModel,
     this.settingsViewModel,
+    this.searchQuery = '',
+    this.onSearchChanged,
+    this.onClearSearch,
   });
 
   @override
@@ -192,6 +200,7 @@ class _TodoScreenState extends State<TodoScreen> {
       listenable: listenable,
       builder: (context, _) {
         final overdueCount = viewModel.overview.overdueCount;
+
         return Column(
           children: [
             Padding(
@@ -250,6 +259,12 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   Widget _buildCalendarTab(BuildContext context) {
+    final hasSearch = widget.searchQuery.trim().isNotEmpty;
+    final searchMatches = hasSearch
+        ? viewModel.allTodos
+              .where((t) => matchesVietnameseQuery(t.title, widget.searchQuery))
+              .toList()
+        : const <Todo>[];
     final holidays = viewModel.getHolidaysForDay(viewModel.selectedDay);
     final holidayError = viewModel.holidayError;
     final todos = viewModel.todosForSelectedDay;
@@ -261,94 +276,135 @@ class _TodoScreenState extends State<TodoScreen> {
         viewModel.focusedMonth.year == now.year &&
         viewModel.focusedMonth.month == now.month;
 
-    return CustomScrollView(
-      controller: _calendarScrollController,
-      slivers: [
-        SliverToBoxAdapter(child: _buildCalendar(context)),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.md,
-              AppSpacing.md,
-              0,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    dateLabel,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: AppTypography.titleMedium,
-                    ),
-                  ),
-                ),
-                if (!isViewingToday) ...[
-                  OutlinedButton.icon(
-                    onPressed: () => viewModel.selectDay(DateTime.now()),
-                    icon: const Icon(Icons.today_rounded, size: AppIconSize.sm),
-                    label: const Text('Hôm nay'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: context.colorScheme.primary,
-                      side: BorderSide(color: context.semanticColors.border),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.xs,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                IconButton.filled(
-                  icon: const Icon(Icons.add),
-                  style: IconButton.styleFrom(
-                    backgroundColor: context.colorScheme.primary,
-                    foregroundColor: context.colorScheme.onPrimary,
-                  ),
-                  onPressed: () => _addTodo(context),
-                  tooltip: 'Thêm công việc',
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (holidayError != null)
-          SliverToBoxAdapter(
-            child: _buildHolidayErrorBanner(context, holidayError),
-          ),
-        if (holidays.isNotEmpty)
-          SliverToBoxAdapter(child: _buildHolidayBanner(context, holidays)),
-        if (todos.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
+    return PullToSearchContainer(
+      enabled: widget.onSearchChanged != null,
+      query: widget.searchQuery,
+      hintText: 'Tìm kiếm công việc',
+      onChanged: widget.onSearchChanged,
+      onClear: widget.onClearSearch,
+      child: CustomScrollView(
+        controller: _calendarScrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          if (hasSearch) ...[
+          if (searchMatches.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
               child: Center(
-                child: Text(
-                  'Chưa có công việc nào trong ngày này.\nBấm + để thêm mới.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: context.semanticColors.textMuted),
+                child: Padding(
+                  padding: AppInsets.page,
+                  child: Text(
+                    'Không tìm thấy công việc nào cho "${widget.searchQuery.trim()}"',
+                    textAlign: TextAlign.center,
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color: context.semanticColors.textSecondary,
+                    ),
+                  ),
                 ),
               ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.sm,
+                AppSpacing.xl,
+                AppSpacing.xl,
+              ),
+              sliver: SliverList.builder(
+                itemCount: searchMatches.length,
+                itemBuilder: (context, index) =>
+                    _buildTodoCard(context, searchMatches[index]),
+              ),
             ),
-          )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.md,
-              AppSpacing.xl,
-              88,
-            ),
-            sliver: SliverList.builder(
-              itemCount: todos.length,
-              itemBuilder: (context, index) =>
-                  _buildTodoCard(context, todos[index]),
+        ] else ...[
+          SliverToBoxAdapter(child: _buildCalendar(context)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.md,
+                AppSpacing.md,
+                0,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      dateLabel,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: AppTypography.titleMedium,
+                      ),
+                    ),
+                  ),
+                  if (!isViewingToday) ...[
+                    OutlinedButton.icon(
+                      onPressed: () => viewModel.selectDay(DateTime.now()),
+                      icon: const Icon(Icons.today_rounded, size: AppIconSize.sm),
+                      label: const Text('Hôm nay'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: context.colorScheme.primary,
+                        side: BorderSide(color: context.semanticColors.border),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.xs,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
+                  IconButton.filled(
+                    icon: const Icon(Icons.add),
+                    style: IconButton.styleFrom(
+                      backgroundColor: context.colorScheme.primary,
+                      foregroundColor: context.colorScheme.onPrimary,
+                    ),
+                    onPressed: () => _addTodo(context),
+                    tooltip: 'Thêm công việc',
+                  ),
+                ],
+              ),
             ),
           ),
+          if (holidayError != null)
+            SliverToBoxAdapter(
+              child: _buildHolidayErrorBanner(context, holidayError),
+            ),
+          if (holidays.isNotEmpty)
+            SliverToBoxAdapter(child: _buildHolidayBanner(context, holidays)),
+          if (todos.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Center(
+                  child: Text(
+                    'Chưa có công việc nào trong ngày này.\nBấm + để thêm mới.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: context.semanticColors.textMuted),
+                  ),
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.md,
+                AppSpacing.xl,
+                88,
+              ),
+              sliver: SliverList.builder(
+                itemCount: todos.length,
+                itemBuilder: (context, index) =>
+                    _buildTodoCard(context, todos[index]),
+              ),
+            ),
+        ],
       ],
+      ),
     );
   }
 
