@@ -70,5 +70,35 @@ void main() {
       expect(vm.selectedTag, isNull);
       expect(notifications, 3);
     });
+
+    test('cập nhật, xóa từ khóa tìm kiếm và tự reset khi đổi màn hình hoặc chọn nhãn', () {
+      var notifications = 0;
+      vm.addListener(() => notifications++);
+
+      vm.setSearchQuery('hoc bai');
+      expect(vm.searchQuery, 'hoc bai');
+      expect(notifications, 1);
+
+      // Gọi lại đúng giá trị hiện tại -> không notify thừa
+      vm.setSearchQuery('hoc bai');
+      expect(notifications, 1);
+
+      vm.navigateTo(AppScreen.todo);
+      expect(vm.searchQuery, '');
+      expect(notifications, 2);
+
+      vm.setSearchQuery('nop bai');
+      expect(vm.searchQuery, 'nop bai');
+      expect(notifications, 3);
+
+      vm.selectTag(Tag(id: 1, name: 'Học tập'));
+      expect(vm.searchQuery, '');
+      expect(notifications, 4);
+
+      vm.setSearchQuery('flutter');
+      vm.clearSearch();
+      expect(vm.searchQuery, '');
+      expect(notifications, 6);
+    });
   });
 }

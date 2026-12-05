@@ -422,5 +422,21 @@ void main() {
       await vm.focusTodoById('non-existent');
       expect(vm.focusedTodoId, 'target-1');
     });
+
+    test('allTodos tải toàn bộ công việc ở nhiều ngày khác nhau', () async {
+      final today = DateTime(2026, 12, 5);
+      final tomorrow = DateTime(2026, 12, 6);
+      final repo = FakeTodoRepository(
+        initialTodos: [
+          makeTodo(id: 't1', title: 'Học Flutter', dueDate: today),
+          makeTodo(id: 't2', title: 'Đi chợ', dueDate: tomorrow, isDone: true),
+        ],
+      );
+      final vm = TodoViewModel(repository: repo, holidayApiKey: '');
+      await Future<void>.delayed(Duration.zero);
+      addTearDown(vm.dispose);
+
+      expect(vm.allTodos.map((t) => t.id), containsAll(['t1', 't2']));
+    });
   });
 }

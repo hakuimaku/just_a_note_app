@@ -196,6 +196,16 @@ class TodoRepository {
     return maps.map((m) => Todo.fromMap(m)).toList();
   }
 
+  Future<List<Todo>> getAllTodos() async {
+    final db = await _database;
+    final maps = await db.query(
+      DatabaseHelper.todoTable,
+      orderBy:
+          'isDone ASC, dueDate ASC, CASE WHEN startTime IS NULL THEN 1 ELSE 0 END, startTime ASC, createdAt ASC',
+    );
+    return maps.map((m) => Todo.fromMap(m)).toList();
+  }
+
   Future<Map<String, ({int done, int total})>> getTodoProgressByNote() async {
     final db = await _database;
     final rows = await db.rawQuery(

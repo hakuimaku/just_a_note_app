@@ -15,6 +15,9 @@ class FakeTodoRepository implements TodoRepository {
 
   List<Todo> get storedTodos => List.unmodifiable(_todos);
 
+  @override
+  Future<List<Todo>> getAllTodos() async => List.of(_todos);
+
   String _dateKey(DateTime d) => Todo.formatDateOnly(d);
 
   @override

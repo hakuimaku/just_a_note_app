@@ -14,6 +14,9 @@ class NoteScreen extends StatelessWidget {
   final TodoViewModel? todoViewModel;
   final void Function(Todo? todo)? onOpenTodoScreen;
   final Tag? selectedTag;
+  final String searchQuery;
+  final ValueChanged<String>? onSearchChanged;
+  final VoidCallback? onClearSearch;
 
   const NoteScreen({
     super.key,
@@ -23,6 +26,9 @@ class NoteScreen extends StatelessWidget {
     this.todoViewModel,
     this.onOpenTodoScreen,
     this.selectedTag,
+    this.searchQuery = '',
+    this.onSearchChanged,
+    this.onClearSearch,
   });
 
   @override
@@ -34,6 +40,9 @@ class NoteScreen extends StatelessWidget {
       todoViewModel: todoViewModel,
       onOpenTodoScreen: onOpenTodoScreen,
       selectedTag: selectedTag,
+      searchQuery: searchQuery,
+      onSearchChanged: onSearchChanged,
+      onClearSearch: onClearSearch,
     );
   }
 }

@@ -143,7 +143,11 @@ class _AppState extends State<App> {
 
   // Xây dựng màn hình dựa trên AppScreen
   // Làm screen nào thì return screen đó, chưa làm thì return placeholder
-  Widget _buildScreen(AppScreen screen, {Tag? selectedTag}) {
+  Widget _buildScreen(
+    AppScreen screen, {
+    Tag? selectedTag,
+    required String searchQuery,
+  }) {
     switch (screen) {
       case AppScreen.note:
         return NoteScreen(
@@ -153,6 +157,9 @@ class _AppState extends State<App> {
           todoViewModel: _todoViewModel,
           onOpenTodoScreen: _openTodoScreen,
           selectedTag: selectedTag,
+          searchQuery: searchQuery,
+          onSearchChanged: _navigationViewModel.setSearchQuery,
+          onClearSearch: _navigationViewModel.clearSearch,
         );
       case AppScreen.todo:
         return TodoScreen(
@@ -160,6 +167,9 @@ class _AppState extends State<App> {
           noteViewModel: _noteViewModel,
           tagViewModel: _tagViewModel,
           settingsViewModel: _settingsViewModel,
+          searchQuery: searchQuery,
+          onSearchChanged: _navigationViewModel.setSearchQuery,
+          onClearSearch: _navigationViewModel.clearSearch,
         );
       case AppScreen.archive:
         return ArchiveScreen(
@@ -230,6 +240,7 @@ class _AppState extends State<App> {
               : _tagViewModel.tags
                     .where((t) => t.id == rawSelectedTag.id)
                     .firstOrNull;
+          final searchQuery = _navigationViewModel.searchQuery;
 
           return Scaffold(
             // TodoScreen không có TextField trực tiếp; tắt resize để TableCalendar không bị relayout khi bàn phím mở trên modal
@@ -259,7 +270,11 @@ class _AppState extends State<App> {
                   top: Radius.circular(AppRadius.xl),
                 ),
               ),
-              child: _buildScreen(currentScreen, selectedTag: selectedTag),
+              child: _buildScreen(
+                currentScreen,
+                selectedTag: selectedTag,
+                searchQuery: searchQuery,
+              ),
             ),
             floatingActionButton: _buildFloatingActionButton(currentScreen),
           );
