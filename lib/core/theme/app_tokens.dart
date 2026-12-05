@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// 12 màu nhấn cố định (không custom mã màu). Toàn bộ đều là tông trầm/tối
-/// để đảm bảo chữ/icon trắng trên Drawer, FAB, SnackBar và nút bấm luôn rõ nét.
+// 12 màu nhấn cố định (không custom mã màu). Toàn bộ đều là tông trầm/tối
+// để đảm bảo chữ/icon trắng trên Drawer, FAB, SnackBar và nút bấm luôn rõ nét.
 enum AppAccentColor {
   inkBlack(AppColors.defaultAccent, 'Đen mực'),
   deepNavy(Color(0xFF1E3A5F), 'Xanh hải quân'),
@@ -29,33 +29,28 @@ enum AppAccentColor {
   }
 }
 
-/// Bộ 4 sắc độ đồng bộ cho một theme màu của ghi chú:
-/// - [chrome]: sắc độ đậm hơn dùng cho AppBar & Scaffold
-/// - [base]: sắc độ chính dùng cho thân Note & NoteCard (giá trị lưu vào DB)
-/// - [surface]: sắc độ nhạt hơn dùng cho pill Todo, card phụ & modal
-/// - [border]: màu viền / divider hài hòa với scheme
-/// - [accent]: sắc độ nhấn cho icon & điểm nổi bật
+// Scheme màu cho từng ghi chú (null = dùng theme mặc định của app).
+// Mỗi scheme gồm 3 sắc độ: nhạt (surface), thường (base), đậm (accent).
 class NoteColorScheme {
   final String label;
-  final Color base;
-  final Color chrome;
   final Color surface;
-  final Color border;
+  final Color base;
   final Color accent;
 
   const NoteColorScheme({
     required this.label,
-    required this.base,
-    required this.chrome,
     required this.surface,
-    required this.border,
+    required this.base,
     required this.accent,
   });
+
+  Color get chrome => Color.lerp(base, accent, 0.14)!;
+  Color get border => Color.lerp(base, accent, 0.22)!;
 }
 
-/// `abstract final class` (Dart 3) ngăn việc khởi tạo object (`AppColors()`) và
-/// ngăn kế thừa (`extends AppColors`), biến class thành namespace thuần chứa
-/// hằng số `static const` dùng chung toàn app.
+// `abstract final class` (Dart 3) ngăn việc khởi tạo object (`AppColors()`) và
+// ngăn kế thừa (`extends AppColors`), biến class thành namespace thuần chứa
+// hằng số `static const` dùng chung toàn app.
 abstract final class AppColors {
   static const Color background = Color(0xFFF6F6F7);
   static const Color chromeSurface = Color(0xFFE6E6EA);
@@ -87,69 +82,54 @@ abstract final class AppColors {
     Color(0xFF4A5568),
   ];
   // Bảng 8 scheme màu cho từng ghi chú (null = dùng theme mặc định của app).
+  // Mỗi scheme gồm 3 sắc độ: nhạt (surface), thường (base), đậm (accent).
   static const List<NoteColorScheme> noteBackgroundColors = [
     NoteColorScheme(
       label: 'Vàng kem',
+      surface: Color(0xFFFEF4CB),
       base: Color(0xFFFDF0B8),
-      chrome: Color(0xFFF3DE8A),
-      surface: Color(0xFFFEF7DC),
-      border: Color(0xFFE8CE72),
       accent: Color(0xFF8A6D1B),
     ),
     NoteColorScheme(
       label: 'Cam đào',
+      surface: Color(0xFFFDE4D4),
       base: Color(0xFFFBD9C4),
-      chrome: Color(0xFFF2BC9B),
-      surface: Color(0xFFFEECE0),
-      border: Color(0xFFE8AD89),
       accent: Color(0xFF9A4D24),
     ),
     NoteColorScheme(
       label: 'Hồng phấn',
+      surface: Color(0xFFFAE2E9),
       base: Color(0xFFF7D6DF),
-      chrome: Color(0xFFEBB6C6),
-      surface: Color(0xFFFCEBF0),
-      border: Color(0xFFE2A2B6),
       accent: Color(0xFF8F3557),
     ),
     NoteColorScheme(
       label: 'Tím oải hương',
+      surface: Color(0xFFECE4FA),
       base: Color(0xFFE4D9F7),
-      chrome: Color(0xFFCDBBEE),
-      surface: Color(0xFFF2ECFC),
-      border: Color(0xFFBBA6E2),
       accent: Color(0xFF5A3D94),
     ),
     NoteColorScheme(
       label: 'Xanh trời',
+      surface: Color(0xFFE1EEFC),
       base: Color(0xFFD4E7FA),
-      chrome: Color(0xFFB4D3F2),
-      surface: Color(0xFFEAF3FD),
-      border: Color(0xFF9EC3E8),
       accent: Color(0xFF235B8C),
     ),
     NoteColorScheme(
       label: 'Xanh bạc hà',
+      surface: Color(0xFFDEF4E9),
       base: Color(0xFFD1EFE0),
-      chrome: Color(0xFFB0DFC8),
-      surface: Color(0xFFE8F7EF),
-      border: Color(0xFF97D0B5),
       accent: Color(0xFF1E6647),
     ),
     NoteColorScheme(
       label: 'Xanh rêu nhạt',
+      surface: Color(0xFFECF4DE),
       base: Color(0xFFE2EECF),
-      chrome: Color(0xFFC9DCAB),
-      surface: Color(0xFFF1F7E7),
-      border: Color(0xFFB5CC93),
       accent: Color(0xFF475E24),
     ),
     NoteColorScheme(
       label: 'Xám đá nhạt',
+      surface: Color(0xFFECEEF2),
       base: Color(0xFFE4E6EB),
-      chrome: Color(0xFFCFD3DC),
-      surface: Color(0xFFF2F3F6),
-      border: Color(0xFFBFC4CF),
       accent: Color(0xFF475569),
     ),
   ];
@@ -162,19 +142,17 @@ abstract final class AppColors {
     final base = Color(argb);
     return NoteColorScheme(
       label: 'Tùy chỉnh',
+      surface: Color.lerp(base, Colors.white, 0.28)!,
       base: base,
-      chrome: Color.lerp(base, Colors.black, 0.08)!,
-      surface: Color.lerp(base, Colors.white, 0.45)!,
-      border: Color.lerp(base, Colors.black, 0.14)!,
       accent: textPrimary,
     );
   }
 
   static const Color defaultTagColor = Color(0xFF2B5B7A);
 
-  /// `computeLuminance()` tính độ sáng cảm nhận của màu trong khoảng 0.0 (đen)
-  /// đến 1.0 (trắng). Ngưỡng 0.5 quyết định dùng chữ tối (trên nền sáng) hay
-  /// chữ trắng (trên nền tối) để đảm bảo độ tương phản khi đổi accent/tag color.
+  // `computeLuminance()` tính độ sáng cảm nhận của màu trong khoảng 0.0 (đen)
+  // đến 1.0 (trắng). Ngưỡng 0.5 quyết định dùng chữ tối (trên nền sáng) hay
+  // chữ trắng (trên nền tối) để đảm bảo độ tương phản khi đổi accent/tag color.
   static Color onColor(Color background) {
     return background.computeLuminance() > 0.5 ? textPrimary : onDark;
   }

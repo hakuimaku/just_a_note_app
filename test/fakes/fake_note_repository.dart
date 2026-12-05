@@ -5,8 +5,8 @@ import 'package:just_a_note_app/core/date_time_ext.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/repositories/note_repository.dart';
 
-/// Bản giả lập NoteRepository lưu trên RAM thay cho SQLite để unit test
-/// ViewModel chạy nhanh, độc lập và không phụ thuộc plugin native của sqflite.
+// Bản giả lập NoteRepository lưu trên RAM thay cho SQLite để unit test
+// ViewModel chạy nhanh, độc lập và không phụ thuộc plugin native của sqflite.
 class FakeNoteRepository implements NoteRepository {
   final List<Note> _storage;
 

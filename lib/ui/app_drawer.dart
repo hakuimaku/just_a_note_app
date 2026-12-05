@@ -75,8 +75,8 @@ class AppDrawer extends StatelessWidget {
                     ),
 
                     ListTile(
-                      leading: const Icon(Icons.note),
-                      title: const Text('Note'),
+                      leading: const Icon(Icons.sticky_note_2_rounded),
+                      title: const Text('Ghi chú'),
                       selected:
                           currentScreen == AppScreen.note &&
                           selectedTag == null,
@@ -86,8 +86,8 @@ class AppDrawer extends StatelessWidget {
                       },
                     ),
                     ListTile(
-                      leading: const Icon(Icons.check_box),
-                      title: const Text('Todo'),
+                      leading: const Icon(Icons.checklist_rounded),
+                      title: const Text('Công việc'),
                       selected: currentScreen == AppScreen.todo,
                       onTap: () {
                         onNavigate(AppScreen.todo);
@@ -113,7 +113,7 @@ class AppDrawer extends StatelessWidget {
                     Divider(height: AppSpacing.xl, color: dividerColor),
                     ListTile(
                       leading: const Icon(Icons.archive),
-                      title: const Text('Archive'),
+                      title: const Text('Lưu trữ'),
                       selected: currentScreen == AppScreen.archive,
                       onTap: () {
                         onNavigate(AppScreen.archive);
@@ -122,7 +122,7 @@ class AppDrawer extends StatelessWidget {
                     ),
                     ListTile(
                       leading: const Icon(Icons.delete),
-                      title: const Text('Trash'),
+                      title: const Text('Thùng rác'),
                       selected: currentScreen == AppScreen.trash,
                       onTap: () {
                         onNavigate(AppScreen.trash);
@@ -131,7 +131,7 @@ class AppDrawer extends StatelessWidget {
                     ),
                     ListTile(
                       leading: const Icon(Icons.settings),
-                      title: const Text('Settings'),
+                      title: const Text('Cài đặt'),
                       selected: currentScreen == AppScreen.settings,
                       onTap: () {
                         onNavigate(AppScreen.settings);
@@ -140,7 +140,7 @@ class AppDrawer extends StatelessWidget {
                     ),
                     ListTile(
                       leading: const Icon(Icons.info),
-                      title: const Text('About'),
+                      title: const Text('Giới thiệu'),
                       selected: currentScreen == AppScreen.about,
                       onTap: () {
                         onNavigate(AppScreen.about);

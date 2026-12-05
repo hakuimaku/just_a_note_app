@@ -49,8 +49,8 @@ class TodoNotificationService {
     return 'Trước $minutes phút';
   }
 
-  /// Ghép ngày bắt đầu (`dueDate`) với giờ bắt đầu (`startTime`, mặc định 09:00
-  /// nếu là công việc cả ngày).
+  // Ghép ngày bắt đầu (`dueDate`) với giờ bắt đầu (`startTime`, mặc định 09:00
+  // nếu là công việc cả ngày).
   static DateTime resolveEventStart(
     Todo todo, {
     int defaultHour = 9,
@@ -84,7 +84,7 @@ class TodoNotificationService {
     );
   }
 
-  /// Tính danh sách các mốc thông báo hợp lệ ở tương lai cho một [Todo].
+  // Tính danh sách các mốc thông báo hợp lệ ở tương lai cho một [Todo].
   static List<({int offsetMinutes, DateTime notifyAt})> computeReminderSchedule(
     Todo todo, {
     DateTime? now,
@@ -105,7 +105,7 @@ class TodoNotificationService {
     return result;
   }
 
-  /// Tạo notification ID 31-bit ổn định từ `(todoId, offsetMinutes)`.
+  // Tạo notification ID 31-bit ổn định từ `(todoId, offsetMinutes)`.
   static int notificationIdFor(String todoId, int offsetMinutes) {
     final key = '$todoId#$offsetMinutes';
     var hash = 0x811c9dc5;
@@ -156,7 +156,7 @@ class TodoNotificationService {
     }
   }
 
-  /// Chỉ xin quyền khi người dùng thực sự đặt nhắc nhở thay vì làm phiền lúc mở app.
+  // Chỉ xin quyền khi người dùng thực sự đặt nhắc nhở thay vì làm phiền lúc mở app.
   Future<void> requestPermissions() async {
     if (!_initialized || _permissionsRequested) return;
     try {

@@ -7,10 +7,10 @@ class NoteColorPickerSheet extends StatelessWidget {
 
   const NoteColorPickerSheet({super.key, required this.selectedColor});
 
-  /// Trả về:
-  /// - `(-1)` nếu chọn Mặc định (xóa màu)
-  /// - mã màu ARGB nếu chọn màu mới
-  /// - `null` nếu đóng mà không chọn
+  // Trả về:
+  // - `(-1)` nếu chọn Mặc định (xóa màu)
+  // - mã màu ARGB nếu chọn màu mới
+  // - `null` nếu đóng mà không chọn
   static Future<int?> show(
     BuildContext context, {
     int? selectedColor,
@@ -56,7 +56,7 @@ class NoteColorPickerSheet extends StatelessWidget {
                           color: colorScheme.onSurface,
                         )
                       : Icon(
-                          Icons.format_color_reset_outlined,
+                          Icons.format_color_reset,
                           size: AppIconSize.sm,
                           color: semantic.textMuted,
                         ),

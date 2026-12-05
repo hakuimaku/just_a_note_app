@@ -82,7 +82,7 @@ class _DebugToolsSectionState extends State<DebugToolsSection> {
           children: [
             ListTile(
               enabled: !_isSeeding,
-              leading: Icon(Icons.science_outlined, color: primary),
+              leading: Icon(Icons.science, color: primary),
               title: Text(
                 'Tạo dữ liệu mẫu (Note, Nhãn & To-do)',
                 style: textTheme.bodyLarge,

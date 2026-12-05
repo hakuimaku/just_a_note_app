@@ -6,8 +6,8 @@ import 'dart:async';
 import 'package:just_a_note_app/models/app_settings.dart';
 import 'package:just_a_note_app/repositories/settings_repository.dart';
 
-/// Bản giả lập SettingsRepository cho phép chủ động tạo lỗi (throwOnSave) hoặc
-/// giữ treo Future bằng Completer để kiểm thử các tình huống race condition / bấm trùng.
+// Bản giả lập SettingsRepository cho phép chủ động tạo lỗi (throwOnSave) hoặc
+// giữ treo Future bằng Completer để kiểm thử các tình huống race condition / bấm trùng.
 class FakeSettingsRepository implements SettingsRepository {
   AppSettings storedSettings;
   bool throwOnSave = false;

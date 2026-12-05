@@ -540,7 +540,7 @@ class _TodoScreenState extends State<TodoScreen> {
           Row(
             children: [
               Icon(
-                Icons.celebration_outlined,
+                Icons.celebration,
                 color: semantic.holiday,
                 size: AppIconSize.sm,
               ),

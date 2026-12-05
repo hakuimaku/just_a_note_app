@@ -119,7 +119,7 @@ class _AppState extends State<App> {
       case AppScreen.note:
         return selectedTag != null ? selectedTag.name : 'Ghi chú';
       case AppScreen.todo:
-        return 'To-do';
+        return 'Công việc';
       case AppScreen.archive:
         return 'Lưu trữ';
       case AppScreen.trash:

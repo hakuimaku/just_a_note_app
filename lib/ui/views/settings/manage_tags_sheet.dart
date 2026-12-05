@@ -84,7 +84,7 @@ class ManageTagsSheet extends StatelessWidget {
                             children: [
                               IconButton(
                                 icon: Icon(
-                                  Icons.edit_outlined,
+                                  Icons.edit,
                                   size: AppIconSize.md,
                                   color: semantic.textSecondary,
                                 ),
@@ -96,7 +96,7 @@ class ManageTagsSheet extends StatelessWidget {
                               ),
                               IconButton(
                                 icon: Icon(
-                                  Icons.delete_outline_rounded,
+                                  Icons.delete_rounded,
                                   size: AppIconSize.md,
                                   color: semantic.danger,
                                 ),

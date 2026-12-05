@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/todo.dart';
+import 'package:just_a_note_app/ui/views/todo/todo_actions.dart';
 
 class TodoCard extends StatelessWidget {
   final Todo todo;
@@ -164,7 +165,7 @@ class TodoCard extends StatelessWidget {
                                 child: Padding(
                                   padding: const EdgeInsets.only(right: 2),
                                   child: Icon(
-                                    Icons.notifications_active_outlined,
+                                    Icons.notifications_active_rounded,
                                     size: 13,
                                     color: primary,
                                   ),
@@ -209,11 +210,7 @@ class TodoCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.description_outlined,
-                                size: 13,
-                                color: primary,
-                              ),
+                              Icon(Icons.description, size: 13, color: primary),
                               const SizedBox(width: AppSpacing.xs),
                               Flexible(
                                 child: Text(
@@ -255,7 +252,15 @@ class TodoCard extends StatelessWidget {
             ),
           ],
         ),
-        onTap: onToggleDone,
+        onTap: () => showTodoDetailSheet(
+          context,
+          todo: todo,
+          linkedNoteTitle: linkedNoteTitle,
+          onTapLinkedNote: onTapLinkedNote,
+          onToggleDone: onToggleDone,
+          onEdit: onEdit,
+          onDelete: onDelete,
+        ),
       ),
     );
   }

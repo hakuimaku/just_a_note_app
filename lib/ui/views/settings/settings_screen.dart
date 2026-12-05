@@ -62,7 +62,7 @@ class SettingsScreen extends StatelessWidget {
                       SizedBox(
                         width: cardWidth,
                         child: SettingsStatCard(
-                          icon: Icons.note_outlined,
+                          icon: Icons.sticky_note_2_rounded,
                           label: 'Ghi chú',
                           count: noteCount,
                         ),
@@ -70,7 +70,7 @@ class SettingsScreen extends StatelessWidget {
                       SizedBox(
                         width: cardWidth,
                         child: SettingsStatCard(
-                          icon: Icons.archive_outlined,
+                          icon: Icons.archive,
                           label: 'Lưu trữ',
                           count: archiveCount,
                         ),
@@ -78,7 +78,7 @@ class SettingsScreen extends StatelessWidget {
                       SizedBox(
                         width: cardWidth,
                         child: SettingsStatCard(
-                          icon: Icons.delete_outline,
+                          icon: Icons.delete,
                           label: 'Thùng rác',
                           count: trashCount,
                         ),
@@ -86,7 +86,7 @@ class SettingsScreen extends StatelessWidget {
                       SizedBox(
                         width: cardWidth,
                         child: SettingsStatCard(
-                          icon: Icons.label_outline,
+                          icon: Icons.label,
                           label: 'Nhãn',
                           count: tagCount,
                         ),
@@ -154,7 +154,7 @@ class SettingsScreen extends StatelessWidget {
               SettingsGroupCard(
                 children: [
                   SwitchListTile(
-                    secondary: Icon(Icons.help_outline_rounded, color: primary),
+                    secondary: Icon(Icons.help_rounded, color: primary),
                     title: Text(
                       'Hỏi xác nhận trước khi xóa',
                       style: textTheme.bodyLarge,
@@ -168,7 +168,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const Divider(),
                   SwitchListTile(
-                    secondary: Icon(Icons.keyboard_outlined, color: primary),
+                    secondary: Icon(Icons.keyboard, color: primary),
                     title: Text(
                       'Tự bật bàn phím khi mở ghi chú cũ',
                       style: textTheme.bodyLarge,
@@ -203,7 +203,7 @@ class SettingsScreen extends StatelessWidget {
               SettingsGroupCard(
                 children: [
                   ListTile(
-                    leading: Icon(Icons.label_outlined, color: primary),
+                    leading: Icon(Icons.label, color: primary),
                     title: Text(
                       'Quản lý và xóa nhãn dán',
                       style: textTheme.bodyLarge,
