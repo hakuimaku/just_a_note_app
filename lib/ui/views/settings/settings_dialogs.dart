@@ -76,4 +76,41 @@ class SettingsDialogs {
       await settingsViewModel.setMaxPreviewLines(selected);
     }
   }
+
+  static Future<bool> showSignOutConfirmDialog(
+    BuildContext context, {
+    String? email,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          'Đăng xuất tài khoản?',
+          style: dialogContext.textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Text(
+          email != null && email.isNotEmpty
+              ? 'Bạn có chắc muốn đăng xuất khỏi $email?'
+              : 'Bạn có chắc muốn đăng xuất khỏi tài khoản Google?',
+          style: dialogContext.textTheme.bodyMedium,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(
+              foregroundColor: dialogContext.colorScheme.error,
+            ),
+            child: const Text('Đăng xuất'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
 }
