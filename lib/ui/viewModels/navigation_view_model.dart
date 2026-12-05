@@ -13,21 +13,43 @@ class NavigationViewModel extends ChangeNotifier {
   Tag? _selectedTag;
   Tag? get selectedTag => _selectedTag;
 
+  // Từ khóa tìm kiếm hiện tại trên AppBar (dùng cho Note và Todo)
+  String _searchQuery = '';
+  String get searchQuery => _searchQuery;
+
+  void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
+    _searchQuery = query;
+    notifyListeners();
+  }
+
+  void clearSearch() => setSearchQuery('');
+
   // Chuyển đổi màn hình
   void navigateTo(AppScreen screen) {
-    if (_currentScreen == screen && _selectedTag == null) return;
+    if (_currentScreen == screen &&
+        _selectedTag == null &&
+        _searchQuery.isEmpty) {
+      return;
+    }
 
     _currentScreen = screen;
     _selectedTag = null;
+    _searchQuery = '';
     notifyListeners();
   }
 
   // Chuyển màn hình note screen theo tag
   void selectTag(Tag tag) {
-    if (_currentScreen == AppScreen.note && _selectedTag?.id == tag.id) return;
+    if (_currentScreen == AppScreen.note &&
+        _selectedTag?.id == tag.id &&
+        _searchQuery.isEmpty) {
+      return;
+    }
 
     _currentScreen = AppScreen.note;
     _selectedTag = tag;
+    _searchQuery = '';
     notifyListeners();
   }
 }

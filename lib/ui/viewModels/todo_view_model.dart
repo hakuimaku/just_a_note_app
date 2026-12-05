@@ -37,6 +37,9 @@ class TodoViewModel extends ChangeNotifier {
   List<Todo> _todosForSelectedDay = [];
   List<Todo> get todosForSelectedDay => List.unmodifiable(_todosForSelectedDay);
 
+  List<Todo> _allTodos = [];
+  List<Todo> get allTodos => List.unmodifiable(_allTodos);
+
   Set<String> _todoDatesInMonth = {};
   Set<String> get todoDatesInMonth => _todoDatesInMonth;
 
@@ -202,8 +205,10 @@ class TodoViewModel extends ChangeNotifier {
   Future<void> _loadOverview() async {
     final seq = ++_overviewLoadSeq;
     final data = await _repository.getOverview();
+    final allTodos = await _repository.getAllTodos();
     if (_disposed || seq != _overviewLoadSeq) return;
     _overview = data;
+    _allTodos = allTodos;
     // Trải đủ các ngày trong [dueDate, endDate] của todo quá hạn để lịch tô đỏ đúng mọi ngày liên quan
     final overdueDates = <String>{};
     for (final todo in data.overdueTodos) {
