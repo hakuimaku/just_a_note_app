@@ -101,6 +101,7 @@ class ListNoteWidget extends StatelessWidget {
         }
 
         return PullToSearchContainer(
+          key: ValueKey(selectedTag?.id),
           enabled: onSearchChanged != null,
           query: searchQuery,
           hintText: searchHint,

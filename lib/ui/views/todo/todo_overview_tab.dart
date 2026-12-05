@@ -320,6 +320,7 @@ class TodoOverviewTab extends StatelessWidget {
     final upcomingGroups = _groupUpcomingByTime(upcoming, todayDate);
 
     return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         // Thanh tóm tắt gọn tối giản + nút mở drawer thành tích
         SliverToBoxAdapter(

@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/todo.dart';
@@ -308,6 +309,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Nộp đồ án môn học'), findsOneWidget);
+      expect(
+        find.textContaining(DateFormat('dd/MM/yyyy').format(nextWeek)),
+        findsOneWidget,
+      );
       expect(find.text('Chạy bộ buổi sáng'), findsNothing);
 
       await tester.pumpWidget(
@@ -328,6 +333,39 @@ void main() {
         find.text('Không tìm thấy công việc nào cho "khong co viec"'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('TodoScreen tab Tổng quan kéo xuống mở được AppSearchBar', (
+      tester,
+    ) async {
+      final todoVm = TodoViewModel(
+        repository: FakeTodoRepository(),
+        holidayApiKey: '',
+      );
+      addTearDown(todoVm.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: TodoScreen(
+              viewModel: todoVm,
+              onSearchChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Tổng quan'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppSearchBar), findsNothing);
+
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 120));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppSearchBar), findsOneWidget);
     });
   });
 }

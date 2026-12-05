@@ -245,12 +245,21 @@ class _TodoScreenState extends State<TodoScreen> {
               ),
             ),
             Expanded(
-              child: _selectedTab == 0
-                  ? _buildCalendarTab(context)
-                  : TodoOverviewTab(
-                      viewModel: viewModel,
-                      onFocusTodo: _focusTodoFromOverview,
-                    ),
+              child: PullToSearchContainer(
+                enabled: widget.onSearchChanged != null,
+                query: widget.searchQuery,
+                hintText: 'Tìm kiếm công việc',
+                onChanged: widget.onSearchChanged,
+                onClear: widget.onClearSearch,
+                child: widget.searchQuery.trim().isNotEmpty
+                    ? _buildSearchResults(context)
+                    : (_selectedTab == 0
+                          ? _buildCalendarTab(context)
+                          : TodoOverviewTab(
+                              viewModel: viewModel,
+                              onFocusTodo: _focusTodoFromOverview,
+                            )),
+              ),
             ),
           ],
         );
@@ -258,13 +267,52 @@ class _TodoScreenState extends State<TodoScreen> {
     );
   }
 
+  Widget _buildSearchResults(BuildContext context) {
+    final searchMatches = viewModel.allTodos
+        .where((t) => matchesVietnameseQuery(t.title, widget.searchQuery))
+        .toList();
+
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        if (searchMatches.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Padding(
+                padding: AppInsets.page,
+                child: Text(
+                  'Không tìm thấy công việc nào cho "${widget.searchQuery.trim()}"',
+                  textAlign: TextAlign.center,
+                  style: context.textTheme.bodyMedium?.copyWith(
+                    color: context.semanticColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              AppSpacing.sm,
+              AppSpacing.xl,
+              AppSpacing.xl,
+            ),
+            sliver: SliverList.builder(
+              itemCount: searchMatches.length,
+              itemBuilder: (context, index) => _buildTodoCard(
+                context,
+                searchMatches[index],
+                showSingleDayDate: true,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _buildCalendarTab(BuildContext context) {
-    final hasSearch = widget.searchQuery.trim().isNotEmpty;
-    final searchMatches = hasSearch
-        ? viewModel.allTodos
-              .where((t) => matchesVietnameseQuery(t.title, widget.searchQuery))
-              .toList()
-        : const <Todo>[];
     final holidays = viewModel.getHolidaysForDay(viewModel.selectedDay);
     final holidayError = viewModel.holidayError;
     final todos = viewModel.todosForSelectedDay;
@@ -276,48 +324,10 @@ class _TodoScreenState extends State<TodoScreen> {
         viewModel.focusedMonth.year == now.year &&
         viewModel.focusedMonth.month == now.month;
 
-    return PullToSearchContainer(
-      enabled: widget.onSearchChanged != null,
-      query: widget.searchQuery,
-      hintText: 'Tìm kiếm công việc',
-      onChanged: widget.onSearchChanged,
-      onClear: widget.onClearSearch,
-      child: CustomScrollView(
-        controller: _calendarScrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          if (hasSearch) ...[
-          if (searchMatches.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Padding(
-                  padding: AppInsets.page,
-                  child: Text(
-                    'Không tìm thấy công việc nào cho "${widget.searchQuery.trim()}"',
-                    textAlign: TextAlign.center,
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: context.semanticColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.sm,
-                AppSpacing.xl,
-                AppSpacing.xl,
-              ),
-              sliver: SliverList.builder(
-                itemCount: searchMatches.length,
-                itemBuilder: (context, index) =>
-                    _buildTodoCard(context, searchMatches[index]),
-              ),
-            ),
-        ] else ...[
+    return CustomScrollView(
+      controller: _calendarScrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
           SliverToBoxAdapter(child: _buildCalendar(context)),
           SliverToBoxAdapter(
             child: Padding(
@@ -402,9 +412,7 @@ class _TodoScreenState extends State<TodoScreen> {
                     _buildTodoCard(context, todos[index]),
               ),
             ),
-        ],
       ],
-      ),
     );
   }
 
@@ -624,7 +632,11 @@ class _TodoScreenState extends State<TodoScreen> {
     );
   }
 
-  Widget _buildTodoCard(BuildContext context, Todo todo) {
+  Widget _buildTodoCard(
+    BuildContext context,
+    Todo todo, {
+    bool showSingleDayDate = false,
+  }) {
     final linkedNote = todo.noteId != null
         ? widget.noteViewModel?.getNoteById(todo.noteId!)
         : null;
@@ -633,6 +645,7 @@ class _TodoScreenState extends State<TodoScreen> {
       key: itemKey,
       child: TodoCard(
         todo: todo,
+        showSingleDayDate: showSingleDayDate,
         linkedNoteTitle:
             linkedNote != null ? noteDisplayTitle(linkedNote) : null,
         onTapLinkedNote:
