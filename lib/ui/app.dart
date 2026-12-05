@@ -23,6 +23,7 @@ import 'package:just_a_note_app/ui/views/settings/settings_screen.dart';
 import 'package:just_a_note_app/ui/views/trash/trash_screen.dart';
 import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
 import 'package:just_a_note_app/ui/views/todo/todo_screen.dart';
+import 'package:just_a_note_app/ui/viewModels/auth_view_model.dart';
 
 class App extends StatefulWidget {
   const App({super.key});
@@ -40,6 +41,7 @@ class _AppState extends State<App> {
   late final TodoViewModel _todoViewModel;
   late final SettingsViewModel _settingsViewModel;
   late final TodoNotificationService _todoNotificationService;
+  late final AuthViewModel _authViewModel;
 
   AppAccentColor? _cachedAccentColor;
   ThemeData? _cachedTheme;
@@ -56,6 +58,7 @@ class _AppState extends State<App> {
   void initState() {
     super.initState();
     _navigationViewModel = NavigationViewModel();
+    _authViewModel = AuthViewModel();
     final dbHelper = DatabaseHelper.instance;
 
     // Khởi tạo SettingsViewModel trước làm nguồn dữ liệu cài đặt duy nhất
@@ -179,6 +182,7 @@ class _AppState extends State<App> {
           noteViewModel: _noteViewModel,
           tagViewModel: _tagViewModel,
           todoViewModel: _todoViewModel,
+          authViewModel: _authViewModel,
         );
 
       case AppScreen.about:

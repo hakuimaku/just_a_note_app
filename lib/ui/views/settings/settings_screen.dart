@@ -10,19 +10,21 @@ import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
 import 'package:just_a_note_app/ui/views/settings/manage_tags_sheet.dart';
 import 'package:just_a_note_app/ui/views/settings/settings_dialogs.dart';
 import 'package:just_a_note_app/ui/views/settings/settings_widgets.dart';
+import 'package:just_a_note_app/ui/viewModels/auth_view_model.dart';
 
 class SettingsScreen extends StatelessWidget {
   final SettingsViewModel settingsViewModel;
   final NoteViewModel noteViewModel;
   final TagViewModel tagViewModel;
   final TodoViewModel todoViewModel;
-
+  final AuthViewModel authViewModel;
   const SettingsScreen({
     super.key,
     required this.settingsViewModel,
     required this.noteViewModel,
     required this.tagViewModel,
     required this.todoViewModel,
+    required this.authViewModel,
   });
 
   @override
@@ -36,6 +38,7 @@ class SettingsScreen extends StatelessWidget {
         settingsViewModel,
         noteViewModel,
         tagViewModel,
+        authViewModel,
       ]),
       builder: (context, _) {
         final settings = settingsViewModel.settings;
@@ -43,12 +46,109 @@ class SettingsScreen extends StatelessWidget {
         final archiveCount = noteViewModel.archiveCount;
         final trashCount = noteViewModel.trashCount;
         final tagCount = tagViewModel.tags.length;
+        final user = authViewModel.currentUser;
 
         return SingleChildScrollView(
           padding: AppInsets.page,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const SettingsSectionHeader(title: 'Tài khoản'),
+              const SizedBox(height: AppSpacing.md),
+              SettingsGroupCard(
+                children: [
+                  if (user == null)
+                    ListTile(
+                      enabled: !authViewModel.isLoading,
+                      leading: Icon(Icons.login_rounded, color: primary),
+                      title: Text(
+                        authViewModel.isLoading
+                            ? 'Đang đăng nhập...'
+                            : 'Đăng nhập với Google',
+                        style: textTheme.bodyLarge,
+                      ),
+                      subtitle: Text(
+                        'Chuẩn bị cho tính năng sao lưu và đồng bộ dữ liệu',
+                        style: textTheme.bodySmall,
+                      ),
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        color: semantic.textMuted,
+                      ),
+                      onTap: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final ok = await authViewModel.signInWithGoogle();
+                        if (!messenger.mounted) return;
+                        if (ok) {
+                          messenger
+                            ..clearSnackBars()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Đã đăng nhập: ${authViewModel.currentUser?.email ?? ''}',
+                                ),
+                              ),
+                            );
+                        } else if (authViewModel.errorMessage != null) {
+                          messenger
+                            ..clearSnackBars()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(authViewModel.errorMessage!),
+                              ),
+                            );
+                        }
+                      },
+                    )
+                  else
+                    ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: primary.withValues(alpha: 0.12),
+                        backgroundImage: user.photoUrl != null
+                            ? NetworkImage(user.photoUrl!)
+                            : null,
+                        onBackgroundImageError: user.photoUrl != null
+                            ? (_, __) {}
+                            : null,
+                        child: user.photoUrl == null
+                            ? Icon(Icons.person_rounded, color: primary)
+                            : null,
+                      ),
+                      title: Text(
+                        user.displayName ?? 'Tài khoản Google',
+                        style: textTheme.bodyLarge,
+                      ),
+                      subtitle: Text(
+                        user.email ?? '',
+                        style: textTheme.bodySmall,
+                      ),
+                      trailing: TextButton(
+                        onPressed: authViewModel.isLoading
+                            ? null
+                            : () async {
+                                final messenger = ScaffoldMessenger.of(context);
+                                final confirmed =
+                                    await SettingsDialogs.showSignOutConfirmDialog(
+                                      context,
+                                      email: user.email,
+                                    );
+                                if (!confirmed) return;
+                                await authViewModel.signOut();
+                                if (!messenger.mounted) return;
+                                messenger
+                                  ..clearSnackBars()
+                                  ..showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Đã đăng xuất'),
+                                    ),
+                                  );
+                              },
+                        child: const Text('Đăng xuất'),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xxl),
               const SettingsSectionHeader(title: 'Tổng quan lưu trữ cục bộ'),
               const SizedBox(height: AppSpacing.md),
               LayoutBuilder(
