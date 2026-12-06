@@ -13,6 +13,7 @@ class Note {
   // Ảnh có thể null khi khởi tạo một note mới
   final String? imagePath;
   final int? backgroundColor;
+  final bool isDeleted;
   Note({
     required this.id,
     required this.title,
@@ -25,6 +26,7 @@ class Note {
     this.isPinned = false,
     this.imagePath,
     this.backgroundColor,
+    this.isDeleted = false,
   });
   //Chuyển đối tượng Note thành Map để lưu vào SQLite
   Map<String, Object?> toMap() {
@@ -41,6 +43,7 @@ class Note {
       'isPinned': isPinned ? 1 : 0,
       'imagePath': imagePath,
       'backgroundColor': backgroundColor,
+      'isDeleted': isDeleted ? 1 : 0,
     };
   }
 
@@ -64,6 +67,7 @@ class Note {
       imagePath: map['imagePath'] as String?,
       tags: tags,
       backgroundColor: map['backgroundColor'] as int?,
+      isDeleted: (map['isDeleted'] as int? ?? 0) == 1,
     );
   }
   //Tạo bản sao mới khi cần chỉnh sửa Note
@@ -84,6 +88,7 @@ class Note {
     List<Tag>? tags,
     int? backgroundColor,
     bool clearBackgroundColor = false,
+    bool? isDeleted,
   }) {
     return Note(
       id: id ?? this.id,
@@ -99,6 +104,7 @@ class Note {
       backgroundColor: clearBackgroundColor
           ? null
           : (backgroundColor ?? this.backgroundColor),
+      isDeleted: isDeleted ?? this.isDeleted,
     );
   }
 }

@@ -155,7 +155,7 @@ void main() {
       );
 
       expect(fakeDb.lastTable, DatabaseHelper.todoTable);
-      expect(fakeDb.lastWhere, 'dueDate <= ? AND endDate >= ?');
+      expect(fakeDb.lastWhere, 'isDeleted = 0 AND dueDate <= ? AND endDate >= ?');
       expect(fakeDb.lastWhereArgs, ['2026-05-03', '2026-05-03']);
       expect(
         fakeDb.lastOrderBy,
@@ -187,7 +187,7 @@ void main() {
 
       expect(fakeDb.lastTable, DatabaseHelper.todoTable);
       expect(fakeDb.lastColumns, ['dueDate', 'endDate']);
-      expect(fakeDb.lastWhere, 'dueDate <= ? AND endDate >= ?');
+      expect(fakeDb.lastWhere, 'isDeleted = 0 AND dueDate <= ? AND endDate >= ?');
       expect(fakeDb.lastWhereArgs, ['2024-02-29', '2024-02-01']);
       expect(dates, {'2024-02-01', '2024-02-02', '2024-02-28', '2024-02-29'});
     });
@@ -296,7 +296,7 @@ void main() {
       ];
 
       final todos = await repository.getTodosByNoteId('note-1');
-      expect(fakeDb.lastWhere, 'noteId = ?');
+      expect(fakeDb.lastWhere, 'noteId = ? AND isDeleted = 0');
       expect(fakeDb.lastWhereArgs, ['note-1']);
       expect(todos.single.noteId, 'note-1');
 
@@ -305,13 +305,16 @@ void main() {
       ];
       final count = await repository.countTodosByNoteIds(['note-1', 'note-2']);
       expect(count, 3);
-      expect(fakeDb.lastRawQuerySql, contains('WHERE noteId IN (?, ?)'));
+      expect(
+        fakeDb.lastRawQuerySql,
+        contains('WHERE isDeleted = 0 AND noteId IN (?, ?)'),
+      );
       expect(fakeDb.lastRawQueryArgs, ['note-1', 'note-2']);
 
       expect(await repository.countTodosByNoteIds(const []), 0);
 
       await repository.deleteTodosByNoteIds(['note-1', 'note-2']);
-      expect(fakeDb.lastWhere, 'noteId IN (?, ?)');
+      expect(fakeDb.lastWhere, 'noteId IN (?, ?) AND isDeleted = 0');
       expect(fakeDb.lastWhereArgs, ['note-1', 'note-2']);
 
       fakeDb.rawQueryResult = [

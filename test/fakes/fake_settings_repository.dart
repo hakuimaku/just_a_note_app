@@ -57,6 +57,9 @@ class FakeSettingsRepository implements SettingsRepository {
     );
   }
 
+  DateTime? storedUpdatedAt;
+  DateTime? storedLastSyncAt;
+
   @override
   Future<void> restoreBackup(AppDataSnapshot snapshot) async {
     restoreCalls++;
@@ -64,5 +67,25 @@ class FakeSettingsRepository implements SettingsRepository {
       await restoreCompleter!.future;
     }
     storedSettings = snapshot.settings;
+  }
+
+  @override
+  Future<DateTime?> getSettingsUpdatedAt() async => storedUpdatedAt;
+
+  @override
+  Future<void> saveSettingsFromSync(
+    AppSettings settings,
+    DateTime updatedAt,
+  ) async {
+    storedSettings = settings;
+    storedUpdatedAt = updatedAt;
+  }
+
+  @override
+  Future<DateTime?> getLastSyncAt() async => storedLastSyncAt;
+
+  @override
+  Future<void> saveLastSyncAt(DateTime time) async {
+    storedLastSyncAt = time;
   }
 }

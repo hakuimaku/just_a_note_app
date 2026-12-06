@@ -44,15 +44,65 @@ class SettingsRepository {
 
   Future<void> saveSettings(AppSettings settings) async {
     final db = await _dbHelper.database;
-    final entries = settings.toMap().entries;
+    final map = settings.toMap()
+      ..['settingsUpdatedAt'] = DateTime.now().toIso8601String();
     await db.transaction((txn) async {
-      for (final entry in entries) {
+      for (final entry in map.entries) {
         await txn.insert(DatabaseHelper.settingsTable, {
           'key': entry.key,
           'value': entry.value,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     });
+  }
+
+  Future<DateTime?> getSettingsUpdatedAt() async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      DatabaseHelper.settingsTable,
+      where: 'key = ?',
+      whereArgs: ['settingsUpdatedAt'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return DateTime.tryParse(rows.first['value'] as String);
+  }
+
+  Future<void> saveSettingsFromSync(
+    AppSettings settings,
+    DateTime updatedAt,
+  ) async {
+    final db = await _dbHelper.database;
+    final map = settings.toMap()
+      ..['settingsUpdatedAt'] = updatedAt.toIso8601String();
+    await db.transaction((txn) async {
+      for (final entry in map.entries) {
+        await txn.insert(DatabaseHelper.settingsTable, {
+          'key': entry.key,
+          'value': entry.value,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+  }
+
+  Future<DateTime?> getLastSyncAt() async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      DatabaseHelper.settingsTable,
+      where: 'key = ?',
+      whereArgs: ['lastSyncAt'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return DateTime.tryParse(rows.first['value'] as String);
+  }
+
+  Future<void> saveLastSyncAt(DateTime time) async {
+    final db = await _dbHelper.database;
+    await db.insert(DatabaseHelper.settingsTable, {
+      'key': 'lastSyncAt',
+      'value': time.toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   // Chụp lại toàn bộ dữ liệu hiện tại rồi xóa sạch & tạo ghi chú mẫu trong CÙNG 1 transaction

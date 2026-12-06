@@ -29,9 +29,12 @@ class TodoGamificationRepository {
 
   Future<void> saveProgress(TodoProgress progress) async {
     final db = await _database;
+    final toSave = progress.copyWith(
+      updatedAt: progress.updatedAt ?? DateTime.now(),
+    );
     await db.insert(
       DatabaseHelper.todoProgressTable,
-      progress.toMap(),
+      toSave.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }

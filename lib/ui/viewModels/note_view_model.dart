@@ -270,6 +270,7 @@ class NoteViewModel extends ChangeNotifier {
     if (index == -1) return;
     final updatedNote = _notes[index].copyWith(
       isPinned: !_notes[index].isPinned,
+      updatedAt: DateTime.now(),
     );
     _notes[index] = updatedNote;
     notifyListeners();
@@ -280,7 +281,11 @@ class NoteViewModel extends ChangeNotifier {
   Future<void> moveToTrash(String id) async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
-    final trashedNote = _notes[index].copyWith(deletedAt: DateTime.now());
+    final now = DateTime.now();
+    final trashedNote = _notes[index].copyWith(
+      deletedAt: now,
+      updatedAt: now,
+    );
     await _repository.updateNote(trashedNote);
     _notes[index] = trashedNote;
     notifyListeners();
@@ -290,7 +295,10 @@ class NoteViewModel extends ChangeNotifier {
   Future<void> restoreNote(String id) async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
-    final restoredNote = _notes[index].copyWith(clearDeletedAt: true);
+    final restoredNote = _notes[index].copyWith(
+      clearDeletedAt: true,
+      updatedAt: DateTime.now(),
+    );
     await _repository.updateNote(restoredNote);
     _notes[index] = restoredNote;
     notifyListeners();
@@ -329,7 +337,11 @@ class NoteViewModel extends ChangeNotifier {
   Future<void> archiveNote(String id) async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
-    final archivedNote = _notes[index].copyWith(archivedAt: DateTime.now());
+    final now = DateTime.now();
+    final archivedNote = _notes[index].copyWith(
+      archivedAt: now,
+      updatedAt: now,
+    );
     await _repository.updateNote(archivedNote);
     _notes[index] = archivedNote;
     notifyListeners();
@@ -338,7 +350,10 @@ class NoteViewModel extends ChangeNotifier {
   Future<void> unarchiveNote(String id) async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
-    final unarchivedNote = _notes[index].copyWith(clearArchivedAt: true);
+    final unarchivedNote = _notes[index].copyWith(
+      clearArchivedAt: true,
+      updatedAt: DateTime.now(),
+    );
     await _repository.updateNote(unarchivedNote);
     _notes[index] = unarchivedNote;
     notifyListeners();

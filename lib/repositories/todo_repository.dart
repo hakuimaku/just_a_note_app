@@ -26,7 +26,7 @@ class TodoRepository {
     final orderBy = moveCheckedToBottom ? 'isDone ASC, $timeOrder' : timeOrder;
     final maps = await db.query(
       DatabaseHelper.todoTable,
-      where: 'dueDate <= ? AND endDate >= ?',
+      where: 'isDeleted = 0 AND dueDate <= ? AND endDate >= ?',
       whereArgs: [dateStr, dateStr],
       orderBy: orderBy,
     );
@@ -45,7 +45,7 @@ class TodoRepository {
     final maps = await db.query(
       DatabaseHelper.todoTable,
       columns: ['dueDate', 'endDate'],
-      where: 'dueDate <= ? AND endDate >= ?',
+      where: 'isDeleted = 0 AND dueDate <= ? AND endDate >= ?',
       whereArgs: [to, from],
     );
 
@@ -75,7 +75,10 @@ class TodoRepository {
     final todayStr = Todo.formatDateOnly(today);
     final next7EndStr = Todo.formatDateOnly(today.add(const Duration(days: 7)));
 
-    final maps = await db.query(DatabaseHelper.todoTable);
+    final maps = await db.query(
+      DatabaseHelper.todoTable,
+      where: 'isDeleted = 0',
+    );
     final todos = maps.map(Todo.fromMap).toList();
 
     var todayTotal = 0;
@@ -152,7 +155,7 @@ class TodoRepository {
     final db = await _database;
     final maps = await db.query(
       DatabaseHelper.todoTable,
-      where: 'id = ?',
+      where: 'id = ? AND isDeleted = 0',
       whereArgs: [id],
       limit: 1,
     );
@@ -162,18 +165,20 @@ class TodoRepository {
 
   Future<void> insertTodo(Todo todo) async {
     final db = await _database;
+    final toSave = todo.copyWith(updatedAt: todo.updatedAt ?? DateTime.now());
     await db.insert(
       DatabaseHelper.todoTable,
-      todo.toMap(),
+      toSave.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 
   Future<void> updateTodo(Todo todo) async {
     final db = await _database;
+    final toSave = todo.copyWith(updatedAt: DateTime.now());
     await db.update(
       DatabaseHelper.todoTable,
-      todo.toMap(),
+      toSave.toMap(),
       where: 'id = ?',
       whereArgs: [todo.id],
     );
@@ -189,7 +194,7 @@ class TodoRepository {
     final orderBy = moveCheckedToBottom ? 'isDone ASC, $dateOrder' : dateOrder;
     final maps = await db.query(
       DatabaseHelper.todoTable,
-      where: 'noteId = ?',
+      where: 'noteId = ? AND isDeleted = 0',
       whereArgs: [noteId],
       orderBy: orderBy,
     );
@@ -200,6 +205,7 @@ class TodoRepository {
     final db = await _database;
     final maps = await db.query(
       DatabaseHelper.todoTable,
+      where: 'isDeleted = 0',
       orderBy:
           'isDone ASC, dueDate ASC, CASE WHEN startTime IS NULL THEN 1 ELSE 0 END, startTime ASC, createdAt ASC',
     );
@@ -212,7 +218,7 @@ class TodoRepository {
       'SELECT noteId, COUNT(*) AS total, '
       'SUM(CASE WHEN isDone = 1 THEN 1 ELSE 0 END) AS done '
       'FROM ${DatabaseHelper.todoTable} '
-      'WHERE noteId IS NOT NULL '
+      'WHERE isDeleted = 0 AND noteId IS NOT NULL '
       'GROUP BY noteId',
     );
     final result = <String, ({int done, int total})>{};
@@ -234,7 +240,7 @@ class TodoRepository {
     final placeholders = List.filled(ids.length, '?').join(', ');
     final result = await db.rawQuery(
       'SELECT COUNT(*) AS count FROM ${DatabaseHelper.todoTable} '
-      'WHERE noteId IN ($placeholders)',
+      'WHERE isDeleted = 0 AND noteId IN ($placeholders)',
       ids,
     );
     return Sqflite.firstIntValue(result) ?? 0;
@@ -245,15 +251,36 @@ class TodoRepository {
     if (ids.isEmpty) return;
     final db = await _database;
     final placeholders = List.filled(ids.length, '?').join(', ');
-    await db.delete(
+    await db.update(
       DatabaseHelper.todoTable,
-      where: 'noteId IN ($placeholders)',
+      {'isDeleted': 1, 'updatedAt': DateTime.now().toIso8601String()},
+      where: 'noteId IN ($placeholders) AND isDeleted = 0',
       whereArgs: ids,
     );
   }
 
   Future<void> deleteTodo(String id) async {
     final db = await _database;
-    await db.delete(DatabaseHelper.todoTable, where: 'id = ?', whereArgs: [id]);
+    await db.update(
+      DatabaseHelper.todoTable,
+      {'isDeleted': 1, 'updatedAt': DateTime.now().toIso8601String()},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<List<Todo>> getAllTodosForSync() async {
+    final db = await _database;
+    final maps = await db.query(DatabaseHelper.todoTable);
+    return maps.map(Todo.fromMap).toList();
+  }
+
+  Future<void> upsertTodoFromSync(Todo todo) async {
+    final db = await _database;
+    await db.insert(
+      DatabaseHelper.todoTable,
+      todo.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 }

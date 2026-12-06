@@ -1,3 +1,5 @@
+import 'package:sqflite/sqflite.dart';
+
 import '../models/tag.dart';
 import 'database_helper.dart';
 
@@ -9,20 +11,26 @@ class TagRepository {
 
   Future<List<Tag>> getAllTags() async {
     final db = await _dbHelper.database;
-    final maps = await db.query(DatabaseHelper.tagTable, orderBy: 'name ASC');
+    final maps = await db.query(
+      DatabaseHelper.tagTable,
+      where: 'isDeleted = 0',
+      orderBy: 'name ASC',
+    );
     return maps.map((map) => Tag.fromMap(map)).toList();
   }
 
   Future<int> insertTag(Tag tag) async {
     final db = await _dbHelper.database;
-    return db.insert(DatabaseHelper.tagTable, tag.toMap());
+    final toSave = tag.copyWith(updatedAt: tag.updatedAt ?? DateTime.now());
+    return db.insert(DatabaseHelper.tagTable, toSave.toMap());
   }
 
   Future<void> updateTag(Tag tag) async {
     final db = await _dbHelper.database;
+    final toSave = tag.copyWith(updatedAt: DateTime.now());
     await db.update(
       DatabaseHelper.tagTable,
-      tag.toMap(),
+      toSave.toMap(),
       where: 'id = ?',
       whereArgs: [tag.id],
     );
@@ -30,6 +38,33 @@ class TagRepository {
 
   Future<void> deleteTag(int id) async {
     final db = await _dbHelper.database;
-    await db.delete(DatabaseHelper.tagTable, where: 'id = ?', whereArgs: [id]);
+    await db.transaction((txn) async {
+      await txn.delete(
+        DatabaseHelper.noteTagTable,
+        where: 'tagId = ?',
+        whereArgs: [id],
+      );
+      await txn.update(
+        DatabaseHelper.tagTable,
+        {'isDeleted': 1, 'updatedAt': DateTime.now().toIso8601String()},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    });
+  }
+
+  Future<List<Tag>> getAllTagsForSync() async {
+    final db = await _dbHelper.database;
+    final maps = await db.query(DatabaseHelper.tagTable);
+    return maps.map((map) => Tag.fromMap(map)).toList();
+  }
+
+  Future<void> upsertTagFromSync(Tag tag) async {
+    final db = await _dbHelper.database;
+    await db.insert(
+      DatabaseHelper.tagTable,
+      tag.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 }

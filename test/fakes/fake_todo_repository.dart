@@ -206,4 +206,13 @@ class FakeTodoRepository implements TodoRepository {
   Future<void> deleteTodo(String id) async {
     _todos.removeWhere((t) => t.id == id);
   }
+
+  @override
+  Future<List<Todo>> getAllTodosForSync() async => List<Todo>.of(_todos);
+
+  @override
+  Future<void> upsertTodoFromSync(Todo todo) async {
+    _todos.removeWhere((t) => t.id == todo.id);
+    _todos.add(todo);
+  }
 }
