@@ -8,13 +8,13 @@
 
 | Nhóm | Chức năng chính |
 | --- | --- |
-| **Ghi chú (Notes)** | Tạo, xem, sửa, xóa, ghim ghi chú; đính kèm & xem ảnh; đổi 8 bảng màu nền ghi chú (`NoteColorScheme`); chia sẻ nội dung. |
+| **Ghi chú (Notes)** | Tạo, xem, sửa, xóa, ghim ghi chú; đính kèm & xem ảnh; đổi 8 bảng màu nền ghi chú (`NoteColorScheme`); xuất file `.txt` 1 bấm (hỗ trợ chọn ghi đè hoặc tạo tên mới khi trùng). |
 | **Nhãn (Tags)** | Tạo, sửa, xóa nhãn tùy chỉnh màu sắc; gắn nhiều nhãn cho ghi chú; lọc ghi chú theo nhãn từ Drawer. |
 | **Lưu trữ & Thùng rác** | Vuốt để lưu trữ (`Archive`), chuyển vào thùng rác (`Trash`), khôi phục hoặc xóa vĩnh viễn (tự dọn To-do liên kết). |
 | **Công việc (To-do)** | Quản lý công việc theo ngày hoặc nhiều ngày trên lịch (`TableCalendar`), liên kết với ghi chú, hiển thị ngày lễ, tab **Tổng quan** (quá hạn / sắp tới) và thông báo nhắc nhở cục bộ. |
 | **XP & Thành tựu** | Tích lũy điểm kinh nghiệm (XP), chuỗi ngày hoàn thành (streak), hệ thống cấp độ và huy hiệu thành tích khi hoàn thành To-do. |
 | **Tìm kiếm (Pull-to-Search)** | Kéo xuống ở đầu danh sách (Note và cả 2 tab Todo) để mở thanh tìm kiếm; hỗ trợ tiếng Việt có dấu và không dấu. |
-| **Cài đặt & Cá nhân hóa** | Đổi 12 màu nhấn chủ đạo (`AppAccentColor`), chọn thứ tự sắp xếp ghi chú, số dòng xem trước, bật/tắt xác nhận khi xóa, thống kê lưu trữ cục bộ. |
+| **Cài đặt & Cá nhân hóa** | Đổi 12 màu nhấn chủ đạo (`AppAccentColor`), chọn thứ tự sắp xếp ghi chú, số dòng xem trước, bật/tắt xác nhận khi xóa, tùy chỉnh thư mục xuất `.txt` (mặc định `Downloads`), thống kê lưu trữ cục bộ. |
 | **Tài khoản (Firebase Auth)** | Đăng nhập / đăng xuất bằng tài khoản Google (`firebase_auth`, `google_sign_in`) kèm dialog xác nhận và hiển thị thông tin tài khoản trong Cài đặt. |
 
 ---
@@ -31,7 +31,7 @@ lib/
 ├── debug/              # Dữ liệu mẫu & công cụ debug (chỉ dùng trong chế độ debug)
 ├── models/             # Note, Tag, Todo, AppSettings, AppScreen, TodoOverview, TodoGamification...
 ├── repositories/       # DatabaseHelper (SQLite) & các Repository truy xuất dữ liệu cục bộ
-├── services/           # AuthService (Firebase/Google), TodoNotificationService (Local Notifications)
+├── services/           # AuthService (Firebase/Google), TodoNotificationService (Local Notifications), NoteExportService (Xuất .txt qua MediaStore/SAF)
 └── ui/
     ├── app.dart        # App Shell (Single Scaffold)
     ├── app_drawer.dart # Drawer điều hướng & lọc theo nhãn

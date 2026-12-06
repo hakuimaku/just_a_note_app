@@ -3,6 +3,8 @@ import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/models/app_settings.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 
+enum ExportPathAction { pickNew, resetDefault }
+
 class SettingsDialogs {
   // Hàm dùng chung hiển thị hộp thoại chọn 1 giá trị
   static Future<T?> showSelectionDialog<T>(
@@ -112,5 +114,62 @@ class SettingsDialogs {
       ),
     );
     return confirmed ?? false;
+  }
+
+  static Future<ExportPathAction?> showExportPathActionDialog(
+    BuildContext context, {
+    required String currentLabel,
+  }) {
+    return showDialog<ExportPathAction>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          'Thư mục xuất ghi chú (.txt)',
+          style: dialogContext.textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xxl,
+                vertical: AppSpacing.xs,
+              ),
+              child: Text(
+                'Hiện tại: $currentLabel',
+                style: dialogContext.textTheme.bodySmall,
+              ),
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.folder_rounded,
+                color: dialogContext.colorScheme.primary,
+              ),
+              title: Text(
+                'Chọn thư mục khác',
+                style: dialogContext.textTheme.bodyMedium,
+              ),
+              onTap: () => Navigator.pop(dialogContext, ExportPathAction.pickNew),
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.restore_rounded,
+                color: dialogContext.semanticColors.textMuted,
+              ),
+              title: Text(
+                'Khôi phục mặc định (Downloads)',
+                style: dialogContext.textTheme.bodyMedium,
+              ),
+              onTap: () =>
+                  Navigator.pop(dialogContext, ExportPathAction.resetDefault),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

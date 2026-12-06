@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/debug/debug_tools_section.dart';
+import 'package:just_a_note_app/services/note_export_service.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
@@ -18,6 +19,7 @@ class SettingsScreen extends StatelessWidget {
   final TagViewModel tagViewModel;
   final TodoViewModel todoViewModel;
   final AuthViewModel authViewModel;
+  final NoteExportService? exportService;
   const SettingsScreen({
     super.key,
     required this.settingsViewModel,
@@ -25,7 +27,61 @@ class SettingsScreen extends StatelessWidget {
     required this.tagViewModel,
     required this.todoViewModel,
     required this.authViewModel,
+    this.exportService,
   });
+
+  Future<void> _handleExportPathTap(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final settings = settingsViewModel.settings;
+    final service = exportService ?? NoteExportService();
+
+    if (settings.exportPath != null) {
+      final action = await SettingsDialogs.showExportPathActionDialog(
+        context,
+        currentLabel:
+            settings.exportPathLabel ?? NoteExportService.defaultDirectoryLabel,
+      );
+      if (action == null) return;
+      if (action == ExportPathAction.resetDefault) {
+        await settingsViewModel.resetExportPath();
+        if (!messenger.mounted) return;
+        messenger
+          ..clearSnackBars()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('Đã đặt lại thư mục xuất về Downloads (Mặc định)'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        return;
+      }
+    }
+
+    try {
+      final picked = await service.pickExportDirectory();
+      if (picked == null) return;
+      await settingsViewModel.setExportPath(picked.uri, label: picked.label);
+      if (!messenger.mounted) return;
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Đã chọn thư mục xuất: ${picked.label}'),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+    } on NoteExportException catch (e) {
+      if (!messenger.mounted) return;
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -317,6 +373,23 @@ class SettingsScreen extends StatelessWidget {
                       color: semantic.textMuted,
                     ),
                     onTap: () => ManageTagsSheet.show(context, tagViewModel),
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: Icon(Icons.folder, color: primary),
+                    title: Text(
+                      'Thư mục xuất ghi chú (.txt)',
+                      style: textTheme.bodyLarge,
+                    ),
+                    subtitle: Text(
+                      settings.exportPathLabel ?? 'Downloads (Mặc định)',
+                      style: textTheme.bodySmall,
+                    ),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: semantic.textMuted,
+                    ),
+                    onTap: () => _handleExportPathTap(context),
                   ),
                   const Divider(),
                   ListTile(

@@ -28,6 +28,9 @@ class AppSettings {
   showCharacterCount; // Hiển thị bộ đếm số ký tự trong NoteEditorScreen
   final bool
   moveCheckedToBottom; // Chuyển công việc đã hoàn thành xuống cuối (Todo)
+  // null = thư mục Downloads mặc định; khác null = SAF tree URI (Android) hoặc path tùy chỉnh
+  final String? exportPath;
+  final String? exportPathLabel;
 
   const AppSettings({
     this.accentColor = AppAccentColor.inkBlack,
@@ -37,6 +40,8 @@ class AppSettings {
     this.autoFocusOnEdit = false,
     this.showCharacterCount = true,
     this.moveCheckedToBottom = true,
+    this.exportPath,
+    this.exportPathLabel,
   });
 
   // Chuyển cấu hình thành Map<String, String> (Key - Value) để lưu vào bảng settings
@@ -49,11 +54,15 @@ class AppSettings {
       'autoFocusOnEdit': autoFocusOnEdit.toString(),
       'showCharacterCount': showCharacterCount.toString(),
       'moveCheckedToBottom': moveCheckedToBottom.toString(),
+      'exportPath': exportPath ?? '',
+      'exportPathLabel': exportPathLabel ?? '',
     };
   }
 
   // Đọc Map<String, String> (Key - Value) từ SQLite chuyển ngược lại thành AppSettings
   factory AppSettings.fromMap(Map<String, String> map) {
+    final rawExportPath = map['exportPath']?.trim();
+    final rawExportPathLabel = map['exportPathLabel']?.trim();
     return AppSettings(
       accentColor: AppAccentColor.fromName(map['accentColor']),
       sortOrder: NoteSortOrder.fromName(map['sortOrder']),
@@ -62,6 +71,13 @@ class AppSettings {
       autoFocusOnEdit: (map['autoFocusOnEdit'] ?? 'false') == 'true',
       showCharacterCount: (map['showCharacterCount'] ?? 'true') == 'true',
       moveCheckedToBottom: (map['moveCheckedToBottom'] ?? 'true') == 'true',
+      exportPath: rawExportPath != null && rawExportPath.isNotEmpty
+          ? rawExportPath
+          : null,
+      exportPathLabel:
+          rawExportPathLabel != null && rawExportPathLabel.isNotEmpty
+          ? rawExportPathLabel
+          : null,
     );
   }
 
@@ -73,6 +89,9 @@ class AppSettings {
     bool? autoFocusOnEdit,
     bool? showCharacterCount,
     bool? moveCheckedToBottom,
+    String? exportPath,
+    String? exportPathLabel,
+    bool clearExportPath = false,
   }) {
     return AppSettings(
       accentColor: accentColor ?? this.accentColor,
@@ -82,6 +101,10 @@ class AppSettings {
       autoFocusOnEdit: autoFocusOnEdit ?? this.autoFocusOnEdit,
       showCharacterCount: showCharacterCount ?? this.showCharacterCount,
       moveCheckedToBottom: moveCheckedToBottom ?? this.moveCheckedToBottom,
+      exportPath: clearExportPath ? null : (exportPath ?? this.exportPath),
+      exportPathLabel: clearExportPath
+          ? null
+          : (exportPathLabel ?? this.exportPathLabel),
     );
   }
 }

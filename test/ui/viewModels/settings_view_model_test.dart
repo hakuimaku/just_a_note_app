@@ -160,5 +160,28 @@ void main() {
       expect(repo.restoreCalls, 1);
       expect(reloadCalls, 1);
     });
+
+    test('setExportPath và resetExportPath cập nhật và khôi phục về Downloads mặc định', () async {
+      final repo = FakeSettingsRepository();
+      final vm = SettingsViewModel(repository: repo);
+      await Future<void>.delayed(Duration.zero);
+      addTearDown(vm.dispose);
+
+      expect(vm.settings.exportPath, isNull);
+      expect(vm.settings.exportPathLabel, isNull);
+
+      await vm.setExportPath('content://tree/notes', label: 'Documents/Notes');
+      expect(vm.settings.exportPath, 'content://tree/notes');
+      expect(vm.settings.exportPathLabel, 'Documents/Notes');
+
+      // Kiểm tra round-trip qua toMap / fromMap của AppSettings
+      final restored = AppSettings.fromMap(vm.settings.toMap());
+      expect(restored.exportPath, 'content://tree/notes');
+      expect(restored.exportPathLabel, 'Documents/Notes');
+
+      await vm.resetExportPath();
+      expect(vm.settings.exportPath, isNull);
+      expect(vm.settings.exportPathLabel, isNull);
+    });
   });
 }

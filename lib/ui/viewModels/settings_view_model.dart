@@ -81,6 +81,36 @@ class SettingsViewModel extends ChangeNotifier {
     await _updateSettings(_settings.copyWith(moveCheckedToBottom: value));
   }
 
+  Future<void> setExportPath(String path, {String? label}) async {
+    final normalizedPath = path.trim();
+    if (normalizedPath.isEmpty) {
+      await resetExportPath();
+      return;
+    }
+    final normalizedLabel = label?.trim();
+    final effectiveLabel =
+        normalizedLabel != null && normalizedLabel.isNotEmpty
+        ? normalizedLabel
+        : normalizedPath;
+    if (_settings.exportPath == normalizedPath &&
+        _settings.exportPathLabel == effectiveLabel) {
+      return;
+    }
+    await _updateSettings(
+      _settings.copyWith(
+        exportPath: normalizedPath,
+        exportPathLabel: effectiveLabel,
+      ),
+    );
+  }
+
+  Future<void> resetExportPath() async {
+    if (_settings.exportPath == null && _settings.exportPathLabel == null) {
+      return;
+    }
+    await _updateSettings(_settings.copyWith(clearExportPath: true));
+  }
+
   // Trả snapshot về cho ngữ cảnh gọi (SnackBar) tự quản lý vòng đời, tránh xung đột khi reset liên tiếp
   Future<AppDataSnapshot?> resetAllAppData({
     Future<void> Function()? onReloadData,
