@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:just_a_note_app/repositories/settings_repository.dart';
 import 'package:just_a_note_app/services/auth_service.dart';
+import 'package:just_a_note_app/services/sync_service.dart';
 
 class AuthViewModel extends ChangeNotifier {
   final AuthService _authService;
+  final SyncService? _syncService;
+  final SettingsRepository _settingsRepository;
   StreamSubscription<AuthUser?>? _subscription;
 
   AuthUser? _currentUser;
@@ -16,13 +20,59 @@ class AuthViewModel extends ChangeNotifier {
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
-  AuthViewModel({AuthService? authService})
-    : _authService = authService ?? AuthService() {
+  bool _isSyncing = false;
+  bool get isSyncing => _isSyncing;
+
+  DateTime? _lastSyncAt;
+  DateTime? get lastSyncAt => _lastSyncAt;
+
+  String? _syncError;
+  String? get syncError => _syncError;
+
+  AuthViewModel({
+    AuthService? authService,
+    SyncService? syncService,
+    SettingsRepository? settingsRepository,
+  }) : _authService = authService ?? AuthService(),
+       _syncService = syncService,
+       _settingsRepository = settingsRepository ?? SettingsRepository() {
     _currentUser = _authService.currentUser;
     _subscription = _authService.authStateChanges.listen((user) {
       _currentUser = user;
       notifyListeners();
     });
+    _loadLastSyncAt();
+  }
+
+  Future<void> _loadLastSyncAt() async {
+    try {
+      _lastSyncAt = await _settingsRepository.getLastSyncAt();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<bool> syncNow({
+    required Future<void> Function() onSynced,
+  }) async {
+    final uid = _currentUser?.uid;
+    if (uid == null || _isSyncing) return false;
+    _isSyncing = true;
+    _syncError = null;
+    notifyListeners();
+    try {
+      final service = _syncService ?? SyncService();
+      final syncTime = await service.syncAll(uid);
+      _lastSyncAt = syncTime;
+      await onSynced();
+      return true;
+    } catch (e) {
+      _syncError = 'Đồng bộ thất bại. Vui lòng kiểm tra mạng và thử lại.';
+      debugPrint('AuthViewModel.syncNow error: $e');
+      return false;
+    } finally {
+      _isSyncing = false;
+      notifyListeners();
+    }
   }
 
   Future<bool> signInWithGoogle() async {

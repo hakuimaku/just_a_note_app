@@ -62,4 +62,13 @@ class FakeNoteRepository implements NoteRepository {
     emptyTrashCalls++;
     _storage.removeWhere((n) => n.deletedAt != null);
   }
+
+  @override
+  Future<List<Note>> getAllNotesForSync() async => List<Note>.of(_storage);
+
+  @override
+  Future<void> upsertNoteFromSync(Note note, List<int> tagIds) async {
+    _storage.removeWhere((n) => n.id == note.id);
+    _storage.add(note);
+  }
 }

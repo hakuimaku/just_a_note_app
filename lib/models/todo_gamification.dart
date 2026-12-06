@@ -7,6 +7,7 @@ class TodoProgress {
   final String? lastCompletedDate;
   final int totalCompletedCount;
   final int onTimeCompletedCount;
+  final DateTime? updatedAt;
 
   const TodoProgress({
     this.totalXp = 0,
@@ -15,6 +16,7 @@ class TodoProgress {
     this.lastCompletedDate,
     this.totalCompletedCount = 0,
     this.onTimeCompletedCount = 0,
+    this.updatedAt,
   });
 
   static const int baseXpPerTodo = 10;
@@ -57,10 +59,12 @@ class TodoProgress {
       'lastCompletedDate': lastCompletedDate,
       'totalCompletedCount': totalCompletedCount,
       'onTimeCompletedCount': onTimeCompletedCount,
+      'updatedAt': updatedAt?.toIso8601String(),
     };
   }
 
   factory TodoProgress.fromMap(Map<String, Object?> map) {
+    final updatedStr = map['updatedAt'] as String?;
     return TodoProgress(
       totalXp: (map['totalXp'] as int?) ?? 0,
       currentStreak: (map['currentStreak'] as int?) ?? 0,
@@ -68,6 +72,7 @@ class TodoProgress {
       lastCompletedDate: map['lastCompletedDate'] as String?,
       totalCompletedCount: (map['totalCompletedCount'] as int?) ?? 0,
       onTimeCompletedCount: (map['onTimeCompletedCount'] as int?) ?? 0,
+      updatedAt: updatedStr != null ? DateTime.parse(updatedStr) : null,
     );
   }
 
@@ -78,6 +83,7 @@ class TodoProgress {
     String? lastCompletedDate,
     int? totalCompletedCount,
     int? onTimeCompletedCount,
+    DateTime? updatedAt,
   }) {
     return TodoProgress(
       totalXp: totalXp ?? this.totalXp,
@@ -86,6 +92,7 @@ class TodoProgress {
       lastCompletedDate: lastCompletedDate ?? this.lastCompletedDate,
       totalCompletedCount: totalCompletedCount ?? this.totalCompletedCount,
       onTimeCompletedCount: onTimeCompletedCount ?? this.onTimeCompletedCount,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }

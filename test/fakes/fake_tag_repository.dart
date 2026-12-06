@@ -59,4 +59,13 @@ class FakeTagRepository implements TagRepository {
     deletedIds.add(id);
     _storage.removeWhere((t) => t.id == id);
   }
+
+  @override
+  Future<List<Tag>> getAllTagsForSync() async => List<Tag>.of(_storage);
+
+  @override
+  Future<void> upsertTagFromSync(Tag tag) async {
+    _storage.removeWhere((t) => t.id == tag.id);
+    _storage.add(tag);
+  }
 }

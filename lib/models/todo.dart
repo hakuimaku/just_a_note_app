@@ -10,9 +10,11 @@ class Todo {
   final DateTime? completedAt;
   final bool xpAwarded;
   final DateTime createdAt;
+  final DateTime? updatedAt;
   final String? noteId;
   // Danh sách số phút báo trước (vd: 10080 = 7 ngày, 4320 = 3 ngày, 1440 = 1 ngày, 0 = đúng giờ)
   final List<int> reminderMinutes;
+  final bool isDeleted;
 
   Todo({
     required this.id,
@@ -26,8 +28,10 @@ class Todo {
     this.completedAt,
     this.xpAwarded = false,
     required this.createdAt,
+    this.updatedAt,
     this.noteId,
     this.reminderMinutes = const [],
+    this.isDeleted = false,
   }) : endDate = endDate ?? dueDate;
 
   DateTime get startDate => dueDate;
@@ -70,8 +74,10 @@ class Todo {
       'completedAt': completedAt?.toIso8601String(),
       'xpAwarded': xpAwarded ? 1 : 0,
       'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt?.toIso8601String(),
       'noteId': noteId,
       'reminderMinutes': reminderMinutes.join(','),
+      'isDeleted': isDeleted ? 1 : 0,
     };
   }
 
@@ -100,8 +106,12 @@ class Todo {
           completedAtStr != null ? DateTime.parse(completedAtStr) : null,
       xpAwarded: ((map['xpAwarded'] as int?) ?? 0) == 1,
       createdAt: DateTime.parse(map['createdAt'] as String),
+      updatedAt: map['updatedAt'] != null
+          ? DateTime.parse(map['updatedAt'] as String)
+          : null,
       noteId: map['noteId'] as String?,
       reminderMinutes: reminderMinutes,
+      isDeleted: ((map['isDeleted'] as int?) ?? 0) == 1,
     );
   }
 
@@ -120,9 +130,11 @@ class Todo {
     bool clearCompletedAt = false,
     bool? xpAwarded,
     DateTime? createdAt,
+    DateTime? updatedAt,
     String? noteId,
     bool clearNoteId = false,
     List<int>? reminderMinutes,
+    bool? isDeleted,
   }) {
     return Todo(
       id: id ?? this.id,
@@ -137,8 +149,10 @@ class Todo {
           clearCompletedAt ? null : (completedAt ?? this.completedAt),
       xpAwarded: xpAwarded ?? this.xpAwarded,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       noteId: clearNoteId ? null : (noteId ?? this.noteId),
       reminderMinutes: reminderMinutes ?? this.reminderMinutes,
+      isDeleted: isDeleted ?? this.isDeleted,
     );
   }
 }

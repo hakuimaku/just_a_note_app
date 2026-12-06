@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/debug/debug_tools_section.dart';
 import 'package:just_a_note_app/services/note_export_service.dart';
@@ -156,7 +157,7 @@ class SettingsScreen extends StatelessWidget {
                         }
                       },
                     )
-                  else
+                  else ...[
                     ListTile(
                       leading: CircleAvatar(
                         backgroundColor: primary.withValues(alpha: 0.12),
@@ -202,6 +203,61 @@ class SettingsScreen extends StatelessWidget {
                         child: const Text('Đăng xuất'),
                       ),
                     ),
+                    const Divider(height: 1),
+                    ListTile(
+                      enabled: !authViewModel.isSyncing,
+                      leading: authViewModel.isSyncing
+                          ? SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: primary,
+                              ),
+                            )
+                          : Icon(Icons.sync_rounded, color: primary),
+                      title: Text(
+                        authViewModel.isSyncing
+                            ? 'Đang đồng bộ dữ liệu...'
+                            : 'Sao lưu / Đồng bộ ngay',
+                        style: textTheme.bodyLarge,
+                      ),
+                      subtitle: Text(
+                        authViewModel.lastSyncAt != null
+                            ? 'Đồng bộ gần nhất: ${DateFormat('dd/MM/yyyy HH:mm').format(authViewModel.lastSyncAt!)}'
+                            : 'Chưa từng đồng bộ lên đám mây',
+                        style: textTheme.bodySmall,
+                      ),
+                      trailing: Icon(
+                        Icons.cloud_upload_outlined,
+                        color: semantic.textMuted,
+                      ),
+                      onTap: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final ok = await authViewModel.syncNow(
+                          onSynced: () async {
+                            await tagViewModel.loadTags();
+                            await noteViewModel.loadNotes();
+                            await todoViewModel.reload();
+                            await settingsViewModel.loadSettings();
+                          },
+                        );
+                        if (!messenger.mounted) return;
+                        messenger
+                          ..clearSnackBars()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                ok
+                                    ? 'Đã sao lưu & đồng bộ dữ liệu thành công!'
+                                    : (authViewModel.syncError ??
+                                          'Đồng bộ thất bại'),
+                              ),
+                            ),
+                          );
+                      },
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: AppSpacing.xxl),

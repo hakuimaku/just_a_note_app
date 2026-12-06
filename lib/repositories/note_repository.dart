@@ -45,11 +45,12 @@ class NoteRepository {
     }
   }
 
-  // Lấy tất cả ghi chú từ SQLite
+  // Lấy tất cả ghi chú chưa bị xóa vĩnh viễn từ SQLite
   Future<List<Note>> getAllNotes() async {
     final db = await _dbHelper.database;
     final maps = await db.query(
       DatabaseHelper.noteTable,
+      where: 'isDeleted = 0',
       orderBy: 'COALESCE(updatedAt, createdAt) DESC',
     );
     final List<Note> notes = [];
@@ -88,23 +89,77 @@ class NoteRepository {
 
   Future<void> deleteNote(String id) async {
     final db = await _dbHelper.database;
-    await db.delete(DatabaseHelper.noteTable, where: 'id = ?', whereArgs: [id]);
+    await db.update(
+      DatabaseHelper.noteTable,
+      {'isDeleted': 1, 'updatedAt': DateTime.now().toIso8601String()},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
   Future<void> deleteExpiredTrashNotes() async {
     final db = await _dbHelper.database;
-    final cutoff = DateTime.now()
-        .subtract(const Duration(days: 30))
-        .toIso8601String();
-    await db.delete(
+    final now = DateTime.now();
+    final cutoff = now.subtract(const Duration(days: 30)).toIso8601String();
+    await db.update(
       DatabaseHelper.noteTable,
-      where: 'deletedAt IS NOT NULL AND deletedAt <= ?',
+      {'isDeleted': 1, 'updatedAt': now.toIso8601String()},
+      where: 'deletedAt IS NOT NULL AND deletedAt <= ? AND isDeleted = 0',
       whereArgs: [cutoff],
     );
   }
 
   Future<void> emptyTrash() async {
     final db = await _dbHelper.database;
-    await db.delete(DatabaseHelper.noteTable, where: 'deletedAt IS NOT NULL');
+    await db.update(
+      DatabaseHelper.noteTable,
+      {'isDeleted': 1, 'updatedAt': DateTime.now().toIso8601String()},
+      where: 'deletedAt IS NOT NULL AND isDeleted = 0',
+    );
+  }
+
+  // Dùng cho SyncService: lấy toàn bộ bản ghi kể cả isDeleted = 1
+  Future<List<Note>> getAllNotesForSync() async {
+    final db = await _dbHelper.database;
+    final maps = await db.query(DatabaseHelper.noteTable);
+    final List<Note> notes = [];
+    for (final map in maps) {
+      final noteId = map['id'] as String;
+      final tags = await _getTagsForNote(db, noteId);
+      notes.add(Note.fromMap(map, tags: tags));
+    }
+    return notes;
+  }
+
+  // Dùng cho SyncService: ghi đè từ Firestore xuống SQLite giữ nguyên updatedAt từ cloud
+  Future<void> upsertNoteFromSync(Note note, List<int> tagIds) async {
+    final db = await _dbHelper.database;
+    await db.transaction((txn) async {
+      await txn.insert(
+        DatabaseHelper.noteTable,
+        note.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      await txn.delete(
+        DatabaseHelper.noteTagTable,
+        where: 'noteId = ?',
+        whereArgs: [note.id],
+      );
+      for (final tagId in tagIds) {
+        final existing = await txn.query(
+          DatabaseHelper.tagTable,
+          columns: ['id'],
+          where: 'id = ? AND isDeleted = 0',
+          whereArgs: [tagId],
+          limit: 1,
+        );
+        if (existing.isNotEmpty) {
+          await txn.insert(DatabaseHelper.noteTagTable, {
+            'noteId': note.id,
+            'tagId': tagId,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+      }
+    });
   }
 }

@@ -8,7 +8,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _dbName = 'just_a_note.db';
-  static const int _dbVersion = 10;
+  static const int _dbVersion = 11;
   // Tên các bảng dùng chung cho các Repository
   static const String noteTable = 'notes';
   static const String tagTable = 'tags';
@@ -55,7 +55,8 @@ class DatabaseHelper {
         archivedAt TEXT,
         isPinned INTEGER NOT NULL DEFAULT 0,
         imagePath TEXT,
-        backgroundColor INTEGER
+        backgroundColor INTEGER,
+        isDeleted INTEGER NOT NULL DEFAULT 0
       )
     ''');
 
@@ -63,7 +64,9 @@ class DatabaseHelper {
       CREATE TABLE $tagTable(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
-        color INTEGER NOT NULL
+        color INTEGER NOT NULL,
+        updatedAt TEXT,
+        isDeleted INTEGER NOT NULL DEFAULT 0
       )
     ''');
 
@@ -97,8 +100,10 @@ class DatabaseHelper {
         completedAt TEXT,
         xpAwarded INTEGER NOT NULL DEFAULT 0,
         createdAt TEXT NOT NULL,
+        updatedAt TEXT,
         noteId TEXT REFERENCES $noteTable(id) ON DELETE SET NULL,
-        reminderMinutes TEXT NOT NULL DEFAULT ''
+        reminderMinutes TEXT NOT NULL DEFAULT '',
+        isDeleted INTEGER NOT NULL DEFAULT 0
       )
     ''');
     await db.execute(
@@ -115,7 +120,8 @@ class DatabaseHelper {
         bestStreak INTEGER NOT NULL DEFAULT 0,
         lastCompletedDate TEXT,
         totalCompletedCount INTEGER NOT NULL DEFAULT 0,
-        onTimeCompletedCount INTEGER NOT NULL DEFAULT 0
+        onTimeCompletedCount INTEGER NOT NULL DEFAULT 0,
+        updatedAt TEXT
       )
     ''');
     await db.execute('''
@@ -211,6 +217,58 @@ class DatabaseHelper {
           'ALTER TABLE $noteTable ADD COLUMN backgroundColor INTEGER',
         );
       }
+    }
+    if (oldVersion < 11) {
+      await _addColumnIfMissing(
+        db,
+        noteTable,
+        'isDeleted',
+        'INTEGER NOT NULL DEFAULT 0',
+      );
+      await _addColumnIfMissing(db, tagTable, 'updatedAt', 'TEXT');
+      await _addColumnIfMissing(
+        db,
+        tagTable,
+        'isDeleted',
+        'INTEGER NOT NULL DEFAULT 0',
+      );
+      await _addColumnIfMissing(db, todoTable, 'updatedAt', 'TEXT');
+      await _addColumnIfMissing(
+        db,
+        todoTable,
+        'isDeleted',
+        'INTEGER NOT NULL DEFAULT 0',
+      );
+      await _addColumnIfMissing(db, todoProgressTable, 'updatedAt', 'TEXT');
+
+      final nowIso = DateTime.now().toIso8601String();
+      await db.execute(
+        'UPDATE $noteTable SET updatedAt = createdAt WHERE updatedAt IS NULL',
+      );
+      await db.execute(
+        'UPDATE $todoTable SET updatedAt = createdAt WHERE updatedAt IS NULL',
+      );
+      await db.execute(
+        'UPDATE $tagTable SET updatedAt = ? WHERE updatedAt IS NULL',
+        [nowIso],
+      );
+      await db.execute(
+        'UPDATE $todoProgressTable SET updatedAt = ? WHERE updatedAt IS NULL',
+        [nowIso],
+      );
+    }
+  }
+
+  Future<void> _addColumnIfMissing(
+    Database db,
+    String table,
+    String column,
+    String definition,
+  ) async {
+    final columns = await db.rawQuery('PRAGMA table_info($table)');
+    final columnNames = columns.map((c) => c['name'] as String).toSet();
+    if (!columnNames.contains(column)) {
+      await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
     }
   }
 
