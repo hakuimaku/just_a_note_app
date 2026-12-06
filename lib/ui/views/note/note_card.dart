@@ -12,6 +12,7 @@ class NoteCard extends StatelessWidget {
   final int maxLines;
   final ({int done, int total})? todoProgress;
   final VoidCallback? onTogglePin;
+  final bool isGrid;
 
   const NoteCard({
     super.key,
@@ -21,6 +22,7 @@ class NoteCard extends StatelessWidget {
     this.maxLines = 3,
     this.todoProgress,
     this.onTogglePin,
+    this.isGrid = false,
   });
 
   @override
@@ -33,21 +35,65 @@ class NoteCard extends StatelessWidget {
     final hasImage = imagePath != null && imagePath.isNotEmpty;
     final tags = note.tags ?? const [];
 
+    final pad = isGrid ? AppSpacing.lg : AppSpacing.xl;
     // Khi có nhãn, bỏ padding đáy để các hình chữ nhật bookmark dính sát mép dưới thẻ.
     final cardPadding = tags.isEmpty
-        ? AppInsets.page
-        : const EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            AppSpacing.xl,
-            AppSpacing.xl,
-            0,
-          );
+        ? EdgeInsets.all(pad)
+        : EdgeInsets.fromLTRB(pad, pad, pad, 0);
 
     final scheme = AppColors.noteSchemeOf(note.backgroundColor);
     final hasCustomColor = scheme != null;
+    final hasTodoProgress = todoProgress != null && todoProgress!.total > 0;
+
+    final todoBadge = hasTodoProgress
+        ? Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.xxs,
+            ),
+            decoration: BoxDecoration(
+              color: scheme?.surface ?? context.semanticColors.subtleSurface,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.checklist_rounded,
+                  size: 13,
+                  color: todoProgress!.done == todoProgress!.total
+                      ? (scheme?.accent ?? context.colorScheme.primary)
+                      : context.semanticColors.textSecondary,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Text(
+                  '${todoProgress!.done}/${todoProgress!.total}',
+                  style: TextStyle(
+                    fontSize: AppTypography.caption,
+                    fontWeight: FontWeight.w600,
+                    color: todoProgress!.done == todoProgress!.total
+                        ? (scheme?.accent ?? context.colorScheme.primary)
+                        : context.semanticColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          )
+        : null;
 
     return Card(
       color: scheme?.base,
+      shape: note.isPinned
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              side: BorderSide(
+                color:
+                    scheme?.border ??
+                    context.colorScheme.primary.withValues(alpha: 0.28),
+                width: 1.2,
+              ),
+            )
+          : null,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -58,10 +104,10 @@ class NoteCard extends StatelessWidget {
               Image.file(
                 File(imagePath),
                 width: double.infinity,
-                height: 150,
+                height: isGrid ? 110 : 150,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => Container(
-                  height: 100,
+                  height: isGrid ? 80 : 100,
                   color:
                       scheme?.surface ?? context.semanticColors.subtleSurface,
                   alignment: Alignment.center,
@@ -79,9 +125,13 @@ class NoteCard extends StatelessWidget {
                   if (hasTitle)
                     Text(
                       title,
-                      maxLines: 1,
+                      maxLines: isGrid ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.titleMedium,
+                      style: isGrid
+                          ? context.textTheme.titleMedium?.copyWith(
+                              fontSize: AppTypography.body,
+                            )
+                          : context.textTheme.titleMedium,
                     ),
                   if (hasTitle && hasContent)
                     const SizedBox(height: AppSpacing.xs),
@@ -92,13 +142,21 @@ class NoteCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: context.textTheme.bodyMedium?.copyWith(
                         height: 1.4,
+                        fontSize: isGrid ? AppTypography.bodySmall : null,
                         color: hasTitle
                             ? context.semanticColors.textSecondary
                             : context.colorScheme.onSurface,
                       ),
                     ),
-                  if (hasTitle || hasContent)
-                    const SizedBox(height: AppSpacing.md),
+                  if (isGrid && todoBadge != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: todoBadge,
+                    ),
+                  ],
+                  if (hasTitle || hasContent || (isGrid && todoBadge != null))
+                    SizedBox(height: isGrid ? AppSpacing.sm : AppSpacing.md),
                   Row(
                     children: [
                       Expanded(
@@ -107,66 +165,35 @@ class NoteCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.textTheme.bodySmall?.copyWith(
+                            fontSize: isGrid ? AppTypography.caption : null,
                             color: hasCustomColor
                                 ? context.semanticColors.textSecondary
                                 : context.semanticColors.textMuted,
                           ),
                         ),
                       ),
-                      if (todoProgress != null && todoProgress!.total > 0) ...[
+                      if (!isGrid && todoBadge != null) ...[
                         const SizedBox(width: AppSpacing.md),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.xxs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: scheme?.surface ??
-                                context.semanticColors.subtleSurface,
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.checklist_rounded,
-                                size: 13,
-                                color: todoProgress!.done == todoProgress!.total
-                                    ? (scheme?.accent ??
-                                          context.colorScheme.primary)
-                                    : context.semanticColors.textSecondary,
-                              ),
-                              const SizedBox(width: AppSpacing.xs),
-                              Text(
-                                '${todoProgress!.done}/${todoProgress!.total}',
-                                style: TextStyle(
-                                  fontSize: AppTypography.caption,
-                                  fontWeight: FontWeight.w600,
-                                  color:
-                                      todoProgress!.done == todoProgress!.total
-                                      ? (scheme?.accent ??
-                                            context.colorScheme.primary)
-                                      : context.semanticColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        todoBadge,
                       ],
                       if (onTogglePin != null || note.isPinned) ...[
-                        const SizedBox(width: AppSpacing.sm),
+                        const SizedBox(width: AppSpacing.xs),
                         InkWell(
                           onTap: onTogglePin,
                           borderRadius: BorderRadius.circular(AppRadius.sm),
                           child: Padding(
                             padding: const EdgeInsets.all(AppSpacing.xs),
                             child: Icon(
-                              Icons.push_pin,
-                              size: AppIconSize.sm,
+                              note.isPinned
+                                  ? Icons.push_pin_rounded
+                                  : Icons.push_pin_outlined,
+                              size: isGrid ? 16 : AppIconSize.sm,
                               color: note.isPinned
                                   ? (scheme?.accent ??
                                         context.colorScheme.primary)
-                                  : context.semanticColors.textMuted,
+                                  : context.semanticColors.textMuted.withValues(
+                                      alpha: 0.7,
+                                    ),
                             ),
                           ),
                         ),
@@ -174,7 +201,7 @@ class NoteCard extends StatelessWidget {
                     ],
                   ),
                   if (tags.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.lg),
+                    SizedBox(height: isGrid ? AppSpacing.md : AppSpacing.lg),
                     NoteTagChip(tags: tags),
                   ],
                 ],

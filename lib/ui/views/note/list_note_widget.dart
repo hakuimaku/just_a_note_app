@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:just_a_note_app/core/date_time_ext.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/core/vietnamese_search.dart';
+import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/models/todo.dart';
 import 'package:just_a_note_app/ui/app_search_bar.dart';
@@ -10,11 +12,12 @@ import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
-import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
 import 'package:just_a_note_app/ui/views/note/note_card.dart';
 import 'package:just_a_note_app/ui/views/note/note_editor_screen.dart';
 
 class ListNoteWidget extends StatelessWidget {
+  static const int _gridMaxPreviewLines = 9;
+
   final NoteViewModel viewModel;
   final TagViewModel tagViewModel;
   final SettingsViewModel settingsViewModel;
@@ -38,6 +41,125 @@ class ListNoteWidget extends StatelessWidget {
     this.onClearSearch,
   });
 
+  Widget _buildNoteGridItem(BuildContext context, Note note) {
+    final semantic = context.semanticColors;
+
+    return Dismissible(
+      key: ValueKey('note-${note.id}'),
+      direction: DismissDirection.horizontal,
+      background: _ArchiveSwipeBackground(
+        alignment: Alignment.centerLeft,
+        backgroundColor: semantic.actionArchive,
+        foregroundColor: semantic.onAction,
+      ),
+      secondaryBackground: _ArchiveSwipeBackground(
+        alignment: Alignment.centerRight,
+        backgroundColor: semantic.actionArchive,
+        foregroundColor: semantic.onAction,
+      ),
+      onDismissed: (_) {
+        HapticFeedback.mediumImpact();
+        final messenger = ScaffoldMessenger.of(context);
+        final wasPinned = note.isPinned;
+        viewModel.archiveNote(note.id);
+        if (!messenger.mounted) return;
+        messenger
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                wasPinned
+                    ? 'Đã lưu trữ và bỏ ghim ghi chú'
+                    : 'Đã chuyển ghi chú vào lưu trữ',
+              ),
+              duration: const Duration(seconds: 3),
+              persist: false,
+              action: SnackBarAction(
+                label: 'Hoàn tác',
+                onPressed: () {
+                  viewModel.unarchiveNote(note.id, restorePinned: wasPinned);
+                },
+              ),
+            ),
+          );
+      },
+      child: NoteCard(
+        note: note,
+        isGrid: true,
+        maxLines: _gridMaxPreviewLines,
+        timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
+        todoProgress: todoViewModel?.todoProgressForNote(note.id),
+        onTogglePin: () {
+          HapticFeedback.lightImpact();
+          final messenger = ScaffoldMessenger.of(context);
+          final willPin = !note.isPinned;
+          viewModel.togglePinNote(note.id);
+          if (!messenger.mounted) return;
+          messenger
+            ..clearSnackBars()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  willPin ? 'Đã ghim ghi chú' : 'Đã bỏ ghim ghi chú',
+                ),
+                duration: const Duration(seconds: 2),
+                persist: false,
+                action: SnackBarAction(
+                  label: 'Hoàn tác',
+                  onPressed: () {
+                    viewModel.togglePinNote(note.id);
+                  },
+                ),
+              ),
+            );
+        },
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => NoteEditorScreen(
+                viewModel: viewModel,
+                note: note,
+                tagViewModel: tagViewModel,
+                settingsViewModel: settingsViewModel,
+                todoViewModel: todoViewModel,
+                onOpenTodoScreen: onOpenTodoScreen,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  SliverPadding _buildNoteGridSliver(
+    BuildContext context,
+    List<Note> items, {
+    required EdgeInsets padding,
+  }) {
+    // Dùng StaggeredGrid.count + StaggeredGridTile.fit (RenderBox) thay cho
+    // SliverMasonryGrid/MasonryGridView vì RenderSliverMasonryGrid 0.7.0 có bug
+    // scrollOffsetCorrection khi cuộn qua sliver và cache sai cột khi item đổi
+    // chiều cao hoặc đổi vị trí (vd: thêm ảnh vào ghi chú).
+    return SliverPadding(
+      padding: padding,
+      sliver: SliverToBoxAdapter(
+        child: StaggeredGrid.count(
+          crossAxisCount: 2,
+          mainAxisSpacing: AppSpacing.md,
+          crossAxisSpacing: AppSpacing.md,
+          children: [
+            for (final note in items)
+              StaggeredGridTile.fit(
+                key: ValueKey('tile-${note.id}'),
+                crossAxisCellCount: 1,
+                child: _buildNoteGridItem(context, note),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final semantic = context.semanticColors;
@@ -49,7 +171,6 @@ class ListNoteWidget extends StatelessWidget {
         ?todoViewModel,
       ]),
       builder: (context, child) {
-        // Lọc ra các ghi chú có tag được chọn (nếu có) và khớp từ khóa tìm kiếm tiếng Việt
         final allNotes = viewModel.notes;
         final hasSearch = searchQuery.trim().isNotEmpty;
         final notes = allNotes.where((n) {
@@ -60,6 +181,9 @@ class ListNoteWidget extends StatelessWidget {
           if (!hasSearch) return true;
           return matchesVietnameseQuery(n.title, searchQuery);
         }).toList();
+
+        final pinnedNotes = notes.where((n) => n.isPinned).toList();
+        final otherNotes = notes.where((n) => !n.isPinned).toList();
 
         final searchHint = selectedTag != null
             ? 'Tìm trong ${selectedTag!.name}'
@@ -100,6 +224,10 @@ class ListNoteWidget extends StatelessWidget {
           emptyWidget = null;
         }
 
+        final horizontalPadding = AppInsets.listWithFab.left;
+        final topPadding = AppInsets.listWithFab.top;
+        final fabBottomPadding = AppInsets.listWithFab.bottom;
+
         return PullToSearchContainer(
           key: ValueKey(selectedTag?.id),
           enabled: onSearchChanged != null,
@@ -115,143 +243,144 @@ class ListNoteWidget extends StatelessWidget {
                   hasScrollBody: false,
                   child: emptyWidget,
                 )
-              else
+              else if (pinnedNotes.isNotEmpty) ...[
                 SliverPadding(
-                  padding: AppInsets.listWithFab,
-                  sliver: SliverList.separated(
-                  itemCount: notes.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: AppSpacing.lg),
-                  itemBuilder: (context, index) {
-                    final note = notes[index];
-
-            // key giúp Flutter nhận đúng item khi thêm/xóa (quan trọng khi có animation)
-            return Slidable(
-              key: ValueKey(note.id),
-              endActionPane: ActionPane(
-                motion: const DrawerMotion(),
-                // Khoảng trống sau khi kéo đủ chứa 2 button
-                extentRatio: 0.5,
-                children: [
-                  CustomSlidableAction(
-                    onPressed: (context) async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      await viewModel.archiveNote(note.id);
-                      if (!messenger.mounted) return;
-                      messenger
-                        ..clearSnackBars()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: const Text(
-                              'Đã chuyển ghi chú vào lưu trữ',
-                            ),
-                            duration: const Duration(seconds: 3),
-                            persist: false,
-                            action: SnackBarAction(
-                              label: 'Hoàn tác',
-                              onPressed: () {
-                                viewModel.unarchiveNote(note.id);
-                              },
-                            ),
-                          ),
-                        );
-                    },
-                    backgroundColor: semantic.actionArchive,
-                    foregroundColor: semantic.onAction,
-                    child: const Icon(
-                      Icons.archive,
-                      size: AppIconSize.swipeAction,
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    topPadding,
+                    horizontalPadding,
+                    AppSpacing.md,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: _SectionHeader(
+                      title: 'Đã ghim',
+                      count: pinnedNotes.length,
+                      icon: Icons.push_pin_rounded,
                     ),
                   ),
-                  CustomSlidableAction(
-                    onPressed: (context) async {
-                      // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu (khi nút còn đang mở)
-                      final messenger = ScaffoldMessenger.of(context);
-                      // 2. Mở hộp thoại xác nhận (nếu người dùng đang bật cài đặt hỏi trước khi xóa)
-                      ConfirmDeleteResult? deleteResult;
-                      if (settingsViewModel.settings.confirmBeforeDelete) {
-                        final linkedCount =
-                            await todoViewModel?.countTodosByNoteIds([
-                              note.id,
-                            ]) ??
-                            0;
-                        if (!context.mounted) return;
-                        deleteResult = await ConfirmDelete.showWithTodoOption(
-                          context,
-                          title: note.title,
-                          linkedTodoCount: linkedCount,
-                        );
-                      } else {
-                        deleteResult = const ConfirmDeleteResult(
-                          confirmed: true,
-                        );
-                      }
-                      if (deleteResult?.confirmed == true) {
-                        if (deleteResult!.deleteLinkedTodos) {
-                          await todoViewModel?.deleteTodosByNoteIds([note.id]);
-                        }
-                        await viewModel.moveToTrash(note.id);
-                        if (!messenger.mounted) return;
-                        messenger
-                          ..clearSnackBars()
-                          ..showSnackBar(
-                            SnackBar(
-                              content: const Text(
-                                'Đã chuyển ghi chú vào thùng rác',
-                              ),
-                              duration: const Duration(seconds: 3),
-                              persist: false,
-                              action: SnackBarAction(
-                                label: 'Hoàn tác',
-                                onPressed: () {
-                                  viewModel.restoreNote(note.id);
-                                },
-                              ),
-                            ),
-                          );
-                      }
-                    },
-                    backgroundColor: semantic.danger,
-                    foregroundColor: semantic.onAction,
-                    borderRadius: const BorderRadius.horizontal(
-                      right: Radius.circular(AppRadius.lg),
+                ),
+                _buildNoteGridSliver(
+                  context,
+                  pinnedNotes,
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    0,
+                    horizontalPadding,
+                    otherNotes.isEmpty ? fabBottomPadding : AppSpacing.xxl,
+                  ),
+                ),
+                if (otherNotes.isNotEmpty) ...[
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPadding,
+                      0,
+                      horizontalPadding,
+                      AppSpacing.md,
                     ),
-                    child: const Icon(
-                      Icons.delete_rounded,
-                      size: AppIconSize.swipeAction,
+                    sliver: SliverToBoxAdapter(
+                      child: _SectionHeader(
+                        title: 'Khác',
+                        count: otherNotes.length,
+                      ),
+                    ),
+                  ),
+                  _buildNoteGridSliver(
+                    context,
+                    otherNotes,
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPadding,
+                      0,
+                      horizontalPadding,
+                      fabBottomPadding,
                     ),
                   ),
                 ],
-              ),
-              child: NoteCard(
-                note: note,
-                maxLines: settingsViewModel.settings.maxPreviewLines,
-                timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
-                todoProgress: todoViewModel?.todoProgressForNote(note.id),
-                onTogglePin: () => viewModel.togglePinNote(note.id),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => NoteEditorScreen(
-                        viewModel: viewModel,
-                        note: note,
-                        tagViewModel: tagViewModel,
-                        settingsViewModel: settingsViewModel,
-                        todoViewModel: todoViewModel,
-                        onOpenTodoScreen: onOpenTodoScreen,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            );
-          },
+              ] else
+                _buildNoteGridSliver(
+                  context,
+                  otherNotes,
+                  padding: AppInsets.listWithFab,
                 ),
-              ),
-          ],
-        ),
-      );
+            ],
+          ),
+        );
       },
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final int count;
+  final IconData? icon;
+
+  const _SectionHeader({
+    required this.title,
+    required this.count,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+
+    return Row(
+      children: [
+        if (icon != null) ...[
+          Icon(
+            icon,
+            size: 14,
+            color: semantic.textSecondary,
+          ),
+          const SizedBox(width: AppSpacing.xs),
+        ],
+        Text(
+          title.toUpperCase(),
+          style: context.textTheme.labelSmall?.copyWith(
+            fontSize: AppTypography.caption,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.6,
+            color: semantic.textSecondary,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          '($count)',
+          style: context.textTheme.labelSmall?.copyWith(
+            fontSize: AppTypography.caption,
+            color: semantic.textMuted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ArchiveSwipeBackground extends StatelessWidget {
+  final Alignment alignment;
+  final Color backgroundColor;
+  final Color foregroundColor;
+
+  const _ArchiveSwipeBackground({
+    required this.alignment,
+    required this.backgroundColor,
+    required this.foregroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+      alignment: alignment,
+      child: Icon(
+        Icons.archive_rounded,
+        size: AppIconSize.swipeAction,
+        color: foregroundColor,
+      ),
     );
   }
 }

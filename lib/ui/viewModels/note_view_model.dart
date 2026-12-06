@@ -340,23 +340,26 @@ class NoteViewModel extends ChangeNotifier {
     final now = DateTime.now();
     final archivedNote = _notes[index].copyWith(
       archivedAt: now,
+      isPinned: false,
       updatedAt: now,
     );
-    await _repository.updateNote(archivedNote);
+    // Cập nhật RAM trước để Dismissible loại bỏ item ngay trong frame kế tiếp.
     _notes[index] = archivedNote;
     notifyListeners();
+    await _repository.updateNote(archivedNote);
   }
 
-  Future<void> unarchiveNote(String id) async {
+  Future<void> unarchiveNote(String id, {bool restorePinned = false}) async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
     final unarchivedNote = _notes[index].copyWith(
       clearArchivedAt: true,
+      isPinned: restorePinned ? true : null,
       updatedAt: DateTime.now(),
     );
-    await _repository.updateNote(unarchivedNote);
     _notes[index] = unarchivedNote;
     notifyListeners();
+    await _repository.updateNote(unarchivedNote);
   }
 
   // ----- ĐỒNG BỘ TAG TRÊN RAM CỦA NOTE (Do TagViewModel gọi sang) -----
