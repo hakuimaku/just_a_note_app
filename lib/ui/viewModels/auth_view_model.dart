@@ -6,7 +6,7 @@ import 'package:just_a_note_app/services/sync_service.dart';
 
 class AuthViewModel extends ChangeNotifier {
   final AuthService _authService;
-  final SyncService? _syncService;
+  final SyncService? syncService;
   final SettingsRepository _settingsRepository;
   StreamSubscription<AuthUser?>? _subscription;
 
@@ -31,10 +31,9 @@ class AuthViewModel extends ChangeNotifier {
 
   AuthViewModel({
     AuthService? authService,
-    SyncService? syncService,
+    this.syncService,
     SettingsRepository? settingsRepository,
   }) : _authService = authService ?? AuthService(),
-       _syncService = syncService,
        _settingsRepository = settingsRepository ?? SettingsRepository() {
     _currentUser = _authService.currentUser;
     _subscription = _authService.authStateChanges.listen((user) {
@@ -60,7 +59,7 @@ class AuthViewModel extends ChangeNotifier {
     _syncError = null;
     notifyListeners();
     try {
-      final service = _syncService ?? SyncService();
+      final service = syncService ?? SyncService();
       final syncTime = await service.syncAll(uid);
       _lastSyncAt = syncTime;
       await onSynced();
