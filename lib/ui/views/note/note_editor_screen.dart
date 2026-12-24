@@ -864,8 +864,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                             TextField(
                               controller: _titleController,
                               autofocus: !_isEditing,
-                              autocorrect: false,
-                              enableSuggestions: false,
                               textInputAction: TextInputAction.next,
                               onSubmitted: (_) =>
                                   _contentFocusNode.requestFocus(),
@@ -919,8 +917,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                         .settingsViewModel
                                         .settings
                                         .autoFocusOnEdit,
-                                autocorrect: false,
-                                enableSuggestions: false,
                                 keyboardType: TextInputType.multiline,
                                 expands: true,
                                 maxLines: null,
