@@ -17,16 +17,23 @@ void main() {
     await initializeDateFormatting('vi_VN', null);
   });
 
-  Future<({NoteViewModel noteVm, SettingsViewModel settingsVm, TagViewModel tagVm})>
-  createViewModels(List<Note> initialNotes) async {
+  ({NoteViewModel noteVm, SettingsViewModel settingsVm, TagViewModel tagVm})
+  createViewModels(List<Note> initialNotes) {
     final settingsVm = SettingsViewModel(repository: FakeSettingsRepository());
-    final tagVm = TagViewModel(repository: FakeTagRepository());
     final noteRepo = FakeNoteRepository(initialNotes: initialNotes);
     final noteVm = NoteViewModel(
       settingsViewModel: settingsVm,
       repository: noteRepo,
     );
-    await Future<void>.delayed(Duration.zero);
+    final tagVm = TagViewModel(
+      noteViewModel: noteVm,
+      repository: FakeTagRepository(),
+    );
+    addTearDown(() {
+      tagVm.dispose();
+      noteVm.dispose();
+      settingsVm.dispose();
+    });
     return (noteVm: noteVm, settingsVm: settingsVm, tagVm: tagVm);
   }
 
@@ -54,7 +61,7 @@ void main() {
         ),
     ];
 
-    final vms = await createViewModels(notes);
+    final vms = createViewModels(notes);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -89,7 +96,7 @@ void main() {
     tester,
   ) async {
     final now = DateTime(2026, 12, 6, 10, 0);
-    final vms = await createViewModels([
+    final vms = createViewModels([
       Note(
         id: 'pinned-1',
         title: 'Thẻ cần lưu trữ',
@@ -133,7 +140,7 @@ void main() {
     tester,
   ) async {
     final now = DateTime(2026, 12, 6, 10, 0);
-    final vms = await createViewModels([
+    final vms = createViewModels([
       Note(
         id: 'pin-1',
         title: 'Ghi chú 1',
