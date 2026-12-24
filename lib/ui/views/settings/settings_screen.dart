@@ -309,53 +309,13 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xxl),
 
-              const SettingsSectionHeader(title: 'Hiển thị & Sắp xếp'),
+              const SettingsSectionHeader(title: 'Hiển thị'),
               const SizedBox(height: AppSpacing.md),
               SettingsGroupCard(
                 children: [
                   SettingsAccentColorTile(
                     selectedColor: settings.accentColor,
                     onSelected: settingsViewModel.setAccentColor,
-                  ),
-                  const Divider(),
-                  ListTile(
-                    leading: Icon(Icons.sort_rounded, color: primary),
-                    title: Text(
-                      'Sắp xếp ghi chú theo',
-                      style: textTheme.bodyLarge,
-                    ),
-                    subtitle: Text(
-                      settings.sortOrder.label,
-                      style: textTheme.bodySmall,
-                    ),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      color: semantic.textMuted,
-                    ),
-                    onTap: () => SettingsDialogs.showSortOrderDialog(
-                      context,
-                      settingsViewModel,
-                    ),
-                  ),
-                  const Divider(),
-                  ListTile(
-                    leading: Icon(Icons.wrap_text_rounded, color: primary),
-                    title: Text(
-                      'Số dòng xem trước trên thẻ',
-                      style: textTheme.bodyLarge,
-                    ),
-                    subtitle: Text(
-                      'Tối đa ${settings.maxPreviewLines} dòng nội dung',
-                      style: textTheme.bodySmall,
-                    ),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      color: semantic.textMuted,
-                    ),
-                    onTap: () => SettingsDialogs.showPreviewLinesDialog(
-                      context,
-                      settingsViewModel,
-                    ),
                   ),
                 ],
               ),

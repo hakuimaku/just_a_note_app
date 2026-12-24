@@ -45,37 +45,25 @@ class SettingsViewModel extends ChangeNotifier {
     await _updateSettings(_settings.copyWith(accentColor: accentColor));
   }
 
-  // 1. Đổi thứ tự sắp xếp ghi chú (Note & Archive)
-  Future<void> setSortOrder(NoteSortOrder order) async {
-    if (_settings.sortOrder == order) return;
-    await _updateSettings(_settings.copyWith(sortOrder: order));
-  }
-
-  // 2. Đổi số dòng xem trước nội dung trên thẻ NoteCard (2, 3, hoặc 5 dòng)
-  Future<void> setMaxPreviewLines(int lines) async {
-    if (_settings.maxPreviewLines == lines) return;
-    await _updateSettings(_settings.copyWith(maxPreviewLines: lines));
-  }
-
-  // 3. Bật/tắt hỏi xác nhận trước khi chuyển vào Thùng rác
+  // Bật/tắt hỏi xác nhận trước khi chuyển vào Thùng rác
   Future<void> setConfirmBeforeDelete(bool value) async {
     if (_settings.confirmBeforeDelete == value) return;
     await _updateSettings(_settings.copyWith(confirmBeforeDelete: value));
   }
 
-  // 4. Bật/tắt tự động mở bàn phím khi xem ghi chú cũ
+  // Bật/tắt tự động mở bàn phím khi xem ghi chú cũ
   Future<void> setAutoFocusOnEdit(bool value) async {
     if (_settings.autoFocusOnEdit == value) return;
     await _updateSettings(_settings.copyWith(autoFocusOnEdit: value));
   }
 
-  // 5. Bật/tắt hiển thị bộ đếm số ký tự trong màn hình soạn thảo
+  // Bật/tắt hiển thị bộ đếm số ký tự trong màn hình soạn thảo
   Future<void> setShowCharacterCount(bool value) async {
     if (_settings.showCharacterCount == value) return;
     await _updateSettings(_settings.copyWith(showCharacterCount: value));
   }
 
-  // 6. Bật/tắt chuyển công việc đã hoàn thành xuống cuối (dành cho Todo)
+  // Bật/tắt chuyển công việc đã hoàn thành xuống cuối (dành cho Todo)
   Future<void> setMoveCheckedToBottom(bool value) async {
     if (_settings.moveCheckedToBottom == value) return;
     await _updateSettings(_settings.copyWith(moveCheckedToBottom: value));

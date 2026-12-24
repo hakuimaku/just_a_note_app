@@ -105,80 +105,84 @@ class _NoteTagSheetState extends State<NoteTagSheet> {
               top: Radius.circular(AppRadius.xl),
             ),
           ),
-          child: ListenableBuilder(
-            listenable: Listenable.merge([
-              widget.tagViewModel,
-              _searchController,
-            ]),
-            builder: (context, child) {
-              final tags = widget.tagViewModel.tags;
-              if (tags.isEmpty) {
-                return Center(
-                  child: Text(
-                    'Chưa có nhãn nào',
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: context.semanticColors.textSecondary,
+          child: Material(
+            type: MaterialType.transparency,
+            child: ListenableBuilder(
+              listenable: Listenable.merge([
+                widget.tagViewModel,
+                _searchController,
+              ]),
+              builder: (context, child) {
+                final tags = widget.tagViewModel.tags;
+                if (tags.isEmpty) {
+                  return Center(
+                    child: Text(
+                      'Chưa có nhãn nào',
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        color: context.semanticColors.textSecondary,
+                      ),
                     ),
-                  ),
-                );
-              }
-
-              final query = _searchController.text.trim().toLowerCase();
-              final filteredTags = query.isEmpty
-                  ? tags
-                  : tags
-                        .where((t) => t.name.toLowerCase().contains(query))
-                        .toList();
-
-              if (filteredTags.isEmpty) {
-                return Center(
-                  child: Text(
-                    'Không tìm thấy nhãn phù hợp',
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: context.semanticColors.textSecondary,
-                    ),
-                  ),
-                );
-              }
-
-              return ListView.builder(
-                padding: AppInsets.listWithFab,
-                itemCount: filteredTags.length,
-                itemBuilder: (context, index) {
-                  final tag = filteredTags[index];
-                  final isSelected = _selectedTags.any((t) => t.id == tag.id);
-
-                  return CheckboxListTile(
-                    value: isSelected,
-                    secondary: Icon(Icons.label, color: tag.color),
-                    title: Text(tag.name),
-                    onChanged: (checked) {
-                      if (checked == true && _selectedTags.length >= _maxTags) {
-                        ScaffoldMessenger.of(context)
-                          ..clearSnackBars()
-                          ..showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Chỉ được chọn tối đa $_maxTags nhãn',
-                              ),
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
-                        return;
-                      }
-
-                      setState(() {
-                        if (checked == true) {
-                          _selectedTags.add(tag);
-                        } else {
-                          _selectedTags.removeWhere((t) => t.id == tag.id);
-                        }
-                      });
-                    },
                   );
-                },
-              );
-            },
+                }
+
+                final query = _searchController.text.trim().toLowerCase();
+                final filteredTags = query.isEmpty
+                    ? tags
+                    : tags
+                          .where((t) => t.name.toLowerCase().contains(query))
+                          .toList();
+
+                if (filteredTags.isEmpty) {
+                  return Center(
+                    child: Text(
+                      'Không tìm thấy nhãn phù hợp',
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        color: context.semanticColors.textSecondary,
+                      ),
+                    ),
+                  );
+                }
+
+                return ListView.builder(
+                  padding: AppInsets.listWithFab,
+                  itemCount: filteredTags.length,
+                  itemBuilder: (context, index) {
+                    final tag = filteredTags[index];
+                    final isSelected = _selectedTags.any((t) => t.id == tag.id);
+
+                    return CheckboxListTile(
+                      value: isSelected,
+                      secondary: Icon(Icons.label, color: tag.color),
+                      title: Text(tag.name),
+                      onChanged: (checked) {
+                        if (checked == true &&
+                            _selectedTags.length >= _maxTags) {
+                          ScaffoldMessenger.of(context)
+                            ..clearSnackBars()
+                            ..showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Chỉ được chọn tối đa $_maxTags nhãn',
+                                ),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          return;
+                        }
+
+                        setState(() {
+                          if (checked == true) {
+                            _selectedTags.add(tag);
+                          } else {
+                            _selectedTags.removeWhere((t) => t.id == tag.id);
+                          }
+                        });
+                      },
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ),
       ),

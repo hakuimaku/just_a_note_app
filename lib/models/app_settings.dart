@@ -1,27 +1,7 @@
 import 'package:just_a_note_app/core/theme/theme.dart';
 
-// Các kiểu sắp xếp danh sách ghi chú
-enum NoteSortOrder {
-  updatedDesc('Thời gian chỉnh sửa mới nhất'),
-  createdDesc('Thời gian tạo mới nhất'),
-  titleAsc('Tiêu đề (A → Z)');
-
-  final String label;
-  const NoteSortOrder(this.label);
-
-  static NoteSortOrder fromName(String? name) {
-    return NoteSortOrder.values.firstWhere(
-      (e) => e.name == name,
-      orElse: () => NoteSortOrder.updatedDesc,
-    );
-  }
-}
-
 class AppSettings {
   final AppAccentColor accentColor;
-  final NoteSortOrder sortOrder;
-  final int
-  maxPreviewLines; // Số dòng xem trước trên NoteCard (Note, Archive, Trash)
   final bool confirmBeforeDelete; // Hỏi xác nhận trước khi chuyển vào Trash (Note, Archive)
   final bool autoFocusOnEdit; // Tự bật bàn phím khi mở xem ghi chú cũ
   final bool
@@ -34,8 +14,6 @@ class AppSettings {
 
   const AppSettings({
     this.accentColor = AppAccentColor.inkBlack,
-    this.sortOrder = NoteSortOrder.updatedDesc,
-    this.maxPreviewLines = 3,
     this.confirmBeforeDelete = true,
     this.autoFocusOnEdit = false,
     this.showCharacterCount = true,
@@ -48,8 +26,6 @@ class AppSettings {
   Map<String, String> toMap() {
     return {
       'accentColor': accentColor.name,
-      'sortOrder': sortOrder.name,
-      'maxPreviewLines': maxPreviewLines.toString(),
       'confirmBeforeDelete': confirmBeforeDelete.toString(),
       'autoFocusOnEdit': autoFocusOnEdit.toString(),
       'showCharacterCount': showCharacterCount.toString(),
@@ -65,8 +41,6 @@ class AppSettings {
     final rawExportPathLabel = map['exportPathLabel']?.trim();
     return AppSettings(
       accentColor: AppAccentColor.fromName(map['accentColor']),
-      sortOrder: NoteSortOrder.fromName(map['sortOrder']),
-      maxPreviewLines: int.tryParse(map['maxPreviewLines'] ?? '') ?? 3,
       confirmBeforeDelete: (map['confirmBeforeDelete'] ?? 'true') == 'true',
       autoFocusOnEdit: (map['autoFocusOnEdit'] ?? 'false') == 'true',
       showCharacterCount: (map['showCharacterCount'] ?? 'true') == 'true',
@@ -83,8 +57,6 @@ class AppSettings {
 
   AppSettings copyWith({
     AppAccentColor? accentColor,
-    NoteSortOrder? sortOrder,
-    int? maxPreviewLines,
     bool? confirmBeforeDelete,
     bool? autoFocusOnEdit,
     bool? showCharacterCount,
@@ -95,8 +67,6 @@ class AppSettings {
   }) {
     return AppSettings(
       accentColor: accentColor ?? this.accentColor,
-      sortOrder: sortOrder ?? this.sortOrder,
-      maxPreviewLines: maxPreviewLines ?? this.maxPreviewLines,
       confirmBeforeDelete: confirmBeforeDelete ?? this.confirmBeforeDelete,
       autoFocusOnEdit: autoFocusOnEdit ?? this.autoFocusOnEdit,
       showCharacterCount: showCharacterCount ?? this.showCharacterCount,

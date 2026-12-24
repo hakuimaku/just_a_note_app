@@ -214,7 +214,6 @@ void main() {
         ],
       );
       final noteVm = NoteViewModel(
-        settingsViewModel: settingsVm,
         repository: noteRepo,
       );
       final tagVm = TagViewModel(

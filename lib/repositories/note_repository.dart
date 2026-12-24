@@ -51,7 +51,7 @@ class NoteRepository {
     final maps = await db.query(
       DatabaseHelper.noteTable,
       where: 'isDeleted = 0',
-      orderBy: 'COALESCE(updatedAt, createdAt) DESC',
+      orderBy: 'localOrder ASC',
     );
     final List<Note> notes = [];
     for (final map in maps) {
@@ -62,24 +62,77 @@ class NoteRepository {
     return notes;
   }
 
+  // Thứ tự chỉ thuộc SQLite. Note.toMap() và dữ liệu đồng bộ không chứa cột này.
+  Future<int> _front(DatabaseExecutor db) async {
+    final rows = await db.rawQuery(
+      'SELECT COALESCE(MIN(localOrder), 0) - 1 FROM ${DatabaseHelper.noteTable}',
+    );
+    return Sqflite.firstIntValue(rows)!;
+  }
+
+  Future<void> moveNote(String id, {String? beforeId, Note? pinChange}) async {
+    final db = await _dbHelper.database;
+    const table = DatabaseHelper.noteTable;
+    await db.transaction((txn) async {
+      Future<int> position(String key) async {
+        final rows = await txn.query(
+          table,
+          columns: ['localOrder'],
+          where: 'id = ? AND isDeleted = 0',
+          whereArgs: [key],
+        );
+        return rows.single['localOrder'] as int;
+      }
+
+      final from = await position(id);
+      final before = beforeId == null
+          ? Sqflite.firstIntValue(
+              await txn.rawQuery('SELECT MAX(localOrder) + 1 FROM $table'),
+            )!
+          : await position(beforeId);
+      if (from < before) {
+        await txn.rawUpdate(
+          'UPDATE $table SET localOrder = localOrder - 1 WHERE localOrder > ? AND localOrder < ?',
+          [from, before],
+        );
+      } else if (from > before) {
+        await txn.rawUpdate(
+          'UPDATE $table SET localOrder = localOrder + 1 WHERE localOrder >= ? AND localOrder < ?',
+          [before, from],
+        );
+      }
+      await txn.update(
+        table,
+        {
+          'localOrder': from < before ? before - 1 : before,
+          if (pinChange != null) ...{
+            'isPinned': pinChange.isPinned ? 1 : 0,
+            'updatedAt': pinChange.updatedAt!.toIso8601String(),
+          },
+        },
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    });
+  }
+
   Future<void> insertNote(Note note) async {
     final db = await _dbHelper.database;
     await db.transaction((txn) async {
-      await txn.insert(
-        DatabaseHelper.noteTable,
-        note.toMap(),
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await txn.insert(DatabaseHelper.noteTable, {
+        ...note.toMap(),
+        'localOrder': await _front(txn),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       await _saveNoteTags(txn, note.id, note.tags);
     });
   }
 
-  Future<void> updateNote(Note note) async {
+  Future<void> updateNote(Note note, {bool toFront = false}) async {
     final db = await _dbHelper.database;
     await db.transaction((txn) async {
       await txn.update(
         DatabaseHelper.noteTable,
-        note.toMap(),
+        {...note.toMap(), if (toFront) 'localOrder': await _front(txn)},
         where: 'id = ?',
         whereArgs: [note.id],
       );
@@ -111,11 +164,10 @@ class NoteRepository {
 
   Future<void> emptyTrash() async {
     final db = await _dbHelper.database;
-    await db.update(
-      DatabaseHelper.noteTable,
-      {'isDeleted': 1, 'updatedAt': DateTime.now().toIso8601String()},
-      where: 'deletedAt IS NOT NULL AND isDeleted = 0',
-    );
+    await db.update(DatabaseHelper.noteTable, {
+      'isDeleted': 1,
+      'updatedAt': DateTime.now().toIso8601String(),
+    }, where: 'deletedAt IS NOT NULL AND isDeleted = 0');
   }
 
   // Dùng cho SyncService: lấy toàn bộ bản ghi kể cả isDeleted = 1
@@ -135,11 +187,18 @@ class NoteRepository {
   Future<void> upsertNoteFromSync(Note note, List<int> tagIds) async {
     final db = await _dbHelper.database;
     await db.transaction((txn) async {
-      await txn.insert(
+      final count = await txn.update(
         DatabaseHelper.noteTable,
         note.toMap(),
-        conflictAlgorithm: ConflictAlgorithm.replace,
+        where: 'id = ?',
+        whereArgs: [note.id],
       );
+      if (count == 0) {
+        await txn.insert(DatabaseHelper.noteTable, {
+          ...note.toMap(),
+          'localOrder': await _front(txn),
+        });
+      }
       await txn.delete(
         DatabaseHelper.noteTagTable,
         where: 'noteId = ?',

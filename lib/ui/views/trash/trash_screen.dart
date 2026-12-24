@@ -223,8 +223,6 @@ class _TrashScreenState extends State<TrashScreen> {
                     ),
                     child: NoteCard(
                       note: note,
-                      maxLines:
-                          widget.settingsViewModel.settings.maxPreviewLines,
                       timeText:
                           'Đã xóa: ${deletedAt.toRelativeString()}  •  $remainingText',
                       todoProgress: widget.todoViewModel?.todoProgressForNote(

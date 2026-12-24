@@ -146,7 +146,6 @@ class ArchiveScreen extends StatelessWidget {
               ),
               child: NoteCard(
                 note: note,
-                maxLines: settingsViewModel.settings.maxPreviewLines,
                 timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
                 todoProgress: todoViewModel?.todoProgressForNote(note.id),
                 onTap: () {

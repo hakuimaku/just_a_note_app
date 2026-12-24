@@ -13,6 +13,7 @@ import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
+import 'package:just_a_note_app/ui/views/note/note_export_action.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_chip.dart';
 import 'package:just_a_note_app/ui/views/note/note_tag_sheet.dart';
 import 'package:just_a_note_app/ui/views/note/note_color_picker_sheet.dart';
@@ -55,7 +56,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   String? _noteId;
   int _todoLoadSeq = 0;
-  bool _isExporting = false;
+  final _exportAction = NoteExportAction();
 
   bool get _isEditing => _noteId != null;
 
@@ -487,128 +488,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
   }
 
-  Future<ExportConflictStrategy?> _showExportConflictDialog({
-    required String fileName,
-    required String destinationLabel,
-  }) {
-    return showDialog<ExportConflictStrategy>(
-      context: context,
-      builder: (dialogContext) => Theme(
-        data: _noteTheme(dialogContext),
-        child: AlertDialog(
-          title: Text(
-            'File đã tồn tại',
-            style: dialogContext.textTheme.bodyLarge?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          content: Text(
-            'File "$fileName" đã có trong $destinationLabel. Bạn muốn ghi đè hay tự tạo tên mới?',
-            style: dialogContext.textTheme.bodyMedium,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Hủy'),
-            ),
-            TextButton(
-              onPressed: () =>
-                  Navigator.pop(dialogContext, ExportConflictStrategy.rename),
-              child: const Text('Tạo tên mới'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(
-                dialogContext,
-                ExportConflictStrategy.overwrite,
-              ),
-              style: TextButton.styleFrom(
-                foregroundColor: dialogContext.colorScheme.error,
-              ),
-              child: const Text('Ghi đè'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _exportNoteToTxt() async {
-    if (_isExporting) return;
-    final title = _titleController.text;
-    final content = _contentController.text;
-    final messenger = ScaffoldMessenger.of(context);
-
-    if (title.trim().isEmpty && content.trim().isEmpty) {
-      messenger
-        ..clearSnackBars()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Nhập tiêu đề hoặc nội dung ghi chú trước khi xuất.',
-            ),
-            duration: Duration(seconds: 2),
-          ),
-        );
-      return;
-    }
-
-    _isExporting = true;
-    try {
-      final settings = widget.settingsViewModel.settings;
-      final service = widget.exportService ?? NoteExportService();
-
-      var result = await service.exportNote(
-        title: title,
-        content: content,
-        directoryUri: settings.exportPath,
-        directoryLabel: settings.exportPathLabel,
-        conflictStrategy: ExportConflictStrategy.ask,
-      );
-
-      if (result.status == NoteExportStatus.exists) {
-        if (!mounted) return;
-        final choice = await _showExportConflictDialog(
-          fileName: result.fileName,
-          destinationLabel: result.destinationLabel,
-        );
-        if (!mounted || choice == null) return;
-
-        result = await service.exportNote(
-          title: title,
-          content: content,
-          directoryUri: settings.exportPath,
-          directoryLabel: settings.exportPathLabel,
-          conflictStrategy: choice,
-          overrideFileName: result.fileName,
-        );
-      }
-
-      if (!messenger.mounted) return;
-      messenger
-        ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'Đã xuất "${result.fileName}" vào ${result.destinationLabel}',
-            ),
-            duration: const Duration(seconds: 3),
-          ),
-        );
-    } on NoteExportException catch (e) {
-      if (!messenger.mounted) return;
-      messenger
-        ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(e.message),
-            duration: const Duration(seconds: 3),
-          ),
-        );
-    } finally {
-      _isExporting = false;
-    }
-  }
-
   Future<void> _showMoreOptionsSheet() async {
     final scheme = _colorScheme;
     // Màu nền, bo góc và thanh kéo kế thừa từ `bottomSheetTheme` trong AppTheme.
@@ -691,7 +570,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 title: const Text('Xuất'),
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _exportNoteToTxt();
+                  _exportAction.export(
+                    context,
+                    title: _titleController.text,
+                    content: _contentController.text,
+                    settings: widget.settingsViewModel.settings,
+                    theme: _noteTheme(context),
+                    exportService: widget.exportService,
+                  );
                 },
               ),
               if (_isEditing && widget.note != null)

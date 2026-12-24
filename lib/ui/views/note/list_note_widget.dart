@@ -3,6 +3,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:just_a_note_app/core/date_time_ext.dart';
 import 'package:just_a_note_app/core/theme/theme.dart';
 import 'package:just_a_note_app/core/vietnamese_search.dart';
+import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/tag.dart';
 import 'package:just_a_note_app/models/todo.dart';
 import 'package:just_a_note_app/ui/app_search_bar.dart';
@@ -10,9 +11,10 @@ import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/settings_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/viewModels/todo_view_model.dart';
-import 'package:just_a_note_app/ui/views/note/confirm_delete_note_dialog.dart';
 import 'package:just_a_note_app/ui/views/note/note_card.dart';
 import 'package:just_a_note_app/ui/views/note/note_editor_screen.dart';
+import 'package:just_a_note_app/ui/views/note/note_list_app_bar.dart';
+import 'package:just_a_note_app/ui/views/note/note_order_list.dart';
 
 class ListNoteWidget extends StatelessWidget {
   final NoteViewModel viewModel;
@@ -41,6 +43,28 @@ class ListNoteWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final semantic = context.semanticColors;
+
+    NoteCard buildCard(Note note, bool selected) => NoteCard(
+      note: note,
+      selected: selected,
+      timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
+      todoProgress: todoViewModel?.todoProgressForNote(note.id),
+      onTap: () {
+        viewModel.clearSelection();
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => NoteEditorScreen(
+              viewModel: viewModel,
+              note: note,
+              tagViewModel: tagViewModel,
+              settingsViewModel: settingsViewModel,
+              todoViewModel: todoViewModel,
+              onOpenTodoScreen: onOpenTodoScreen,
+            ),
+          ),
+        );
+      },
+    );
 
     return ListenableBuilder(
       listenable: Listenable.merge([
@@ -107,150 +131,47 @@ class ListNoteWidget extends StatelessWidget {
           hintText: searchHint,
           onChanged: onSearchChanged,
           onClear: onClearSearch,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              if (emptyWidget != null)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: emptyWidget,
+          child: emptyWidget != null
+              ? CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: emptyWidget,
+                    ),
+                  ],
                 )
-              else
-                SliverPadding(
-                  padding: AppInsets.listWithFab,
-                  sliver: SliverList.separated(
-                  itemCount: notes.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: AppSpacing.lg),
-                  itemBuilder: (context, index) {
-                    final note = notes[index];
-
-            // key giúp Flutter nhận đúng item khi thêm/xóa (quan trọng khi có animation)
-            return Slidable(
-              key: ValueKey(note.id),
-              endActionPane: ActionPane(
-                motion: const DrawerMotion(),
-                // Khoảng trống sau khi kéo đủ chứa 2 button
-                extentRatio: 0.5,
-                children: [
-                  CustomSlidableAction(
-                    onPressed: (context) async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      await viewModel.archiveNote(note.id);
-                      if (!messenger.mounted) return;
-                      messenger
-                        ..clearSnackBars()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: const Text(
-                              'Đã chuyển ghi chú vào lưu trữ',
-                            ),
-                            duration: const Duration(seconds: 3),
-                            persist: false,
-                            action: SnackBarAction(
-                              label: 'Hoàn tác',
-                              onPressed: () {
-                                viewModel.unarchiveNote(note.id);
-                              },
-                            ),
+              : NoteOrderList(
+                  viewModel: viewModel,
+                  notes: notes,
+                  allowMove: !hasSearch && selectedTag == null,
+                  feedbackBuilder: (note) => buildCard(note, false),
+                  cardBuilder: (context, note, selected) => Slidable(
+                    key: ValueKey(note.id),
+                    endActionPane: ActionPane(
+                      motion: const DrawerMotion(),
+                      extentRatio: 0.25,
+                      children: [
+                        CustomSlidableAction(
+                          onPressed: (context) =>
+                              archiveFromList(context, viewModel, note.id),
+                          backgroundColor: semantic.actionArchive,
+                          foregroundColor: semantic.onAction,
+                          borderRadius: const BorderRadius.horizontal(
+                            right: Radius.circular(AppRadius.lg),
                           ),
-                        );
-                    },
-                    backgroundColor: semantic.actionArchive,
-                    foregroundColor: semantic.onAction,
-                    child: const Icon(
-                      Icons.archive,
-                      size: AppIconSize.swipeAction,
+                          child: const Icon(
+                            Icons.archive,
+                            semanticLabel: 'Lưu trữ',
+                            size: AppIconSize.swipeAction,
+                          ),
+                        ),
+                      ],
                     ),
+                    child: buildCard(note, selected),
                   ),
-                  CustomSlidableAction(
-                    onPressed: (context) async {
-                      // 1. Giữ sẵn ScaffoldMessenger của App tổng ngay từ đầu (khi nút còn đang mở)
-                      final messenger = ScaffoldMessenger.of(context);
-                      // 2. Mở hộp thoại xác nhận (nếu người dùng đang bật cài đặt hỏi trước khi xóa)
-                      ConfirmDeleteResult? deleteResult;
-                      if (settingsViewModel.settings.confirmBeforeDelete) {
-                        final linkedCount =
-                            await todoViewModel?.countTodosByNoteIds([
-                              note.id,
-                            ]) ??
-                            0;
-                        if (!context.mounted) return;
-                        deleteResult = await ConfirmDelete.showWithTodoOption(
-                          context,
-                          title: note.title,
-                          linkedTodoCount: linkedCount,
-                        );
-                      } else {
-                        deleteResult = const ConfirmDeleteResult(
-                          confirmed: true,
-                        );
-                      }
-                      if (deleteResult?.confirmed == true) {
-                        if (deleteResult!.deleteLinkedTodos) {
-                          await todoViewModel?.deleteTodosByNoteIds([note.id]);
-                        }
-                        await viewModel.moveToTrash(note.id);
-                        if (!messenger.mounted) return;
-                        messenger
-                          ..clearSnackBars()
-                          ..showSnackBar(
-                            SnackBar(
-                              content: const Text(
-                                'Đã chuyển ghi chú vào thùng rác',
-                              ),
-                              duration: const Duration(seconds: 3),
-                              persist: false,
-                              action: SnackBarAction(
-                                label: 'Hoàn tác',
-                                onPressed: () {
-                                  viewModel.restoreNote(note.id);
-                                },
-                              ),
-                            ),
-                          );
-                      }
-                    },
-                    backgroundColor: semantic.danger,
-                    foregroundColor: semantic.onAction,
-                    borderRadius: const BorderRadius.horizontal(
-                      right: Radius.circular(AppRadius.lg),
-                    ),
-                    child: const Icon(
-                      Icons.delete_rounded,
-                      size: AppIconSize.swipeAction,
-                    ),
-                  ),
-                ],
-              ),
-              child: NoteCard(
-                note: note,
-                maxLines: settingsViewModel.settings.maxPreviewLines,
-                timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
-                todoProgress: todoViewModel?.todoProgressForNote(note.id),
-                onTogglePin: () => viewModel.togglePinNote(note.id),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => NoteEditorScreen(
-                        viewModel: viewModel,
-                        note: note,
-                        tagViewModel: tagViewModel,
-                        settingsViewModel: settingsViewModel,
-                        todoViewModel: todoViewModel,
-                        onOpenTodoScreen: onOpenTodoScreen,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            );
-          },
                 ),
-              ),
-          ],
-        ),
-      );
+        );
       },
     );
   }
