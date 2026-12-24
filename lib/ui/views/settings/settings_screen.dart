@@ -235,9 +235,9 @@ class SettingsScreen extends StatelessWidget {
                       onTap: () async {
                         final messenger = ScaffoldMessenger.of(context);
                         final ok = await authViewModel.syncNow(
+                          syncAndReloadNotes: noteViewModel.syncAndReload,
                           onSynced: () async {
                             await tagViewModel.loadTags();
-                            await noteViewModel.loadNotes();
                             await todoViewModel.reload();
                             await settingsViewModel.loadSettings();
                           },

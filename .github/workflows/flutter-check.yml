@@ -23,3 +23,6 @@ jobs:
 
       - name: Kiểm tra code
         run: flutter analyze
+
+      - name: Chạy kiểm thử
+        run: flutter test

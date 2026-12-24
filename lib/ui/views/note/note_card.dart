@@ -25,7 +25,12 @@ class NoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = note.title.trim();
-    final lines = LineSplitter.split(note.content).take(3);
+    final content = note.content;
+    final lines = LineSplitter.split(content).take(3).toList();
+    if (lines.length < 3 &&
+        (content.endsWith('\n') || content.endsWith('\r'))) {
+      lines.add('');
+    }
     final hasTitle = title.isNotEmpty;
     final hasContent = note.content.isNotEmpty;
     final imagePath = note.imagePath;

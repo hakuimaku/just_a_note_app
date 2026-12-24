@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:just_a_note_app/models/note.dart';
 import 'package:just_a_note_app/models/tag.dart';
@@ -14,6 +16,17 @@ class NoteViewModel extends ChangeNotifier {
   NoteViewModel({NoteRepository? repository, this.onNotesPermanentlyDeleted})
     : _repository = repository ?? NoteRepository() {
     loadNotes();
+  }
+
+  Future<void> _pending = Future.value();
+
+  // Cả đọc và ghi phải chờ thao tác trước hoàn tất. Lỗi chỉ trả về cho
+  // bên gọi thao tác đó, không làm gián đoạn các thao tác đang chờ.
+  Future<T> _enqueue<T>(Future<T> Function() action) {
+    final ready = Completer<void>();
+    final previous = _pending;
+    _pending = ready.future;
+    return previous.then((_) => action()).whenComplete(ready.complete);
   }
 
   String? _selectedId;
@@ -45,7 +58,7 @@ class NoteViewModel extends ChangeNotifier {
     String id, {
     required bool pinned,
     required int index,
-  }) async {
+  }) => _enqueue(() async {
     final source = getNoteById(id);
     if (source == null || source.archivedAt != null) return;
     final group = notes.where((n) => n.isPinned == pinned).toList();
@@ -68,7 +81,7 @@ class NoteViewModel extends ChangeNotifier {
           : current.copyWith(isPinned: pinned, updatedAt: pinChange.updatedAt),
     );
     notifyListeners();
-  }
+  });
 
   // Chỉ lấy các ghi chú đang ở trong Thùng rác và CHƯA quá hạn 30 ngày (xếp mới xóa nhất lên đầu)
   List<Note> get trashNotes {
@@ -123,8 +136,18 @@ class NoteViewModel extends ChangeNotifier {
   }
 
   // ----- QUẢN LÝ GHI CHÚ (NOTE) -----
-  //Đọc toàn bộ ghi chú từ SQLite
-  Future<void> loadNotes() async {
+  Future<void> loadNotes() => _enqueue(_loadNotes);
+
+  Future<T> syncAndReload<T>(Future<T> Function() sync) => _enqueue(() async {
+    try {
+      return await sync();
+    } finally {
+      // Đồng bộ có thể đã ghi một phần vào SQLite trước khi gặp lỗi mạng.
+      await _loadNotes();
+    }
+  });
+
+  Future<void> _loadNotes() async {
     await _repository.deleteExpiredTrashNotes();
     final loadedNotes = await _repository.getAllNotes();
     _selectedId = null;
@@ -142,7 +165,7 @@ class NoteViewModel extends ChangeNotifier {
     int? backgroundColor,
     bool isPinned = false,
     String? imagePath,
-  }) async {
+  }) => _enqueue(() async {
     if (title.trim().isEmpty &&
         content.trim().isEmpty &&
         (imagePath == null || imagePath.isEmpty)) {
@@ -164,14 +187,25 @@ class NoteViewModel extends ChangeNotifier {
       isPinned: isPinned,
       imagePath: imagePath,
     );
-    _notes.insert(0, newNote);
-    // Báo hiệu cho các View đang lắng nghe vẽ lại giao diện
-    notifyListeners();
     await _repository.insertNote(newNote);
+    _notes.insert(0, newNote);
+    notifyListeners();
     return newNote;
+  });
+
+  Future<void> _save(Note note, {bool toFront = false}) async {
+    await _repository.updateNote(note, toFront: toFront);
+    final index = _notes.indexWhere((n) => n.id == note.id);
+    if (index == -1) return;
+    _notes.removeAt(index);
+    _notes.insert(toFront ? 0 : index, note);
+    if (_selectedId == note.id &&
+        (note.deletedAt != null || note.archivedAt != null)) {
+      _selectedId = null;
+    }
+    notifyListeners();
   }
 
-  // Cập nhật ghi chú trên RAM (đưa lên đầu danh sách) rồi lưu xuống SQLite
   Future<void> updateNote(
     String id,
     String title,
@@ -182,7 +216,7 @@ class NoteViewModel extends ChangeNotifier {
     bool? isPinned,
     String? imagePath,
     bool clearImagePath = false,
-  }) async {
+  }) => _enqueue(() async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
     final oldNote = _notes[index];
@@ -195,7 +229,7 @@ class NoteViewModel extends ChangeNotifier {
     final isSameImage = oldNote.imagePath == nextImagePath;
     if (oldNote.title == title &&
         oldNote.content == content &&
-        _isSameTags(oldNote.tags, tags) &&
+        _isSameTags(oldNote.tags, tags ?? oldNote.tags) &&
         oldNote.backgroundColor == nextBackgroundColor &&
         (isPinned == null || oldNote.isPinned == isPinned) &&
         isSameImage) {
@@ -217,73 +251,62 @@ class NoteViewModel extends ChangeNotifier {
       imagePath: imagePath,
       clearImagePath: clearImagePath,
     );
-    _notes.removeAt(index);
-    _notes.insert(0, updatedNote);
-    notifyListeners();
-    await _repository.updateNote(updatedNote, toFront: true);
+    await _save(updatedNote, toFront: true);
     // Điều kiện nếu ảnh cũ bị xóa hoặc bị thay bằng ảnh mới -> dọn file cũ ra khỏi bộ nhớ
     if (oldNote.imagePath != null &&
         oldNote.imagePath != updatedNote.imagePath) {
       await NoteImageHelper.deleteLocalImage(oldNote.imagePath);
     }
-  }
+  });
 
-  Future<void> togglePinNote(String id) async {
+  Future<void> togglePinNote(String id) => _enqueue(() async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
     final updatedNote = _notes[index].copyWith(
       isPinned: !_notes[index].isPinned,
       updatedAt: DateTime.now(),
     );
-    _notes.removeAt(index);
-    _notes.insert(0, updatedNote);
-    notifyListeners();
-    await _repository.updateNote(updatedNote, toFront: true);
-  }
+    await _save(updatedNote, toFront: true);
+  });
 
   // Chuyển ghi chú vào Thùng rác (Xóa mềm - lưu tối đa 30 ngày)
-  Future<void> moveToTrash(String id) async {
+  Future<void> moveToTrash(String id) => _enqueue(() async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
     final now = DateTime.now();
     final trashedNote = _notes[index].copyWith(deletedAt: now, updatedAt: now);
-    await _repository.updateNote(trashedNote);
-    if (_selectedId == id) _selectedId = null;
-    _notes[index] = trashedNote;
-    notifyListeners();
-  }
+    await _save(trashedNote);
+  });
 
   // Khôi phục ghi chú từ Thùng rác về lại danh sách chính
-  Future<void> restoreNote(String id) async {
+  Future<void> restoreNote(String id) => _enqueue(() async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
     final restoredNote = _notes[index].copyWith(
       clearDeletedAt: true,
       updatedAt: DateTime.now(),
     );
-    await _repository.updateNote(restoredNote);
-    _notes[index] = restoredNote;
-    notifyListeners();
-  }
+    await _save(restoredNote);
+  });
 
   // Xóa vĩnh viễn 1 ghi chú khỏi Thùng rác và SQLite
-  Future<void> deleteNotePermanently(String id) async {
+  Future<void> deleteNotePermanently(String id) => _enqueue(() async {
     await _repository.deleteNote(id);
     _notes.removeWhere((note) => note.id == id);
     notifyListeners();
     onNotesPermanentlyDeleted?.call();
-  }
+  });
 
   // Dọn sạch toàn bộ ghi chú trong Thùng rác
-  Future<void> emptyTrash() async {
+  Future<void> emptyTrash() => _enqueue(() async {
     await _repository.emptyTrash();
     _notes.removeWhere((note) => note.deletedAt != null);
     notifyListeners();
     onNotesPermanentlyDeleted?.call();
-  }
+  });
 
   // Dọn dẹp các ghi chú đã quá hạn 30 ngày trên cả RAM và SQLite (gọi khi mở app hoặc khi vào Thùng rác)
-  Future<void> purgeExpiredTrashNotes() async {
+  Future<void> purgeExpiredTrashNotes() => _enqueue(() async {
     await _repository.deleteExpiredTrashNotes();
     final beforeCount = _notes.length;
     _notes.removeWhere(
@@ -293,10 +316,10 @@ class NoteViewModel extends ChangeNotifier {
       notifyListeners();
       onNotesPermanentlyDeleted?.call();
     }
-  }
+  });
 
   // ----- Archive Ghi chú -----
-  Future<void> archiveNote(String id) async {
+  Future<void> archiveNote(String id) => _enqueue(() async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
     final now = DateTime.now();
@@ -304,23 +327,18 @@ class NoteViewModel extends ChangeNotifier {
       archivedAt: now,
       updatedAt: now,
     );
-    await _repository.updateNote(archivedNote);
-    if (_selectedId == id) _selectedId = null;
-    _notes[index] = archivedNote;
-    notifyListeners();
-  }
+    await _save(archivedNote);
+  });
 
-  Future<void> unarchiveNote(String id) async {
+  Future<void> unarchiveNote(String id) => _enqueue(() async {
     final index = _notes.indexWhere((note) => note.id == id);
     if (index == -1) return;
     final unarchivedNote = _notes[index].copyWith(
       clearArchivedAt: true,
       updatedAt: DateTime.now(),
     );
-    await _repository.updateNote(unarchivedNote);
-    _notes[index] = unarchivedNote;
-    notifyListeners();
-  }
+    await _save(unarchivedNote);
+  });
 
   // ----- ĐỒNG BỘ TAG TRÊN RAM CỦA NOTE (Do TagViewModel gọi sang) -----
   // Khi TagViewModel sửa tên/màu 1 tag -> cập nhật luôn tag đó trong các Note trên RAM

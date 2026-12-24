@@ -122,7 +122,7 @@ class NoteRepository {
       await txn.insert(DatabaseHelper.noteTable, {
         ...note.toMap(),
         'localOrder': await _front(txn),
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      });
       await _saveNoteTags(txn, note.id, note.tags);
     });
   }
@@ -130,12 +130,13 @@ class NoteRepository {
   Future<void> updateNote(Note note, {bool toFront = false}) async {
     final db = await _dbHelper.database;
     await db.transaction((txn) async {
-      await txn.update(
+      final changed = await txn.update(
         DatabaseHelper.noteTable,
         {...note.toMap(), if (toFront) 'localOrder': await _front(txn)},
-        where: 'id = ?',
+        where: 'id = ? AND isDeleted = 0',
         whereArgs: [note.id],
       );
+      if (changed != 1) throw StateError('Ghi chú không còn tồn tại.');
       await _saveNoteTags(txn, note.id, note.tags);
     });
   }

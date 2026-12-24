@@ -79,6 +79,40 @@ void main() {
     return drag;
   }
 
+  testWidgets('xem trước giữ dòng trống cuối và tối đa ba dòng', (
+    tester,
+  ) async {
+    for (final (content, expected) in [
+      ('', <String>[]),
+      ('a\n', ['a', '']),
+      ('a\r\nb\r\n', ['a', 'b', '']),
+      ('\n\n', ['', '', '']),
+      ('a\nb\nc\n', ['a', 'b', 'c']),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: NoteCard(
+              note: Note(
+                id: 'a',
+                title: '',
+                content: content,
+                createdAt: DateTime(2026),
+              ),
+              timeText: 'now',
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+      final text = tester.widgetList<Text>(
+        find.descendant(of: cards, matching: find.byType(Text)),
+      );
+      expect(text.map((t) => t.data), [...expected, 'now'], reason: content);
+    }
+  });
+
   testWidgets('ba dòng thật, giữ dòng trống và cắt riêng dòng dài', (
     tester,
   ) async {
