@@ -21,7 +21,6 @@ void main() {
   ) async {
     final settingsVm = SettingsViewModel(repository: FakeSettingsRepository());
     final noteVm = NoteViewModel(
-      settingsViewModel: settingsVm,
       repository: FakeNoteRepository(),
     );
     final tagVm = TagViewModel(

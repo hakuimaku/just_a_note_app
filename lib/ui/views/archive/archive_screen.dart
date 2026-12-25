@@ -146,10 +146,15 @@ class ArchiveScreen extends StatelessWidget {
               ),
               child: NoteCard(
                 note: note,
-                maxLines: settingsViewModel.settings.maxPreviewLines,
                 timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
                 todoProgress: todoViewModel?.todoProgressForNote(note.id),
-                onTap: () {
+                onTap: () async {
+                  final current = await viewModel.noteForEditor(note.id);
+                  if (!context.mounted ||
+                      current == null ||
+                      ModalRoute.of(context)?.isCurrent != true) {
+                    return;
+                  }
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (context) => NoteEditorScreen(
@@ -158,7 +163,7 @@ class ArchiveScreen extends StatelessWidget {
                         settingsViewModel: settingsViewModel,
                         todoViewModel: todoViewModel,
                         onOpenTodoScreen: onOpenTodoScreen,
-                        note: note,
+                        note: current,
                       ),
                     ),
                   );

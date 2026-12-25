@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -9,26 +10,29 @@ class NoteCard extends StatelessWidget {
   final Note note;
   final String timeText;
   final VoidCallback onTap;
-  final int maxLines;
+  final bool selected;
   final ({int done, int total})? todoProgress;
-  final VoidCallback? onTogglePin;
 
   const NoteCard({
     super.key,
     required this.note,
     required this.timeText,
     required this.onTap,
-    this.maxLines = 3,
+    this.selected = false,
     this.todoProgress,
-    this.onTogglePin,
   });
 
   @override
   Widget build(BuildContext context) {
     final title = note.title.trim();
-    final content = note.content.trim();
+    final content = note.content;
+    final lines = LineSplitter.split(content).take(3).toList();
+    if (lines.length < 3 &&
+        (content.endsWith('\n') || content.endsWith('\r'))) {
+      lines.add('');
+    }
     final hasTitle = title.isNotEmpty;
-    final hasContent = content.isNotEmpty;
+    final hasContent = note.content.isNotEmpty;
     final imagePath = note.imagePath;
     final hasImage = imagePath != null && imagePath.isNotEmpty;
     final tags = note.tags ?? const [];
@@ -48,6 +52,15 @@ class NoteCard extends StatelessWidget {
 
     return Card(
       color: scheme?.base,
+      shape: selected
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              side: BorderSide(
+                color: scheme?.accent ?? context.colorScheme.primary,
+                width: AppSpacing.xxs,
+              ),
+            )
+          : null,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -85,10 +98,11 @@ class NoteCard extends StatelessWidget {
                     ),
                   if (hasTitle && hasContent)
                     const SizedBox(height: AppSpacing.xs),
-                  if (hasContent)
+                  for (final line in lines)
                     Text(
-                      content,
-                      maxLines: maxLines,
+                      line,
+                      softWrap: false,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.textTheme.bodyMedium?.copyWith(
                         height: 1.4,
@@ -121,7 +135,8 @@ class NoteCard extends StatelessWidget {
                             vertical: AppSpacing.xxs,
                           ),
                           decoration: BoxDecoration(
-                            color: scheme?.surface ??
+                            color:
+                                scheme?.surface ??
                                 context.semanticColors.subtleSurface,
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
@@ -153,22 +168,12 @@ class NoteCard extends StatelessWidget {
                           ),
                         ),
                       ],
-                      if (onTogglePin != null || note.isPinned) ...[
+                      if (note.isPinned) ...[
                         const SizedBox(width: AppSpacing.sm),
-                        InkWell(
-                          onTap: onTogglePin,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.xs),
-                            child: Icon(
-                              Icons.push_pin,
-                              size: AppIconSize.sm,
-                              color: note.isPinned
-                                  ? (scheme?.accent ??
-                                        context.colorScheme.primary)
-                                  : context.semanticColors.textMuted,
-                            ),
-                          ),
+                        Icon(
+                          Icons.push_pin,
+                          size: AppIconSize.sm,
+                          color: scheme?.accent ?? context.colorScheme.primary,
                         ),
                       ],
                     ],

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:just_a_note_app/repositories/settings_repository.dart';
 import 'package:just_a_note_app/services/auth_service.dart';
@@ -51,6 +52,8 @@ class AuthViewModel extends ChangeNotifier {
   }
 
   Future<bool> syncNow({
+    required Future<DateTime> Function(Future<DateTime> Function())
+    syncAndReloadNotes,
     required Future<void> Function() onSynced,
   }) async {
     final uid = _currentUser?.uid;
@@ -60,7 +63,7 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final service = syncService ?? SyncService();
-      final syncTime = await service.syncAll(uid);
+      final syncTime = await syncAndReloadNotes(() => service.syncAll(uid));
       _lastSyncAt = syncTime;
       await onSynced();
       return true;

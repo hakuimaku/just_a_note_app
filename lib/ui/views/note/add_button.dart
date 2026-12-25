@@ -26,6 +26,7 @@ class AddButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return FloatingActionButton(
       onPressed: () {
+        viewModel.clearSelection();
         Navigator.of(context).push(
           MaterialPageRoute(
             builder: (context) => NoteEditorScreen(

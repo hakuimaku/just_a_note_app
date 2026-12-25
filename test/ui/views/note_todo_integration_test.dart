@@ -37,7 +37,6 @@ void main() {
 
     final settingsVm = SettingsViewModel(repository: FakeSettingsRepository());
     final noteVm = NoteViewModel(
-      settingsViewModel: settingsVm,
       repository: FakeNoteRepository(initialNotes: [note]),
     );
     final tagVm = TagViewModel(
@@ -96,7 +95,6 @@ void main() {
     final settingsVm = SettingsViewModel(repository: FakeSettingsRepository());
     final noteRepo = FakeNoteRepository();
     final noteVm = NoteViewModel(
-      settingsViewModel: settingsVm,
       repository: noteRepo,
     );
     final tagVm = TagViewModel(
@@ -247,7 +245,6 @@ void main() {
 
     final settingsVm = SettingsViewModel(repository: FakeSettingsRepository());
     final noteVm = NoteViewModel(
-      settingsViewModel: settingsVm,
       repository: FakeNoteRepository(initialNotes: [note]),
     );
     final tagVm = TagViewModel(

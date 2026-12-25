@@ -16,8 +16,6 @@ void main() {
       final repo = FakeSettingsRepository(
         storedSettings: const AppSettings(
           accentColor: AppAccentColor.deepForest,
-          sortOrder: NoteSortOrder.titleAsc,
-          maxPreviewLines: 5,
           confirmBeforeDelete: false,
         ),
       );
@@ -27,8 +25,6 @@ void main() {
       addTearDown(vm.dispose);
 
       expect(vm.settings.accentColor, AppAccentColor.deepForest);
-      expect(vm.settings.sortOrder, NoteSortOrder.titleAsc);
-      expect(vm.settings.maxPreviewLines, 5);
       expect(vm.settings.confirmBeforeDelete, isFalse);
     });
 
@@ -39,8 +35,6 @@ void main() {
       addTearDown(vm.dispose);
 
       await vm.setAccentColor(AppAccentColor.inkBlack);
-      await vm.setSortOrder(NoteSortOrder.updatedDesc);
-      await vm.setMaxPreviewLines(3);
 
       expect(repo.saveCalls, 0);
     });
@@ -55,10 +49,10 @@ void main() {
       var notifications = 0;
       vm.addListener(() => notifications++);
 
-      await vm.setMaxPreviewLines(5);
+      await vm.setConfirmBeforeDelete(false);
 
       // ViewModel cập nhật lạc quan (notify lần 1) rồi rollback khi DB lỗi (notify lần 2)
-      expect(vm.settings.maxPreviewLines, 3);
+      expect(vm.settings.confirmBeforeDelete, isTrue);
       expect(notifications, 2);
     });
 
@@ -76,19 +70,17 @@ void main() {
 
       // Cho loadSettings() hoàn tất sau cùng: cờ _hasUserModified phải chặn việc ghi đè ngược
       loadCompleter.complete(
-        const AppSettings(confirmBeforeDelete: true, maxPreviewLines: 5),
+        const AppSettings(confirmBeforeDelete: true),
       );
       await Future<void>.delayed(Duration.zero);
 
       expect(vm.settings.confirmBeforeDelete, isFalse);
-      expect(vm.settings.maxPreviewLines, 3);
     });
 
     test('resetAllAppData đưa cài đặt về mặc định, tải lại dữ liệu và chặn bấm trùng khi đang chạy', () async {
       final repo = FakeSettingsRepository(
         storedSettings: const AppSettings(
           accentColor: AppAccentColor.deepTerracotta,
-          maxPreviewLines: 5,
         ),
       );
       final vm = SettingsViewModel(repository: repo);
@@ -115,7 +107,6 @@ void main() {
       expect(snapshot, isNotNull);
       expect(snapshot!.settings.accentColor, AppAccentColor.deepTerracotta);
       expect(vm.settings.accentColor, AppAccentColor.inkBlack);
-      expect(vm.settings.maxPreviewLines, 3);
       expect(repo.resetCalls, 1);
       expect(reloadCalls, 1);
     });

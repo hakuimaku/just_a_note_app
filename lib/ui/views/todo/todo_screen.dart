@@ -131,12 +131,18 @@ class _TodoScreenState extends State<TodoScreen> {
     });
   }
 
-  void _openLinkedNote(Note note) {
+  Future<void> _openLinkedNote(Note note) async {
     final noteVm = widget.noteViewModel;
     final tagVm = widget.tagViewModel;
     final settingsVm = widget.settingsViewModel;
     if (noteVm == null || tagVm == null || settingsVm == null) return;
 
+    final current = await noteVm.noteForEditor(note.id);
+    if (!mounted ||
+        current == null ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => NoteEditorScreen(
@@ -144,7 +150,7 @@ class _TodoScreenState extends State<TodoScreen> {
           tagViewModel: tagVm,
           settingsViewModel: settingsVm,
           todoViewModel: viewModel,
-          note: note,
+          note: current,
           onOpenTodoScreen: (targetTodo) {
             if (targetTodo != null) {
               viewModel.focusTodo(targetTodo);

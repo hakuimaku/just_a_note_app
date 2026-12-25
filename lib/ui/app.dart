@@ -18,6 +18,7 @@ import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:just_a_note_app/ui/views/about/about_screen.dart';
 import 'package:just_a_note_app/ui/views/archive/archive_screen.dart';
 import 'package:just_a_note_app/ui/views/note/add_button.dart';
+import 'package:just_a_note_app/ui/views/note/note_list_app_bar.dart';
 import 'package:just_a_note_app/ui/views/note/note_screen.dart';
 import 'package:just_a_note_app/ui/views/settings/settings_screen.dart';
 import 'package:just_a_note_app/ui/views/trash/trash_screen.dart';
@@ -77,12 +78,12 @@ class _AppState extends State<App> {
 
     _initNotifications();
 
-    // Khởi tạo NoteViewModel lắng nghe SettingsViewModel và báo lại TodoViewModel khi xóa vĩnh viễn Note
     _noteViewModel = NoteViewModel(
-      settingsViewModel: _settingsViewModel,
       repository: NoteRepository(dbHelper: dbHelper),
       onNotesPermanentlyDeleted: _todoViewModel.reload,
     );
+
+    _navigationViewModel.addListener(_noteViewModel.clearSelection);
 
     // Khởi tạo TagViewModel, truyền vào NoteViewModel để TagViewModel có thể truy cập danh sách note
     _tagViewModel = TagViewModel(
@@ -245,11 +246,22 @@ class _AppState extends State<App> {
           return Scaffold(
             // TodoScreen không có TextField trực tiếp; tắt resize để TableCalendar không bị relayout khi bàn phím mở trên modal
             resizeToAvoidBottomInset: currentScreen != AppScreen.todo,
-            appBar: AppBar(
-              title: Text(
-                _getScreenTitle(currentScreen, selectedTag: selectedTag),
-              ),
-            ),
+            appBar: currentScreen == AppScreen.note
+                ? NoteListAppBar(
+                    title: _getScreenTitle(
+                      currentScreen,
+                      selectedTag: selectedTag,
+                    ),
+                    viewModel: _noteViewModel,
+                    tagViewModel: _tagViewModel,
+                    settingsViewModel: _settingsViewModel,
+                    todoViewModel: _todoViewModel,
+                  )
+                : AppBar(
+                    title: Text(
+                      _getScreenTitle(currentScreen, selectedTag: selectedTag),
+                    ),
+                  ),
             drawer: AppDrawer(
               currentScreen: currentScreen,
               onNavigate: _navigationViewModel.navigateTo,

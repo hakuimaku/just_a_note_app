@@ -1,5 +1,3 @@
-import 'package:sqflite/sqflite.dart';
-
 import '../models/tag.dart';
 import 'database_helper.dart';
 
@@ -28,12 +26,13 @@ class TagRepository {
   Future<void> updateTag(Tag tag) async {
     final db = await _dbHelper.database;
     final toSave = tag.copyWith(updatedAt: DateTime.now());
-    await db.update(
+    final changed = await db.update(
       DatabaseHelper.tagTable,
       toSave.toMap(),
-      where: 'id = ?',
+      where: 'id = ? AND isDeleted = 0',
       whereArgs: [tag.id],
     );
+    if (changed != 1) throw StateError('Nhãn không còn tồn tại.');
   }
 
   Future<void> deleteTag(int id) async {
@@ -61,10 +60,24 @@ class TagRepository {
 
   Future<void> upsertTagFromSync(Tag tag) async {
     final db = await _dbHelper.database;
-    await db.insert(
-      DatabaseHelper.tagTable,
-      tag.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    // REPLACE xóa hàng cũ, kích hoạt ON DELETE CASCADE trên note_tags.
+    await db.transaction((txn) async {
+      final changed = await txn.update(
+        DatabaseHelper.tagTable,
+        tag.toMap(),
+        where: 'id = ?',
+        whereArgs: [tag.id],
+      );
+      if (changed == 0) {
+        await txn.insert(DatabaseHelper.tagTable, tag.toMap());
+      }
+      if (tag.isDeleted) {
+        await txn.delete(
+          DatabaseHelper.noteTagTable,
+          where: 'tagId = ?',
+          whereArgs: [tag.id],
+        );
+      }
+    });
   }
 }

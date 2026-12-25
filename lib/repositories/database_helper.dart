@@ -8,7 +8,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _dbName = 'just_a_note.db';
-  static const int _dbVersion = 11;
+  static const int _dbVersion = 12;
   // Tên các bảng dùng chung cho các Repository
   static const String noteTable = 'notes';
   static const String tagTable = 'tags';
@@ -53,6 +53,7 @@ class DatabaseHelper {
         updatedAt TEXT,
         deletedAt TEXT,
         archivedAt TEXT,
+        localOrder INTEGER NOT NULL DEFAULT 0,
         isPinned INTEGER NOT NULL DEFAULT 0,
         imagePath TEXT,
         backgroundColor INTEGER,
@@ -80,6 +81,7 @@ class DatabaseHelper {
       )
     ''');
 
+    await _createOrderIndex(db);
     await seedSampleNotes(db);
     await _createSettingsTable(db);
     await _createTodoTable(db);
@@ -257,7 +259,39 @@ class DatabaseHelper {
         [nowIso],
       );
     }
+    if (oldVersion < 12) {
+      await _addColumnIfMissing(
+        db,
+        noteTable,
+        'localOrder',
+        'INTEGER NOT NULL DEFAULT 0',
+      );
+      final rows = await db.query(
+        noteTable,
+        columns: ['id'],
+        orderBy: 'COALESCE(updatedAt, createdAt) DESC, id DESC',
+      );
+      final batch = db.batch();
+      for (final (index, row) in rows.indexed) {
+        batch.update(
+          noteTable,
+          {'localOrder': index},
+          where: 'id = ?',
+          whereArgs: [row['id']],
+        );
+      }
+      await batch.commit(noResult: true);
+      await _createOrderIndex(db);
+      await db.delete(
+        settingsTable,
+        where: "key IN ('sortOrder', 'maxPreviewLines')",
+      );
+    }
   }
+
+  Future<void> _createOrderIndex(Database db) => db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_notes_localOrder ON $noteTable(localOrder)',
+  );
 
   Future<void> _addColumnIfMissing(
     Database db,
@@ -303,8 +337,8 @@ class DatabaseHelper {
         createdAt: now.subtract(const Duration(days: 5)),
       ),
     ];
-    for (final note in sampleNotes) {
-      await db.insert(noteTable, note.toMap());
+    for (final (index, note) in sampleNotes.indexed) {
+      await db.insert(noteTable, {...note.toMap(), 'localOrder': index});
     }
   }
 

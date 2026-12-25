@@ -110,7 +110,7 @@ abstract final class DebugDataSeeder {
             id: 'debug_seed_note_06',
             title: '',
             content:
-                'Ghi chú không có tiêu đề để kiểm tra hiển thị nội dung thay thế trên NoteCard và sắp xếp A-Z.',
+                'Ghi chú không có tiêu đề để kiểm tra hiển thị nội dung thay thế trên NoteCard khi kéo thả.',
             createdAt: now.subtract(const Duration(days: 2)),
           ),
           ['Ý tưởng'],
@@ -131,12 +131,12 @@ abstract final class DebugDataSeeder {
             id: 'debug_seed_note_08',
             title: 'Ghi chú nội dung dài nhiều dòng',
             content:
-                'Dòng 1: Kiểm tra tùy chọn số dòng xem trước 2 / 3 / 5 dòng trong Cài đặt.\n'
+                'Dòng 1: Kiểm tra dòng đầu dài được cắt mà không đẩy các dòng sau ra khỏi thẻ.\n'
                 'Dòng 2: Kiểm tra cuộn mượt trong NoteEditorScreen khi nội dung vượt quá chiều cao màn hình.\n'
                 'Dòng 3: Kiểm tra bộ đếm ký tự khi bật hoặc tắt trong Cài đặt.\n'
                 'Dòng 4: Thử gắn nhiều nhãn cùng lúc để xem chip có tự xuống dòng đẹp không.\n'
                 'Dòng 5: Thử chỉnh sửa nội dung rồi quay lại để kiểm tra updatedAt có đổi không.\n'
-                'Dòng 6: Dòng cuối cùng dùng để kiểm tra cắt dòng ở chế độ xem trước 5 dòng.',
+                'Dòng 6: Dòng cuối cùng dùng để kiểm tra cắt dòng ở chế độ xem trước 3 dòng.',
             createdAt: now.subtract(const Duration(days: 4)),
           ),
           ['Công việc', 'Học tập', 'Ý tưởng'],
@@ -268,12 +268,18 @@ abstract final class DebugDataSeeder {
         ),
       ];
 
-      for (final (note, tagNames) in seededNotes) {
-        await txn.insert(
-          DatabaseHelper.noteTable,
-          note.toMap(),
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+      final lastOrder =
+          Sqflite.firstIntValue(
+            await txn.rawQuery(
+              'SELECT MAX(localOrder) FROM ${DatabaseHelper.noteTable}',
+            ),
+          ) ??
+          -1;
+      for (final (index, (note, tagNames)) in seededNotes.indexed) {
+        await txn.insert(DatabaseHelper.noteTable, {
+          ...note.toMap(),
+          'localOrder': lastOrder + index + 1,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
         await txn.delete(
           DatabaseHelper.noteTagTable,
           where: 'noteId = ?',
