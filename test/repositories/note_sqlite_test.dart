@@ -7,6 +7,7 @@ import 'package:just_a_note_app/repositories/database_helper.dart';
 import 'package:just_a_note_app/repositories/note_repository.dart';
 import 'package:just_a_note_app/repositories/tag_repository.dart';
 import 'package:just_a_note_app/ui/viewModels/note_view_model.dart';
+import 'package:just_a_note_app/ui/viewModels/tag_view_model.dart';
 import 'package:path/path.dart' as path;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -216,4 +217,47 @@ void main() {
       before,
     );
   });
+
+  test(
+    'ghi chồng với đổi tên và xóa nhãn không khôi phục nhãn từ bản nháp cũ',
+    () async {
+      await _createV11(directory.path);
+      final vm = NoteViewModel();
+      final tags = TagViewModel(noteViewModel: vm);
+      addTearDown(vm.dispose);
+      addTearDown(tags.dispose);
+      await vm.loadNotes();
+      await tags.loadTags();
+      final stale = vm.getNoteById('a')!.tags!;
+      await Future.wait([
+        vm.togglePinNote('a'),
+        tags.updateTag(1, 'Mới'),
+        vm.updateNote('b', 'edited', '', tags: stale),
+      ]);
+      for (final note in vm.notes.where((n) => n.id != 'c')) {
+        expect(note.tags!.single.name, 'Mới');
+      }
+      await Future.wait([
+        vm.archiveNote('a'),
+        tags.deleteTag(1),
+        vm.updateNote('b', 'edited again', '', tags: stale),
+        tags.updateTag(1, 'Không được hồi sinh'),
+      ]);
+      final created = await vm.addNote('new', '', tags: stale);
+      expect(created!.tags, isEmpty);
+      expect(tags.tags, isEmpty);
+      for (final note in [...vm.notes, ...vm.archiveNotes]) {
+        expect(note.tags, isEmpty);
+      }
+      await helper.close();
+      await vm.loadNotes();
+      final db = await helper.database;
+      expect((await db.query('tags')).single['isDeleted'], 1);
+      expect(await db.query('note_tags'), isEmpty);
+      expect(vm.notes.length, 3);
+      expect(vm.archiveNotes.single.tags, isEmpty);
+      expect(vm.getNoteById('b')!.title, 'edited again');
+      expect((await db.query('todos')).single['noteId'], 'a');
+    },
+  );
 }

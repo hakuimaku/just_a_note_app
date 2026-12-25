@@ -19,12 +19,12 @@ class _DelayedRepository extends FakeNoteRepository {
   final resume = Completer<void>();
 
   @override
-  Future<void> updateNote(Note note, {bool toFront = false}) async {
+  Future<Note> updateNote(Note note, {bool toFront = false}) async {
     if (!started.isCompleted) {
       started.complete();
       await resume.future;
     }
-    await super.updateNote(note, toFront: toFront);
+    return super.updateNote(note, toFront: toFront);
   }
 }
 

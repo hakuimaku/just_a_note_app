@@ -26,12 +26,13 @@ class TagRepository {
   Future<void> updateTag(Tag tag) async {
     final db = await _dbHelper.database;
     final toSave = tag.copyWith(updatedAt: DateTime.now());
-    await db.update(
+    final changed = await db.update(
       DatabaseHelper.tagTable,
       toSave.toMap(),
-      where: 'id = ?',
+      where: 'id = ? AND isDeleted = 0',
       whereArgs: [tag.id],
     );
+    if (changed != 1) throw StateError('Nhãn không còn tồn tại.');
   }
 
   Future<void> deleteTag(int id) async {

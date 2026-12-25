@@ -54,6 +54,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   final FocusNode _contentFocusNode = FocusNode();
   final ValueNotifier<List<Todo>> _noteTodosNotifier = ValueNotifier(const []);
 
+  bool _saving = false;
   String? _noteId;
   int _todoLoadSeq = 0;
   final _exportAction = NoteExportAction();
@@ -128,16 +129,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   // Đảm bảo Note đã tồn tại trong SQLite trước khi gắn khóa ngoại todos.noteId
   Future<String?> _ensureNoteSaved() async {
     if (_noteId != null) return _noteId;
-    final created = await widget.viewModel.addNote(
-      _titleController.text,
-      _contentController.text,
-      tags: _selectedTags,
-      backgroundColor: _backgroundColor,
-      isPinned: _isPinned,
-      imagePath: _imagePath,
-    );
-    if (!mounted) return null;
-    if (created == null) {
+    if (!await _saveNote() || !mounted) return null;
+    if (_noteId == null) {
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(
@@ -150,8 +143,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         );
       return null;
     }
-    setState(() => _noteId = created.id);
-    return created.id;
+    return _noteId;
   }
 
   Future<void> _addTodoForNote() async {
@@ -217,12 +209,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     await todoVm.deleteTodo(todo);
   }
 
-  void _openInTodoScreen(BuildContext sheetContext, Todo? targetTodo) {
+  Future<void> _openInTodoScreen(
+    BuildContext sheetContext,
+    Todo? targetTodo,
+  ) async {
     final onOpen = widget.onOpenTodoScreen;
     if (onOpen == null) return;
     Navigator.pop(sheetContext);
-    Navigator.pop(context);
-    onOpen(targetTodo);
+    if (await _saveNote(close: true)) onOpen(targetTodo);
   }
 
   NoteColorScheme? get _colorScheme => AppColors.noteSchemeOf(_backgroundColor);
@@ -462,30 +456,63 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
-  void _saveNote() {
-    if (_noteId != null) {
-      widget.viewModel.updateNote(
-        _noteId!,
-        _titleController.text,
-        _contentController.text,
-        tags: _selectedTags,
-        backgroundColor: _backgroundColor,
-        clearBackgroundColor: _backgroundColor == null,
-        isPinned: _isPinned,
-        imagePath: _imagePath,
-        clearImagePath: _imagePath == null,
-      );
-    } else {
-      // ViewModel tự bỏ qua nếu cả 2 ô đều trống
-      widget.viewModel.addNote(
-        _titleController.text,
-        _contentController.text,
-        tags: _selectedTags,
-        backgroundColor: _backgroundColor,
-        isPinned: _isPinned,
-        imagePath: _imagePath,
-      );
+  Future<bool> _saveNote({bool close = false, bool? archive}) async {
+    if (_saving) return false;
+    setState(() => _saving = true);
+    final vm = widget.viewModel;
+    final id = _noteId;
+    final title = _titleController.text;
+    final content = _contentController.text;
+    try {
+      if (id == null) {
+        final created = await vm.addNote(
+          title,
+          content,
+          tags: _selectedTags,
+          backgroundColor: _backgroundColor,
+          isPinned: _isPinned,
+          imagePath: _imagePath,
+        );
+        _noteId = created?.id;
+      } else {
+        await vm.updateNote(
+          id,
+          title,
+          content,
+          tags: _selectedTags,
+          backgroundColor: _backgroundColor,
+          clearBackgroundColor: _backgroundColor == null,
+          isPinned: _isPinned,
+          imagePath: _imagePath,
+          clearImagePath: _imagePath == null,
+        );
+        if (archive != null) {
+          if (archive) {
+            await vm.archiveNote(id);
+          } else {
+            await vm.unarchiveNote(id);
+          }
+        }
+      }
+    } catch (_) {
+      if (!mounted) return false;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Không thể lưu ghi chú. Vui lòng thử lại.'),
+          ),
+        );
+      return false;
     }
+    if (!mounted) return false;
+    if (close && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.pop(context);
+      return true;
+    }
+    setState(() => _saving = false);
+    return !close;
   }
 
   Future<void> _showMoreOptionsSheet() async {
@@ -595,15 +622,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     final isArchived = widget.note!.archivedAt != null;
                     Navigator.pop(sheetContext);
 
-                    if (isArchived) {
-                      await widget.viewModel.unarchiveNote(widget.note!.id);
-                    } else {
-                      await widget.viewModel.archiveNote(widget.note!.id);
-                    }
-
-                    if (!mounted) return;
-                    Navigator.pop(context);
-                    if (!messenger.mounted) return;
+                    final saved = await _saveNote(
+                      close: true,
+                      archive: !isArchived,
+                    );
+                    if (!saved || !messenger.mounted) return;
                     messenger
                       ..clearSnackBars()
                       ..showSnackBar(
@@ -631,15 +654,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final scheme = _colorScheme;
     final bodyColor = _resolveBodyColor(context);
 
-    // PopScope bắt mọi kiểu thoát màn hình: nút ✓, nút back trên AppBar,
-    // nút/cử chỉ back của Android -> chỉ cần lưu ở MỘT chỗ duy nhất
-    return Theme(
+    final editor = Theme(
       data: _noteTheme(context),
       child: Builder(
-        builder: (context) => PopScope(
-          onPopInvokedWithResult: (didPop, result) {
-            if (didPop) _saveNote();
-          },
+        builder: (context) => AbsorbPointer(
+          absorbing: _saving,
           child: Scaffold(
             backgroundColor: scheme?.chrome,
             appBar: AppBar(
@@ -660,7 +679,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 IconButton(
                   icon: const Icon(Icons.check),
                   tooltip: 'Lưu',
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => _saveNote(close: true),
                 ),
               ],
             ),
@@ -749,6 +768,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                             // `inputDecorationTheme` mặc định dùng hộp nền xám bo góc.
                             TextField(
                               controller: _titleController,
+                              readOnly: _saving,
                               autofocus: !_isEditing,
                               textInputAction: TextInputAction.next,
                               onSubmitted: (_) =>
@@ -796,6 +816,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                             Expanded(
                               child: TextField(
                                 controller: _contentController,
+                                readOnly: _saving,
                                 focusNode: _contentFocusNode,
                                 autofocus:
                                     _isEditing &&
@@ -955,6 +976,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ),
         ),
       ),
+    );
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _saveNote(close: true);
+      },
+      child: editor,
     );
   }
 }

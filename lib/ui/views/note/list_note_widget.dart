@@ -49,13 +49,19 @@ class ListNoteWidget extends StatelessWidget {
       selected: selected,
       timeText: (note.updatedAt ?? note.createdAt).toRelativeString(),
       todoProgress: todoViewModel?.todoProgressForNote(note.id),
-      onTap: () {
+      onTap: () async {
         viewModel.clearSelection();
+        final current = await viewModel.noteForEditor(note.id);
+        if (!context.mounted ||
+            current == null ||
+            ModalRoute.of(context)?.isCurrent != true) {
+          return;
+        }
         Navigator.of(context).push(
           MaterialPageRoute(
             builder: (context) => NoteEditorScreen(
               viewModel: viewModel,
-              note: note,
+              note: current,
               tagViewModel: tagViewModel,
               settingsViewModel: settingsViewModel,
               todoViewModel: todoViewModel,

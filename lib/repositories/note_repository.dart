@@ -16,33 +16,41 @@ class NoteRepository {
       '''
       SELECT t.* FROM ${DatabaseHelper.tagTable} t
       INNER JOIN ${DatabaseHelper.noteTagTable} nt ON t.id = nt.tagId
-      WHERE nt.noteId = ?
+      WHERE nt.noteId = ? AND t.isDeleted = 0
     ''',
       [noteId],
     );
     return maps.map((map) => Tag.fromMap(map)).toList();
   }
 
-  // Lưu các Tag gắn với 1 Note vào bảng trung gian
-  Future<void> _saveNoteTags(
-    DatabaseExecutor db,
-    String noteId,
-    List<Tag>? tags,
-  ) async {
+  // Bản nháp có thể giữ nhãn cũ. Đọc lại nhãn trong cùng giao dịch
+  // để SQLite và RAM cùng nhận tên mới và bỏ qua nhãn đã xóa mềm.
+  Future<Note> _saveNoteTags(DatabaseExecutor db, Note note) async {
     await db.delete(
       DatabaseHelper.noteTagTable,
       where: 'noteId = ?',
-      whereArgs: [noteId],
+      whereArgs: [note.id],
     );
-    if (tags == null || tags.isEmpty) return;
-    for (final tag in tags) {
-      if (tag.id != null) {
-        await db.insert(DatabaseHelper.noteTagTable, {
-          'noteId': noteId,
-          'tagId': tag.id,
-        }, conflictAlgorithm: ConflictAlgorithm.ignore);
-      }
+    final saved = <Tag>[];
+    for (final id
+        in (note.tags ?? const <Tag>[])
+            .map((t) => t.id)
+            .whereType<int>()
+            .toSet()) {
+      final rows = await db.query(
+        DatabaseHelper.tagTable,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      // Giữ kiểm tra khóa ngoại đối với ID chưa từng tồn tại.
+      if (rows.isNotEmpty && rows.single['isDeleted'] == 1) continue;
+      await db.insert(DatabaseHelper.noteTagTable, {
+        'noteId': note.id,
+        'tagId': id,
+      });
+      saved.add(Tag.fromMap(rows.single));
     }
+    return note.copyWith(tags: saved);
   }
 
   // Lấy tất cả ghi chú chưa bị xóa vĩnh viễn từ SQLite
@@ -116,20 +124,20 @@ class NoteRepository {
     });
   }
 
-  Future<void> insertNote(Note note) async {
+  Future<Note> insertNote(Note note) async {
     final db = await _dbHelper.database;
-    await db.transaction((txn) async {
+    return db.transaction((txn) async {
       await txn.insert(DatabaseHelper.noteTable, {
         ...note.toMap(),
         'localOrder': await _front(txn),
       });
-      await _saveNoteTags(txn, note.id, note.tags);
+      return _saveNoteTags(txn, note);
     });
   }
 
-  Future<void> updateNote(Note note, {bool toFront = false}) async {
+  Future<Note> updateNote(Note note, {bool toFront = false}) async {
     final db = await _dbHelper.database;
-    await db.transaction((txn) async {
+    return db.transaction((txn) async {
       final changed = await txn.update(
         DatabaseHelper.noteTable,
         {...note.toMap(), if (toFront) 'localOrder': await _front(txn)},
@@ -137,7 +145,7 @@ class NoteRepository {
         whereArgs: [note.id],
       );
       if (changed != 1) throw StateError('Ghi chú không còn tồn tại.');
-      await _saveNoteTags(txn, note.id, note.tags);
+      return _saveNoteTags(txn, note);
     });
   }
 

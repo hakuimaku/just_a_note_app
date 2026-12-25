@@ -29,6 +29,12 @@ class NoteViewModel extends ChangeNotifier {
     return previous.then((_) => action()).whenComplete(ready.complete);
   }
 
+  Future<void> enqueueTagChange(Future<void> Function() action) =>
+      _enqueue(action);
+
+  Future<Note?> noteForEditor(String id) =>
+      _enqueue(() async => getNoteById(id));
+
   String? _selectedId;
   Note? get selectedNote {
     final id = _selectedId;
@@ -187,18 +193,18 @@ class NoteViewModel extends ChangeNotifier {
       isPinned: isPinned,
       imagePath: imagePath,
     );
-    await _repository.insertNote(newNote);
-    _notes.insert(0, newNote);
+    final saved = await _repository.insertNote(newNote);
+    _notes.insert(0, saved);
     notifyListeners();
-    return newNote;
+    return saved;
   });
 
   Future<void> _save(Note note, {bool toFront = false}) async {
-    await _repository.updateNote(note, toFront: toFront);
+    final saved = await _repository.updateNote(note, toFront: toFront);
     final index = _notes.indexWhere((n) => n.id == note.id);
     if (index == -1) return;
     _notes.removeAt(index);
-    _notes.insert(toFront ? 0 : index, note);
+    _notes.insert(toFront ? 0 : index, saved);
     if (_selectedId == note.id &&
         (note.deletedAt != null || note.archivedAt != null)) {
       _selectedId = null;

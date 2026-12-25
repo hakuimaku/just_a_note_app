@@ -28,20 +28,22 @@ class FakeNoteRepository implements NoteRepository {
   }
 
   @override
-  Future<void> insertNote(Note note) async {
+  Future<Note> insertNote(Note note) async {
     insertedNotes.add(note);
     _storage.removeWhere((n) => n.id == note.id);
     _storage.insert(0, note);
+    return note;
   }
 
   @override
-  Future<void> updateNote(Note note, {bool toFront = false}) async {
+  Future<Note> updateNote(Note note, {bool toFront = false}) async {
     updatedNotes.add(note);
     final index = _storage.indexWhere((n) => n.id == note.id);
     if (index != -1) {
       _storage.removeAt(index);
       _storage.insert(toFront ? 0 : index, note);
     }
+    return note;
   }
 
   @override
